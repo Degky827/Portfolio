@@ -7,6 +7,7 @@ import { getContactContent, createMessage } from '../../../shared/services/conta
 import { getSettings } from '../../../shared/services/settingsService'
 import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 import GeodesicOrbScene3D from '../../../components/contact3d/GeodesicOrbScene3D'
+import WebGLErrorBoundary from '../../../shared/components/WebGLErrorBoundary'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
 
 // LinkedIn SVG Icon (Pixel-accurate 'in' logo)
@@ -421,10 +422,10 @@ export default function Contact() {
               ══════════════════════════════════════════════════════════════ */}
           <div className="w-full flex justify-center h-full">
             <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, x: -40, y: 20 }}
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               className="w-full h-full rounded-[2.25rem] p-6 sm:p-8 flex flex-col justify-between bg-[#f4f6f9] dark:bg-[#1e232d] text-slate-900 dark:text-white"
               style={{
                 boxShadow: `
@@ -620,19 +621,33 @@ export default function Contact() {
               RIGHT SIDE: 3D Geodesic Orb & Contact Info / Social Pills
               ══════════════════════════════════════════════════════════════ */}
           <div className="w-full flex flex-col justify-between h-full pl-0 lg:pl-4">
-            {/* 3D Geodesic Metallic Orb Scene (Equal vertical balance) */}
-            <div className="w-full h-[220px] sm:h-[240px] lg:h-[250px] relative flex items-center justify-center overflow-visible mb-1">
-              <Suspense
-                fallback={
-                  <div className="w-36 h-36 rounded-full bg-slate-200/60 animate-pulse flex items-center justify-center" />
-                }
-              >
-                <GeodesicOrbScene3D className="w-full h-full" />
-              </Suspense>
-            </div>
+            {/* 1. 3D Geodesic Metallic Orb Scene (Arrives after form) */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8, y: -20 }}
+              whileInView={{ opacity: 1, scale: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full h-[220px] sm:h-[240px] lg:h-[250px] relative flex items-center justify-center overflow-visible mb-1"
+            >
+              <WebGLErrorBoundary fallback={<div className="w-24 h-24 rounded-full bg-indigo-500/10 flex items-center justify-center text-xs font-mono text-indigo-400">3D Orb</div>}>
+                <Suspense
+                  fallback={
+                    <div className="w-36 h-36 rounded-full bg-slate-200/60 animate-pulse flex items-center justify-center" />
+                  }
+                >
+                  <GeodesicOrbScene3D className="w-full h-full" />
+                </Suspense>
+              </WebGLErrorBoundary>
+            </motion.div>
 
-            {/* Contact Information Block */}
-            <div className="w-full text-left pt-1 flex flex-col justify-between">
+            {/* 2. Contact Information Block (Arrives after Orb) */}
+            <motion.div
+              initial={{ opacity: 0, x: 30, y: 15 }}
+              whileInView={{ opacity: 1, x: 0, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.6, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full text-left pt-1 flex flex-col justify-between"
+            >
               <div>
                 <h3 className="text-2xl sm:text-3xl font-extrabold text-[#111827] dark:text-white tracking-tight mb-1">
                   Contact Information
@@ -642,30 +657,51 @@ export default function Contact() {
                 </p>
               </div>
 
-              {/* 3 Minimized Soft Clay Neumorphic 3D Interactive Cards with Visible 3D Sides */}
+              {/* 3 Minimized Soft Clay Neumorphic 3D Interactive Cards (Staggered one by one) */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 {/* Location Card */}
-                <ContactInfoCard3D
-                  icon={MapPin}
-                  title="Location"
-                  subtitle={locationText}
-                />
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.45, delay: 0.5 }}
+                >
+                  <ContactInfoCard3D
+                    icon={MapPin}
+                    title="Location"
+                    subtitle={locationText}
+                  />
+                </motion.div>
 
                 {/* Email Card */}
-                <ContactInfoCard3D
-                  icon={Mail}
-                  title="Email"
-                  subtitle={emailText}
-                  href={`mailto:${emailText}`}
-                />
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.45, delay: 0.62 }}
+                >
+                  <ContactInfoCard3D
+                    icon={Mail}
+                    title="Email"
+                    subtitle={emailText}
+                    href={`mailto:${emailText}`}
+                  />
+                </motion.div>
 
                 {/* Phone Card */}
-                <ContactInfoCard3D
-                  icon={Phone}
-                  title="Phone"
-                  subtitle={phoneText}
-                  href={`tel:${phoneText.replace(/\s+/g, '')}`}
-                />
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.45, delay: 0.74 }}
+                >
+                  <ContactInfoCard3D
+                    icon={Phone}
+                    title="Phone"
+                    subtitle={phoneText}
+                    href={`tel:${phoneText.replace(/\s+/g, '')}`}
+                  />
+                </motion.div>
               </div>
 
               {/* Follow Me Divider */}
@@ -677,18 +713,25 @@ export default function Contact() {
                 <div className="flex-1 h-[1.5px] bg-[#9ca3af]/40 dark:bg-slate-600/50" />
               </div>
 
-              {/* Social 3D Cylinder / Coin Buttons on Floor with true 3D Depth & Sides */}
+              {/* Social 3D Cylinder / Coin Buttons on Floor with true 3D Depth & Sides (Arrives last, staggered) */}
               <div className="flex items-center justify-center gap-4 sm:gap-6 pt-0.5 pb-2">
                 {socials.map((s, i) => (
-                  <SocialCoinButton3D
+                  <motion.div
                     key={i}
-                    icon={s.icon}
-                    name={s.name}
-                    url={s.url}
-                  />
+                    initial={{ opacity: 0, scale: 0.5, y: 15 }}
+                    whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ duration: 0.4, delay: 0.85 + i * 0.1, type: 'spring' }}
+                  >
+                    <SocialCoinButton3D
+                      icon={s.icon}
+                      name={s.name}
+                      url={s.url}
+                    />
+                  </motion.div>
                 ))}
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </div>
