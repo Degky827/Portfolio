@@ -1,6 +1,9 @@
 import { useState, useMemo, useRef, memo } from 'react'
 import { motion, useInView, useReducedMotion } from 'framer-motion'
-import { GraduationCap, Briefcase, Gem, Target } from 'lucide-react'
+import {
+  GraduationCap, Briefcase, Gem, Target, BookOpen,
+  Award, Cpu, Code2, Globe, Zap, Terminal, Sparkles, Layers,
+} from 'lucide-react'
 import { useDarkMode } from '../../../shared/hooks/useDarkMode'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
 import AboutCenterpiece from '../../components/about/AboutCenterpiece'
@@ -9,6 +12,11 @@ import AboutPillarModal from '../../components/about/AboutPillarModal'
 import CertificateGallery from '../../components/about/CertificateGallery'
 import CinematicLighting from '../../components/about/CinematicLighting'
 import GlobalAtmosphere from '../../components/about/GlobalAtmosphere'
+
+const ICON_MAP = {
+  GraduationCap, Briefcase, Gem, Target, BookOpen,
+  Award, Cpu, Code2, Globe, Zap, Terminal, Sparkles, Layers,
+}
 
 // The 4 Core Pillars from the reference design
 const DEFAULT_PILLARS = [
@@ -89,25 +97,59 @@ export default function About({ content, hero, aboutContent }) {
   const stageRef = useRef(null)
   const isInView = useInView(stageRef, { once: false, amount: 0.15 })
 
-  const title = aboutContent?.title || content?.title || 'Who Am I'
+  const title = aboutContent?.title || content?.title || 'WHO AM I ?'
   const subtitle =
     aboutContent?.subtitle ||
     content?.subtitle ||
     'A passionate developer and network designer dedicated to building secure and scalable digital experiences.'
+  const profileImage =
+    aboutContent?.profileImage || content?.profileImage || hero?.profilePhoto?.url
+
+  const badgeName =
+    aboutContent?.badgeName !== undefined && aboutContent?.badgeName !== ''
+      ? aboutContent.badgeName
+      : (content?.badgeName !== undefined && content?.badgeName !== ''
+          ? content.badgeName
+          : (hero?.fullName || 'Desalegn Kasaye'))
+
+  const badgeTitle =
+    aboutContent?.badgeTitle !== undefined && aboutContent?.badgeTitle !== ''
+      ? aboutContent.badgeTitle
+      : (content?.badgeTitle !== undefined && content?.badgeTitle !== ''
+          ? content.badgeTitle
+          : (hero?.professionalBadge || 'Fullstack and Flutter Developer, Bahirdar'))
+
+  const showBottomBadge =
+    aboutContent?.showBottomBadge !== undefined
+      ? Boolean(aboutContent.showBottomBadge)
+      : (content?.showBottomBadge !== undefined ? Boolean(content.showBottomBadge) : true)
+
+  const photoFit = aboutContent?.photoFit || content?.photoFit || 'cover'
+  const photoPosition = aboutContent?.photoPosition || content?.photoPosition || 'top'
 
   // Map database pillars if available, or fall back to the exact reference pillars
   const pillars = useMemo(() => {
-    if (aboutContent?.storyPillars?.length >= 4) {
-      const icons = [GraduationCap, Briefcase, Gem, Target]
-      return aboutContent.storyPillars.slice(0, 4).map((p, idx) => ({
-        ...DEFAULT_PILLARS[idx],
-        title: p.title || DEFAULT_PILLARS[idx].title,
-        description: p.content?.replace(/<[^>]+>/g, '') || DEFAULT_PILLARS[idx].description,
-        icon: icons[idx],
-      }))
+    const raw = aboutContent?.storyPillars || content?.storyPillars
+    if (Array.isArray(raw) && raw.length >= 4) {
+      const defaultIcons = [GraduationCap, Briefcase, Gem, Target]
+      return raw.slice(0, 4).map((p, idx) => {
+        const ResolvedIcon = (p.icon && ICON_MAP[p.icon]) || defaultIcons[idx]
+        return {
+          ...DEFAULT_PILLARS[idx],
+          ...p,
+          id: p.id || DEFAULT_PILLARS[idx].id,
+          number: p.number || DEFAULT_PILLARS[idx].number,
+          title: p.title || DEFAULT_PILLARS[idx].title,
+          description: p.description || p.content?.replace(/<[^>]+>/g, '') || DEFAULT_PILLARS[idx].description,
+          details: Array.isArray(p.details) && p.details.length > 0 ? p.details : DEFAULT_PILLARS[idx].details,
+          targetUrl: p.targetUrl || DEFAULT_PILLARS[idx].targetUrl,
+          targetLabel: p.targetLabel || DEFAULT_PILLARS[idx].targetLabel,
+          icon: ResolvedIcon,
+        }
+      })
     }
     return DEFAULT_PILLARS
-  }, [aboutContent?.storyPillars])
+  }, [aboutContent?.storyPillars, content?.storyPillars])
 
   const certifications = aboutContent?.certifications?.length
     ? [...aboutContent.certifications].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
@@ -275,7 +317,15 @@ export default function About({ content, hero, aboutContent }) {
 
             {/* Center Column: Desalegn Kasaye Hero Portrait (First on scene at 0.1s + wave ripple!) */}
             <div className="col-span-4 flex items-center justify-center">
-              <AboutCenterpiece isInView={isInView} />
+              <AboutCenterpiece
+                isInView={isInView}
+                photoUrl={profileImage}
+                name={badgeName}
+                badge={badgeTitle}
+                showBottomBadge={showBottomBadge}
+                photoFit={photoFit}
+                photoPosition={photoPosition}
+              />
             </div>
 
             {/* Right Column: Card 03 (Arrives at 2.2s from right) & Card 04 (Arrives at 2.8s from right) */}
@@ -303,8 +353,16 @@ export default function About({ content, hero, aboutContent }) {
         {/* ── TABLET & MOBILE RESPONSIVE LAYOUT (Screen width < 1024px) ── */}
         <div className="lg:hidden space-y-8 mb-16">
           {/* Centerpiece Hero (Appears first with shockwave) */}
-          <div className="p-3 rounded-2xl bg-slate-900/10 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 backdrop-blur-sm shadow-xl">
-            <AboutCenterpiece isInView={isInView} />
+          <div className="p-3 rounded-2xl bg-slate-900/10 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 backdrop-blur-sm shadow-xl flex items-center justify-center">
+            <AboutCenterpiece
+              isInView={isInView}
+              photoUrl={profileImage}
+              name={badgeName}
+              badge={badgeTitle}
+              showBottomBadge={showBottomBadge}
+              photoFit={photoFit}
+              photoPosition={photoPosition}
+            />
           </div>
 
           {/* 4 Responsive Slashed Paper Cards (Sequenced 1 by 1) */}

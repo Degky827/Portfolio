@@ -1,7 +1,15 @@
 import { memo } from 'react'
 import { motion } from 'framer-motion'
 
-function AboutCenterpiece({ isInView = true }) {
+function AboutCenterpiece({
+  isInView = true,
+  photoUrl,
+  name,
+  badge,
+  showBottomBadge = true,
+  photoFit = 'cover',
+  photoPosition = 'top',
+}) {
   return (
     <div className="relative w-full max-w-[420px] mx-auto py-4 sm:py-6 flex flex-col items-center justify-center select-none" style={{ perspective: '1200px' }}>
       {/* ── EXPANDING SHOCKWAVE / WAVE EFFECT (Charcoal & Smoked Graphite) ── */}
@@ -158,12 +166,11 @@ function AboutCenterpiece({ isInView = true }) {
         {/* Soft Ambient Backglow Aura (Charcoal / Smoked Slate) */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#36454F]/35 via-[#2C3539]/25 to-transparent rounded-full blur-3xl pointer-events-none group-hover:scale-110 transition-transform duration-500" />
 
-        {/* 3D Extruded Portrait Frame Container */}
+        {/* 3D Extruded Portrait Frame Container (Full Length Card) */}
         <div
-          className="relative rounded-[32px] overflow-hidden p-2 sm:p-2.5
+          className="relative w-[300px] sm:w-[340px] md:w-[370px] h-[450px] sm:h-[510px] md:h-[550px] rounded-[32px] overflow-hidden
             /* Material & 3D Layered Lighting */
-            bg-gradient-to-b from-white via-slate-50 to-slate-100
-            dark:from-[#131b2e] dark:via-[#0f1626] dark:to-[#0a0f1c]
+            bg-slate-950
             border-2 border-slate-200/90 dark:border-[#4A5568]
             /* Physical 3D Box Shadow with Depth */
             shadow-[0_25px_60px_-10px_rgba(15,23,42,0.32),0_0_30px_rgba(54,69,79,0.22),inset_0_2px_4px_rgba(255,255,255,0.6)]
@@ -174,34 +181,42 @@ function AboutCenterpiece({ isInView = true }) {
           }}
         >
           {/* Subtle 3D Glass Sheen Highlight across top */}
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/40 dark:from-white/10 to-transparent pointer-events-none z-20" />
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-white/30 dark:from-white/10 to-transparent pointer-events-none z-20" />
 
-          {/* Portrait Image Layered in 3D */}
-          <div style={{ transform: 'translateZ(14px)' }}>
+          {/* Portrait Image Layered in 3D - Full Length Edge-to-Edge */}
+          <div className="w-full h-full" style={{ transform: 'translateZ(14px)' }}>
             <img
-              src="/desalegn-editor.jpg"
-              alt="Desalegn Kasaye - Fullstack and Flutter Developer, Bahirdar"
-              className="h-[360px] sm:h-[420px] md:h-[460px] w-auto object-contain rounded-[24px] select-none transition-transform duration-300 group-hover:scale-[1.02]"
+              src={photoUrl || '/desalegn-editor.jpg'}
+              alt={name || 'Desalegn Kasaye - Fullstack and Flutter Developer, Bahirdar'}
+              className={`w-full h-full ${
+                photoFit === 'contain' ? 'object-contain' : 'object-cover'
+              } ${
+                photoPosition === 'center' ? 'object-center' : 'object-top'
+              } select-none transition-transform duration-500 group-hover:scale-[1.03]`}
             />
           </div>
 
-          {/* 3D Floating Identity Badge in White Background */}
-          <div
-            className="absolute bottom-4 left-4 right-4 py-2.5 px-3 rounded-2xl bg-white border border-slate-200/95 shadow-[0_16px_36px_rgba(0,0,0,0.28),0_0_15px_rgba(54,69,79,0.15)] flex flex-col items-center justify-center text-center transition-all duration-300 group-hover:translate-y-[-2px]"
-            style={{
-              transform: 'translateZ(38px)',
-            }}
-          >
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10B981] animate-pulse" />
-              <h4 className="text-xs sm:text-sm font-black text-slate-900 tracking-tight">
-                Desalegn Kasaye
-              </h4>
+          {/* 3D Floating Identity Badge (Theme-Aware & Customizable) */}
+          {showBottomBadge && (
+            <div
+              className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 py-2 px-3 rounded-2xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/95 dark:border-slate-700/80 shadow-[0_16px_36px_rgba(0,0,0,0.28),0_0_15px_rgba(54,69,79,0.15)] flex flex-col items-center justify-center text-center transition-all duration-300 group-hover:translate-y-[-2px] z-30"
+              style={{
+                transform: 'translateZ(38px)',
+              }}
+            >
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10B981] animate-pulse shrink-0" />
+                <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight">
+                  {name || 'Desalegn Kasaye'}
+                </h4>
+              </div>
+              {(badge || 'Fullstack and Flutter Developer, Bahirdar') && (
+                <p className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-slate-300 tracking-tight leading-snug">
+                  {badge || 'Fullstack and Flutter Developer, Bahirdar'}
+                </p>
+              )}
             </div>
-            <p className="text-[10px] sm:text-[11px] font-bold text-slate-700 tracking-tight leading-snug">
-              Fullsatck and Flutter Developer , Bahirdar
-            </p>
-          </div>
+          )}
         </div>
       </motion.div>
     </div>
