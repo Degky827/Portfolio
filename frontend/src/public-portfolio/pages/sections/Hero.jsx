@@ -1,7 +1,9 @@
 import { lazy, Suspense, useCallback, memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { Briefcase, Send, ArrowRight, ArrowLeft } from 'lucide-react'
 import { useSiteSettings } from '../../../shared/context/SiteSettingsContext'
+import WebGLErrorBoundary from '../../../shared/components/WebGLErrorBoundary'
 
 const HeroDesktopScene = lazy(() =>
   import('../../components/3d/HeroDesktopScene')
@@ -27,6 +29,26 @@ function Hero({ content }) {
     navigate('/about')
   }, [navigate])
 
+  const scrollToWork = useCallback(() => {
+    const el = document.getElementById('projects')
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 75
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    } else {
+      navigate('/projects')
+    }
+  }, [navigate])
+
+  const scrollToContact = useCallback(() => {
+    const el = document.getElementById('contact')
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.scrollY - 75
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+    } else {
+      navigate('/contact')
+    }
+  }, [navigate])
+
   return (
     <section
       id="home"
@@ -35,13 +57,105 @@ function Hero({ content }) {
     >
       {/* ── True 3D Home Scene: 3D Workstation, 3D Extruded Title & 3D Background Curves ── */}
       <div className="absolute inset-0 z-10 w-full h-full">
-        <Suspense fallback={
-          <div className="w-full h-full flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-[#0084FF]/30 border-t-[#0084FF] rounded-full animate-spin" />
+        <WebGLErrorBoundary fallback={
+          <div className="w-full h-full flex flex-col items-center justify-center text-center px-4">
+            <h1 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white mb-4 tracking-tight">
+              {profileData.name}
+            </h1>
+            <p className="text-sm sm:text-lg text-slate-600 dark:text-slate-400 font-mono uppercase tracking-widest">
+              {profileData.badge}
+            </p>
           </div>
         }>
-          <HeroDesktopScene className="w-full h-full" profileData={profileData} scene3D={content?.scene3D} />
-        </Suspense>
+          <Suspense fallback={
+            <div className="w-full h-full flex items-center justify-center">
+              <div className="w-8 h-8 border-2 border-[#0084FF]/30 border-t-[#0084FF] rounded-full animate-spin" />
+            </div>
+          }>
+            <HeroDesktopScene className="w-full h-full" profileData={profileData} scene3D={content?.scene3D} />
+          </Suspense>
+        </WebGLErrorBoundary>
+      </div>
+
+      {/* ── Zone 2: 3D Side Action Buttons Flanking Workstation ── */}
+      {/* Left 3D Button: Work / Projects */}
+      <div className="absolute left-4 sm:left-8 md:left-14 top-1/2 -translate-y-1/2 z-20 pointer-events-auto">
+        <motion.button
+          onClick={scrollToWork}
+          initial={{ opacity: 0, x: -40 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.7, delay: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
+          whileHover={{ scale: 1.06, x: 3, rotateY: 5 }}
+          whileTap={{ scale: 0.95 }}
+          className="group relative flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 text-slate-900 dark:text-white cursor-pointer select-none transition-all duration-300"
+          style={{
+            boxShadow: `
+              0 14px 30px rgba(0, 0, 0, 0.15),
+              0 4px 10px rgba(0, 0, 0, 0.05),
+              inset 0 1px 1px rgba(255, 255, 255, 0.5)
+            `,
+          }}
+          title="Explore Work & Projects"
+          aria-label="View Work and Projects"
+        >
+          {/* 3D Icon Block */}
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white flex items-center justify-center shadow-md shadow-[#6C2BFF]/30 group-hover:rotate-[-6deg] transition-transform">
+            <Briefcase size={18} />
+          </div>
+
+          <div className="text-left hidden sm:block">
+            <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Portfolio
+            </span>
+            <span className="block text-xs sm:text-sm font-extrabold tracking-tight group-hover:text-[#6C2BFF] dark:group-hover:text-[#A78BFA] transition-colors">
+              View Work
+            </span>
+          </div>
+
+          <div className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:translate-x-0.5 transition-transform">
+            <ArrowRight size={13} />
+          </div>
+        </motion.button>
+      </div>
+
+      {/* Right 3D Button: Contact */}
+      <div className="absolute right-4 sm:right-8 md:right-14 top-1/2 -translate-y-1/2 z-20 pointer-events-auto">
+        <motion.button
+          onClick={scrollToContact}
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.7, delay: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
+          whileHover={{ scale: 1.06, x: -3, rotateY: -5 }}
+          whileTap={{ scale: 0.95 }}
+          className="group relative flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 text-slate-900 dark:text-white cursor-pointer select-none transition-all duration-300"
+          style={{
+            boxShadow: `
+              0 14px 30px rgba(0, 0, 0, 0.15),
+              0 4px 10px rgba(0, 0, 0, 0.05),
+              inset 0 1px 1px rgba(255, 255, 255, 0.5)
+            `,
+          }}
+          title="Get In Touch"
+          aria-label="Contact Desalegn"
+        >
+          <div className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:-translate-x-0.5 transition-transform">
+            <ArrowLeft size={13} className="rotate-180 sm:rotate-0" />
+          </div>
+
+          <div className="text-right hidden sm:block">
+            <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Get In Touch
+            </span>
+            <span className="block text-xs sm:text-sm font-extrabold tracking-tight group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
+              Contact Me
+            </span>
+          </div>
+
+          {/* 3D Icon Block */}
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shadow-md shadow-emerald-500/30 group-hover:rotate-[6deg] transition-transform">
+            <Send size={18} />
+          </div>
+        </motion.button>
       </div>
 
       {/* ── Zone 3: Subtle Scroll Indicator at bottom ── */}
