@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Float, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import WebGLErrorBoundary from '../../../shared/components/WebGLErrorBoundary'
 
 // Preload the anatomical 3D brain model
 useGLTF.preload('/models/brain.glb')
@@ -198,22 +199,24 @@ const Certificate3DBrain = memo(() => {
       className="w-72 h-72 sm:w-80 sm:h-80 select-none cursor-grab active:cursor-grabbing relative flex items-center justify-center pointer-events-auto touch-none z-30"
       style={{ touchAction: 'none' }}
     >
-      <Canvas
-        camera={{ position: [0, 0.1, 4.5], fov: 38 }}
-        dpr={[1, 2]}
-        gl={{
-          antialias: true,
-          alpha: true,
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isDark ? 1.25 : 1.15,
-        }}
-        style={{ width: '100%', height: '100%', touchAction: 'none', pointerEvents: 'auto' }}
-        className="w-full h-full"
-      >
-        <Suspense fallback={<BrainLoader />}>
-          <BrainStage isDark={isDark} />
-        </Suspense>
-      </Canvas>
+      <WebGLErrorBoundary fallback={<div className="w-48 h-48 rounded-full bg-slate-800/40 border border-slate-700/60 flex items-center justify-center text-xs font-mono text-slate-300">3D Architecture Core</div>}>
+        <Canvas
+          camera={{ position: [0, 0.1, 4.5], fov: 38 }}
+          dpr={[1, 2]}
+          gl={{
+            antialias: true,
+            alpha: true,
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: isDark ? 1.25 : 1.15,
+          }}
+          style={{ width: '100%', height: '100%', touchAction: 'none', pointerEvents: 'auto' }}
+          className="w-full h-full"
+        >
+          <Suspense fallback={<BrainLoader />}>
+            <BrainStage isDark={isDark} />
+          </Suspense>
+        </Canvas>
+      </WebGLErrorBoundary>
     </div>
   )
 })

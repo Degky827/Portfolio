@@ -8,6 +8,12 @@ export default class ErrorBoundary extends Component {
   }
 
   static getDerivedStateFromError(error) {
+    // If WebGL fails, don't crash whole application with "Something went wrong"
+    const msg = error?.message || ''
+    if (msg.includes('WebGL') || msg.includes('webgl') || msg.includes('context') || msg.includes('THREE')) {
+      console.warn('[ErrorBoundary] Suppressed WebGL crash:', msg)
+      return { hasError: false, error: null }
+    }
     return { hasError: true, error }
   }
 

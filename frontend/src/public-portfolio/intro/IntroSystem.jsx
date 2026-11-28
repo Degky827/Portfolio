@@ -235,6 +235,8 @@ function IntroOverlay() {
   )
 }
 
+import WebGLErrorBoundary from '../../shared/components/WebGLErrorBoundary'
+
 function IntroSystem() {
   const { currentScene, introComplete, isPlaying, playIntro } = useIntro()
   const { pathname } = useLocation()
@@ -251,38 +253,40 @@ function IntroSystem() {
   if (introComplete || hideIntro) return null
 
   return (
-    <div className="fixed inset-0 z-[9999]" style={{ backgroundColor: '#000000' }}>
-      <Canvas
-        camera={{ position: [0, 0.5, 5], fov: 50, near: 0.1, far: 100 }}
-        dpr={[1, 1.5]}
-        gl={{
-          antialias: true,
-          alpha: false,
-          powerPreference: 'high-performance',
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.3,
-        }}
-        style={{ background: '#000000' }}
-      >
-        <color attach="background" args={['#000000']} />
-        <fog attach="fog" args={['#000000', 6, 22]} />
+    <WebGLErrorBoundary fallback={null}>
+      <div className="fixed inset-0 z-[9999]" style={{ backgroundColor: '#000000' }}>
+        <Canvas
+          camera={{ position: [0, 0.5, 5], fov: 50, near: 0.1, far: 100 }}
+          dpr={[1, 1.5]}
+          gl={{
+            antialias: true,
+            alpha: false,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.3,
+          }}
+          style={{ background: '#000000' }}
+        >
+          <color attach="background" args={['#000000']} />
+          <fog attach="fog" args={['#000000', 6, 22]} />
 
-        <CameraController />
-        <SceneRenderer />
-        <FloatingDust count={120} />
-        <PostProcessing />
-      </Canvas>
+          <CameraController />
+          <SceneRenderer />
+          <FloatingDust count={120} />
+          <PostProcessing />
+        </Canvas>
 
-      <IntroOverlay />
-      <IntroControls />
+        <IntroOverlay />
+        <IntroControls />
 
-      <div className="absolute top-5 left-5 z-50 font-mono text-[10px] tracking-[0.2em] uppercase" style={{ color: '#06b6d418' }}>
-        DESALEGN OS v3.0
+        <div className="absolute top-5 left-5 z-50 font-mono text-[10px] tracking-[0.2em] uppercase" style={{ color: '#06b6d418' }}>
+          DESALEGN OS v3.0
+        </div>
+        <div className="absolute top-5 right-5 z-50 font-mono text-[10px] tracking-[0.2em] uppercase" style={{ color: '#06b6d418' }}>
+          {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+        </div>
       </div>
-      <div className="absolute top-5 right-5 z-50 font-mono text-[10px] tracking-[0.2em] uppercase" style={{ color: '#06b6d418' }}>
-        {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-      </div>
-    </div>
+    </WebGLErrorBoundary>
   )
 }
 
