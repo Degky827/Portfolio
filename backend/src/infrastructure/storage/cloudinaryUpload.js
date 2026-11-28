@@ -22,17 +22,17 @@ const localImageStorage = multer.diskStorage({
 })
 
 const imageFilter = (_req, file, cb) => {
-  const allowed = /\.(jpg|jpeg|png|gif|webp|svg|avif)$/i
+  const allowed = /\.(jpg|jpeg|png|gif|webp|svg|avif|mp4|webm|ogg|mov)$/i
   if (allowed.test(file.originalname)) {
     cb(null, true)
   } else {
-    cb(new Error('Only image files (jpg, jpeg, png, gif, webp, svg, avif) are allowed'), false)
+    cb(new Error('Only media files (jpg, jpeg, png, gif, webp, svg, avif, mp4, webm, ogg, mov) are allowed'), false)
   }
 }
 
 function createUploadMiddleware(type = 'image') {
   const provider = getStorageProvider()
-  const limit = type === 'document' ? 20 * 1024 * 1024 : 10 * 1024 * 1024
+  const limit = type === 'document' ? 20 * 1024 * 1024 : 50 * 1024 * 1024
 
   if (provider === 'minio') {
     return multer({

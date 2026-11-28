@@ -18,7 +18,7 @@ async function uploadMedia(req, res) {
       originalName: file.originalname,
       publicId,
       url,
-      fileType: file.mimetype.startsWith('image/') ? 'image' : 'document',
+      fileType: file.mimetype.startsWith('video/') ? 'video' : file.mimetype.startsWith('image/') ? 'image' : 'document',
       mimeType: file.mimetype,
       fileSize: file.size,
       folder: req.body.folder || 'general',
