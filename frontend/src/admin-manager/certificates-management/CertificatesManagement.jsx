@@ -296,6 +296,7 @@ export default function CertificatesManagement() {
   const handleDeleteCategory = async (catToDelete) => {
     if (!catToDelete) return
     try {
+      setDeleting(true)
       const updatedList = categories.filter((c) => c.key !== catToDelete.key)
       const res = await updateCertificateSettings({
         sectionTitle,
@@ -303,13 +304,29 @@ export default function CertificatesManagement() {
         categories: updatedList,
       })
       if (res?.success) {
+        // Also clean up any certificates assigned to this deleted category
+        const certsToDelete = certificates.filter(
+          (c) => c.cardGroup === catToDelete.key || c.category === catToDelete.key
+        )
+        for (const cert of certsToDelete) {
+          try {
+            await deleteCertificate(cert._id)
+          } catch (e) {
+            console.warn('Failed deleting cert inside deleted category', e)
+          }
+        }
         setCategories(updatedList)
-        showToast(`Category "${catToDelete.title}" removed`)
+        showToast(`Category "${catToDelete.title}" and its certificates deleted`, 'success')
         setDeleteCategoryTarget(null)
+        fetchData()
+      } else {
+        showToast(res?.message || 'Failed to delete category', 'error')
       }
     } catch (err) {
       console.error('Failed to delete category:', err)
       showToast('Failed to delete category', 'error')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -681,16 +698,14 @@ export default function CertificatesManagement() {
                     <Edit2 size={14} />
                   </button>
 
-                  {isFifthOrCustom && (
-                    <button
-                      type="button"
-                      onClick={() => setDeleteCategoryTarget(cat)}
-                      className="p-2 rounded-xl text-red-500 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 transition-colors cursor-pointer"
-                      title="Delete Card Category"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDeleteCategoryTarget(cat)}
+                    className="p-2 rounded-xl text-red-500 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer"
+                    title={`Delete "${cat.title}" Category`}
+                  >
+                    <Trash2 size={14} />
+                  </button>
 
                   {/* PROMINENT "ADD CERTIFICATE" BUTTON FOR THIS CARD */}
                   <button
@@ -1220,21 +1235,38 @@ export default function CertificatesManagement() {
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer shadow-md"
-                  >
-                    {submitting ? 'Saving...' : editingCert ? 'Update Certificate' : 'Save Certificate'}
-                  </button>
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+                  {editingCert ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = editingCert
+                        setIsModalOpen(false)
+                        setDeleteTarget(target)
+                      }}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/40 flex items-center gap-1.5 cursor-pointer transition-colors"
+                      title="Delete this certificate"
+                    >
+                      <Trash2 size={13} />
+                      <span>Delete Certificate</span>
+                    </button>
+                  ) : <div />}
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(false)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer shadow-md"
+                    >
+                      {submitting ? 'Saving...' : editingCert ? 'Update Certificate' : 'Save Certificate'}
+                    </button>
+                  </div>
                 </div>
               </form>
             </motion.div>
@@ -1244,11 +1276,13 @@ export default function CertificatesManagement() {
 
       {/* ── Confirm Delete Certificate Modal ── */}
       <ConfirmModal
-        isOpen={!!deleteTarget}
+        open={Boolean(deleteTarget)}
+        isOpen={Boolean(deleteTarget)}
         title="Delete Certificate"
-        message={`Are you sure you want to delete "${deleteTarget?.title}"?`}
-        confirmText="Delete"
-        danger
+        message={`Are you sure you want to delete "${deleteTarget?.title}"? This action cannot be undone.`}
+        confirmText="Delete Certificate"
+        variant="danger"
+        confirmVariant="danger"
         loading={deleting}
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleteTarget(null)}
@@ -1256,11 +1290,14 @@ export default function CertificatesManagement() {
 
       {/* ── Confirm Delete Category Modal ── */}
       <ConfirmModal
-        isOpen={!!deleteCategoryTarget}
+        open={Boolean(deleteCategoryTarget)}
+        isOpen={Boolean(deleteCategoryTarget)}
         title="Delete Card Category"
-        message={`Are you sure you want to delete the category "${deleteCategoryTarget?.title}"?`}
+        message={`Are you sure you want to delete the category "${deleteCategoryTarget?.title}"? Any certificates assigned to this card will also be removed.`}
         confirmText="Delete Category"
-        danger
+        variant="danger"
+        confirmVariant="danger"
+        loading={deleting}
         onConfirm={() => handleDeleteCategory(deleteCategoryTarget)}
         onCancel={() => setDeleteCategoryTarget(null)}
       />
