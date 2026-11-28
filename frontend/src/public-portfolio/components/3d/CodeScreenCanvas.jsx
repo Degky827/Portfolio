@@ -38,7 +38,12 @@ const C = {
   white: '#ffffff',
 }
 
-export default function CodeScreenCanvas({ screenW = 1.72, screenH = 0.95 }) {
+export default function CodeScreenCanvas({
+  screenW = 1.72,
+  screenH = 0.95,
+  customCode,
+  codeLanguage = 'javascript',
+}) {
   const { gl } = useThree()
   const canvasRef = useRef(null)
   const textureRef = useRef(null)
@@ -58,16 +63,14 @@ export default function CodeScreenCanvas({ screenW = 1.72, screenH = 0.95 }) {
     texture.minFilter = THREE.LinearMipmapLinearFilter
     texture.magFilter = THREE.LinearFilter
     texture.generateMipmaps = true
-    // Enable max anisotropic filtering for sharp text at perspective angles
     const maxAnisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
     texture.anisotropy = maxAnisotropy
     textureRef.current = texture
 
-    // Initial render
     const ctx = canvas.getContext('2d')
-    renderVSCode(ctx, true)
+    renderVSCode(ctx, true, customCode, codeLanguage)
     texture.needsUpdate = true
-  }, [gl])
+  }, [gl, customCode, codeLanguage])
 
   useFrame((state, delta) => {
     const s = stateRef.current
@@ -83,7 +86,7 @@ export default function CodeScreenCanvas({ screenW = 1.72, screenH = 0.95 }) {
 
     if (needRedraw && canvasRef.current && textureRef.current) {
       const ctx = canvasRef.current.getContext('2d')
-      renderVSCode(ctx, s.cursorVisible)
+      renderVSCode(ctx, s.cursorVisible, customCode, codeLanguage)
       textureRef.current.needsUpdate = true
     }
   })
@@ -101,10 +104,19 @@ export default function CodeScreenCanvas({ screenW = 1.72, screenH = 0.95 }) {
   )
 }
 
-function renderVSCode(ctx, cursorVisible) {
+function renderVSCode(ctx, cursorVisible, customCode, codeLanguage = 'javascript') {
   // Clear canvas
   ctx.fillStyle = C.bg
   ctx.fillRect(0, 0, W, H)
+
+  const langMap = {
+    python: { file: 'main.py', langLabel: 'Python 3.12', icon: '🐍' },
+    dart: { file: 'main.dart', langLabel: 'Dart / Flutter', icon: '⚡' },
+    typescript: { file: 'index.ts', langLabel: 'TypeScript', icon: 'TS' },
+    javascript: { file: 'App.jsx', langLabel: 'React / JSX', icon: '⚛' },
+    html: { file: 'index.html', langLabel: 'HTML5', icon: '🌐' },
+  }
+  const meta = langMap[codeLanguage.toLowerCase()] || langMap.javascript
 
   // ── 1. Top Window Title Bar (H = 54) ──
   ctx.fillStyle = C.titleBarBg
@@ -125,7 +137,7 @@ function renderVSCode(ctx, cursorVisible) {
   ctx.fillStyle = '#94a3b8'
   ctx.font = '16px "Segoe UI", system-ui, sans-serif'
   ctx.textAlign = 'center'
-  ctx.fillText('App.jsx — Portfolio — Visual Studio Code', W / 2, 33)
+  ctx.fillText(`${meta.file} — Portfolio — Visual Studio Code`, W / 2, 33)
   ctx.textAlign = 'left'
 
   // ── 2. Left Activity Bar (W = 64) ──
@@ -160,7 +172,6 @@ function renderVSCode(ctx, cursorVisible) {
   ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif'
   ctx.fillText('EXPLORER', sbX + 22, 86)
 
-  // File tree matching Target Reference Image
   const tree = [
     { name: '▼ src', isDir: true, indent: 0 },
     { name: '▶ components', isDir: true, indent: 1 },
@@ -168,8 +179,8 @@ function renderVSCode(ctx, cursorVisible) {
     { name: '  routes', isDir: false, indent: 1 },
     { name: '  assets', isDir: false, indent: 1 },
     { name: '  styles', isDir: false, indent: 1 },
-    { name: '⚛ App.jsx', isDir: false, active: true, indent: 1 },
-    { name: '⚛ main.jsx', isDir: false, indent: 1 },
+    { name: `${meta.icon} ${meta.file}`, isDir: false, active: true, indent: 1 },
+    { name: '⚙ config.json', isDir: false, indent: 1 },
   ]
 
   let treeY = 126
@@ -188,10 +199,10 @@ function renderVSCode(ctx, cursorVisible) {
     treeY += 38
   })
 
-  // ── 4. Full-Height Code Editor Area (NO Terminal Panel matching Target Reference) ──
+  // ── 4. Code Editor Area ──
   const edX = sbX + sbW
   const edW = W - edX
-  const edH = H - 54 - 42 // Full height down to status bar
+  const edH = H - 54 - 42
 
   // Tab bar
   ctx.fillStyle = C.tabBarBg
@@ -199,100 +210,117 @@ function renderVSCode(ctx, cursorVisible) {
   ctx.fillStyle = C.border
   ctx.fillRect(edX, 105, edW, 1)
 
-  // Active tab (App.jsx)
-  const tabW = 220
+  // Active tab
+  const tabW = 240
   ctx.fillStyle = C.activeTabBg
   ctx.fillRect(edX, 54, tabW, 51)
   ctx.fillStyle = '#00A3FF'
-  ctx.fillRect(edX, 54, tabW, 3) // Glowing cyan top tab border
+  ctx.fillRect(edX, 54, tabW, 3)
   ctx.fillStyle = '#ffffff'
   ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif'
-  ctx.fillText('⚛  App.jsx', edX + 32, 86)
+  ctx.fillText(`${meta.icon}  ${meta.file}`, edX + 24, 86)
   ctx.fillStyle = '#94a3b8'
   ctx.font = '15px "Segoe UI", system-ui, sans-serif'
-  ctx.fillText('✕', edX + tabW - 28, 85)
+  ctx.fillText('✕', edX + tabW - 24, 85)
 
   // Editor background
   ctx.fillStyle = C.editorBg
   ctx.fillRect(edX, 106, edW, edH)
 
-  // Code lines matching Target Reference Image
-  const codeLines = [
-    [
-      { t: 'import', c: C.keyword },
-      { t: ' React ', c: C.component },
-      { t: 'from', c: C.keyword },
-      { t: " 'react'", c: C.string },
-      { t: ';', c: C.text },
-    ],
-    [
-      { t: 'import', c: C.keyword },
-      { t: ' { ', c: C.text },
-      { t: 'BrowserRouter', c: C.component },
-      { t: ' } ', c: C.text },
-      { t: 'from', c: C.keyword },
-      { t: " 'react-router-dom'", c: C.string },
-      { t: ';', c: C.text },
-    ],
-    [],
-    [
-      { t: 'export', c: C.keyword },
-      { t: ' default', c: C.keyword },
-      { t: ' function', c: C.keyword },
-      { t: ' App', c: C.component },
-      { t: '() {', c: C.text },
-    ],
-    [
-      { t: '  return', c: C.keyword },
-      { t: ' (', c: C.text },
-    ],
-    [
-      { t: '    <', c: C.text },
-      { t: 'BrowserRouter', c: C.tag },
-      { t: '>', c: C.text },
-    ],
-    [
-      { t: '      <', c: C.text },
-      { t: 'div', c: C.tag },
-      { t: ' className', c: C.attr },
-      { t: '=', c: C.text },
-      { t: '"app"', c: C.string },
-      { t: '>', c: C.text },
-    ],
-    [
-      { t: '        <', c: C.text },
-      { t: 'h1', c: C.tag },
-      { t: '>', c: C.text },
-      { t: 'Welcome to My Portfolio', c: C.white },
-      { t: '</', c: C.text },
-      { t: 'h1', c: C.tag },
-      { t: '>', c: C.text },
-    ],
-    [
-      { t: '      </', c: C.text },
-      { t: 'div', c: C.tag },
-      { t: '>', c: C.text },
-    ],
-    [
-      { t: '    </', c: C.text },
-      { t: 'BrowserRouter', c: C.tag },
-      { t: '>', c: C.text },
-    ],
-    [
-      { t: '  );', c: C.text },
-    ],
-    [
-      { t: '};', c: C.text },
-    ],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-  ]
+  // Parse lines: either customCode or default
+  let codeLines = []
+  if (customCode && typeof customCode === 'string' && customCode.trim().length > 0) {
+    const lines = customCode.split('\n').slice(0, 18)
+    codeLines = lines.map((raw) => {
+      // Simple regex tokenizer for coloring
+      const parts = raw.split(/(\b(?:import|export|from|function|return|const|let|var|class|def|async|await|void)\b|\b\d+\b|['"][^'"]*['"]|[{}()[\]<>=;:,])/g)
+      return parts.filter(Boolean).map((t) => {
+        if (/^(import|export|from|function|return|const|let|var|class|def|async|await|void)$/.test(t)) {
+          return { t, c: C.keyword }
+        }
+        if (/^['"].*['"]$/.test(t)) {
+          return { t, c: C.string }
+        }
+        if (/^\d+$/.test(t)) {
+          return { t, c: C.component }
+        }
+        if (/^[{}()[\]<>=;:,]$/.test(t)) {
+          return { t, c: C.attr }
+        }
+        return { t, c: C.text }
+      })
+    })
+  } else {
+    codeLines = [
+      [
+        { t: 'import', c: C.keyword },
+        { t: ' React ', c: C.component },
+        { t: 'from', c: C.keyword },
+        { t: " 'react'", c: C.string },
+        { t: ';', c: C.text },
+      ],
+      [
+        { t: 'import', c: C.keyword },
+        { t: ' { ', c: C.text },
+        { t: 'BrowserRouter', c: C.component },
+        { t: ' } ', c: C.text },
+        { t: 'from', c: C.keyword },
+        { t: " 'react-router-dom'", c: C.string },
+        { t: ';', c: C.text },
+      ],
+      [],
+      [
+        { t: 'export', c: C.keyword },
+        { t: ' default', c: C.keyword },
+        { t: ' function', c: C.keyword },
+        { t: ' App', c: C.component },
+        { t: '() {', c: C.text },
+      ],
+      [
+        { t: '  return', c: C.keyword },
+        { t: ' (', c: C.text },
+      ],
+      [
+        { t: '    <', c: C.text },
+        { t: 'BrowserRouter', c: C.tag },
+        { t: '>', c: C.text },
+      ],
+      [
+        { t: '      <', c: C.text },
+        { t: 'div', c: C.tag },
+        { t: ' className', c: C.attr },
+        { t: '=', c: C.text },
+        { t: '"app"', c: C.string },
+        { t: '>', c: C.text },
+      ],
+      [
+        { t: '        <', c: C.text },
+        { t: 'h1', c: C.tag },
+        { t: '>', c: C.text },
+        { t: 'Welcome to My Portfolio', c: C.white },
+        { t: '</', c: C.text },
+        { t: 'h1', c: C.tag },
+        { t: '>', c: C.text },
+      ],
+      [
+        { t: '      </', c: C.text },
+        { t: 'div', c: C.tag },
+        { t: '>', c: C.text },
+      ],
+      [
+        { t: '    </', c: C.text },
+        { t: 'BrowserRouter', c: C.tag },
+        { t: '>', c: C.text },
+      ],
+      [
+        { t: '  );', c: C.text },
+      ],
+      [
+        { t: '};', c: C.text },
+      ],
+    ]
+  }
 
-  // Large, spacious code layout across full height
   const lineH = 46
   const startY = 160
   const lineNumW = 68
@@ -316,7 +344,6 @@ function renderVSCode(ctx, cursorVisible) {
       ctx.fillRect(edX + lineNumW, y - 30, edW - lineNumW, lineH)
     }
 
-    // Code tokens
     let curX = edX + lineNumW + 20
     tokens.forEach((tok) => {
       ctx.fillStyle = tok.c
@@ -332,15 +359,15 @@ function renderVSCode(ctx, cursorVisible) {
     }
   })
 
-  // ── 5. Bottom Deep Purple Status Bar (H = 42) matching Target Reference ──
+  // ── 5. Bottom Deep Purple Status Bar ──
   ctx.fillStyle = C.statusBarBg
   ctx.fillRect(0, H - 42, W, 42)
   ctx.fillStyle = C.statusBarText
   ctx.font = 'bold 17px "Segoe UI", system-ui, sans-serif'
-  ctx.fillText('{ }  main*   ✓ 0   ⚠ 0', 24, H - 15)
+  ctx.fillText(`{ }  main*   ✓ 0   ⚠ 0`, 24, H - 15)
 
   ctx.textAlign = 'right'
-  ctx.fillText('Ln 8, Col 32   Spaces: 2   UTF-8   LF   React', W - 28, H - 15)
+  ctx.fillText(`Ln 4, Col 28   Spaces: 2   UTF-8   LF   ${meta.langLabel}`, W - 28, H - 15)
   ctx.textAlign = 'left'
 }
 

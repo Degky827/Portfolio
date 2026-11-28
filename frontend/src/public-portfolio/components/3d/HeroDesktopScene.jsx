@@ -53,7 +53,7 @@ function getS3(scene3D) {
 }
 
 /* ─── Scene Content ─── */
-function SceneContent({ darkMode, profileData, s3, controlsRef }) {
+function SceneContent({ darkMode, profileData, s3, controlsRef, monitorScreen }) {
   const { gl } = useThree()
   const desktopGroupRef = useRef()
 
@@ -161,7 +161,14 @@ function SceneContent({ darkMode, profileData, s3, controlsRef }) {
       {/* ── Workstation (Warm Oak Wood Table + Components + Blue Accents matching Image 1) ── */}
       <group ref={desktopGroupRef} position={groupPos} scale={baseScale}>
         {vis('desk') && <Desk position={deskPos} />}
-        {vis('monitor') && <Monitor position={monitorPos} screenMode="code" profileData={profileData} />}
+        {vis('monitor') && (
+          <Monitor
+            position={monitorPos}
+            screenMode={monitorScreen?.mode || 'code'}
+            monitorConfig={monitorScreen}
+            profileData={profileData}
+          />
+        )}
         {/* Potted Plant and Flutter Coffee Mug on left of desk */}
         <Plant position={plantPos} />
         <CoffeeMug position={coffeeMugPos} />
@@ -246,7 +253,7 @@ function SceneContent({ darkMode, profileData, s3, controlsRef }) {
       </group>
 
       {/* ── True 3D Header: 3D Extruded Title & 3D Background Curves ── */}
-      <Hero3DHeader name={profileData?.name} darkMode={darkMode} />
+      <Hero3DHeader name={profileData?.name} subtitle={profileData?.badge} darkMode={darkMode} />
 
       {/* OrbitControls: Interactive rotation showing 3D sides of table, desktop & text */}
       <OrbitControls
@@ -312,7 +319,7 @@ function CameraSync() {
 }
 
 /* ─── Main Component ─── */
-export default function HeroDesktopScene({ className = '', profileData, scene3D }) {
+export default function HeroDesktopScene({ className = '', profileData, scene3D, monitorScreen }) {
   const darkMode = useDarkModeScene()
   const [expanded, setExpanded] = useState(false)
   const [cameraKey, setCameraKey] = useState(0)
@@ -391,6 +398,7 @@ export default function HeroDesktopScene({ className = '', profileData, scene3D 
             profileData={profileData}
             s3={s3}
             controlsRef={controlsRef}
+            monitorScreen={monitorScreen}
           />
         </Canvas>
       </div>

@@ -14,7 +14,7 @@ import MonitorStand from './MonitorStand'
  * - MonitorFrame: slim black bezel enclosure with bottom chin branding badge
  * - MonitorScreen: high-fidelity VS Code workspace
  */
-export default function Monitor({ position = [0, 0, 0], screenMode = 'code', profileData }) {
+export default function Monitor({ position = [0, 0, 0], screenMode = 'code', monitorConfig = {}, profileData }) {
   const workspace = useWorkspace()
   const frameCenterY = 0.68
 
@@ -30,7 +30,8 @@ export default function Monitor({ position = [0, 0, 0], screenMode = 'code', pro
         <Suspense fallback={null}>
           <MonitorScreen
             position={[0, 0, 0.01]}
-            mode={screenMode}
+            mode={monitorConfig?.mode || screenMode}
+            monitorConfig={monitorConfig}
             profileData={profileData}
           />
         </Suspense>

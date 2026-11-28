@@ -64,7 +64,7 @@ function createTitleTextures(name = 'Desalegn Kasaye') {
 /**
  * Creates high-resolution subtitle texture: [Flutter Logo] Fullstack | [</>] Flutter Developer
  */
-function createSubtitleTexture(darkMode = false) {
+function createSubtitleTexture(darkMode = false, subtitleText = '') {
   if (typeof document === 'undefined') return null
 
   const canvas = document.createElement('canvas')
@@ -84,54 +84,53 @@ function createSubtitleTexture(darkMode = false) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
 
-  // Measure segments to layout symmetrically around center (x = 1024)
-  // Left: [Flutter Logo] Fullstack
-  // Center: |
-  // Right: [</>] Flutter Developer
-  const fullText = '   Fullstack   |   </> Flutter Developer'
-  
-  // Draw Flutter Icon on left
-  const iconX = 740
-  // Flutter blue chevron
-  ctx.fillStyle = '#02569B'
-  ctx.beginPath()
-  ctx.moveTo(iconX, centerY - 24)
-  ctx.lineTo(iconX + 24, centerY)
-  ctx.lineTo(iconX + 10, centerY)
-  ctx.lineTo(iconX - 4, centerY - 14)
-  ctx.closePath()
-  ctx.fill()
+  if (subtitleText && subtitleText.trim().length > 0) {
+    ctx.fillStyle = textColor
+    ctx.fillText(subtitleText, 1024, centerY)
+  } else {
+    // Draw Flutter Icon on left
+    const iconX = 740
+    // Flutter blue chevron
+    ctx.fillStyle = '#02569B'
+    ctx.beginPath()
+    ctx.moveTo(iconX, centerY - 24)
+    ctx.lineTo(iconX + 24, centerY)
+    ctx.lineTo(iconX + 10, centerY)
+    ctx.lineTo(iconX - 4, centerY - 14)
+    ctx.closePath()
+    ctx.fill()
 
-  ctx.fillStyle = '#0175C2'
-  ctx.beginPath()
-  ctx.moveTo(iconX + 6, centerY - 6)
-  ctx.lineTo(iconX + 22, centerY + 10)
-  ctx.lineTo(iconX + 8, centerY + 24)
-  ctx.lineTo(iconX - 8, centerY + 8)
-  ctx.closePath()
-  ctx.fill()
+    ctx.fillStyle = '#0175C2'
+    ctx.beginPath()
+    ctx.moveTo(iconX + 6, centerY - 6)
+    ctx.lineTo(iconX + 22, centerY + 10)
+    ctx.lineTo(iconX + 8, centerY + 24)
+    ctx.lineTo(iconX - 8, centerY + 8)
+    ctx.closePath()
+    ctx.fill()
 
-  ctx.fillStyle = cyanColor
-  ctx.beginPath()
-  ctx.moveTo(iconX + 11, centerY)
-  ctx.lineTo(iconX + 25, centerY + 14)
-  ctx.lineTo(iconX + 15, centerY + 24)
-  ctx.lineTo(iconX + 1, centerY + 10)
-  ctx.closePath()
-  ctx.fill()
+    ctx.fillStyle = cyanColor
+    ctx.beginPath()
+    ctx.moveTo(iconX + 11, centerY)
+    ctx.lineTo(iconX + 25, centerY + 14)
+    ctx.lineTo(iconX + 15, centerY + 24)
+    ctx.lineTo(iconX + 1, centerY + 10)
+    ctx.closePath()
+    ctx.fill()
 
-  // Fullstack text
-  ctx.fillStyle = textColor
-  ctx.textAlign = 'left'
-  ctx.fillText('Fullstack', iconX + 38, centerY)
+    // Fullstack text
+    ctx.fillStyle = textColor
+    ctx.textAlign = 'left'
+    ctx.fillText('Fullstack', iconX + 38, centerY)
 
-  // Divider "|"
-  ctx.fillStyle = dividerColor
-  ctx.fillText('|', iconX + 258, centerY)
+    // Divider "|"
+    ctx.fillStyle = dividerColor
+    ctx.fillText('|', iconX + 258, centerY)
 
-  // Code symbol </>
-  ctx.fillStyle = textColor
-  ctx.fillText('</>  Flutter Developer', iconX + 288, centerY)
+    // Code symbol </>
+    ctx.fillStyle = textColor
+    ctx.fillText('</>  Flutter Developer', iconX + 288, centerY)
+  }
 
   const texture = new THREE.CanvasTexture(canvas)
   texture.generateMipmaps = true
@@ -226,9 +225,9 @@ function createGuilloche3DTexture() {
  * - 3D Subtitle with Flutter branding floating right below the title.
  * - 3D Guilloche curve backdrop at z = -1.2 providing real stereoscopic 3D parallax.
  */
-export default function Hero3DHeader({ name = 'Desalegn Kasaye', darkMode = false }) {
+export default function Hero3DHeader({ name = 'Desalegn Kasaye', subtitle = '', darkMode = false }) {
   const { frontMap, depthMap } = useMemo(() => createTitleTextures(name), [name])
-  const subtitleMap = useMemo(() => createSubtitleTexture(darkMode), [darkMode])
+  const subtitleMap = useMemo(() => createSubtitleTexture(darkMode, subtitle), [darkMode, subtitle])
   const backgroundMap = useMemo(() => createGuilloche3DTexture(), [])
 
   // 8 extrusion depth slices to give the letters physical 3D thickness when rotated to the side
