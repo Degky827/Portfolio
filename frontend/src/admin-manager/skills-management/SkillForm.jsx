@@ -5,6 +5,7 @@ import { ArrowLeft, Save } from 'lucide-react'
 import { createSkill, updateSkill, getSkill } from '../../shared/services/skillService'
 import { getCategories } from '../../shared/services/categoryService'
 import ImageUpload from '../shared/ImageUpload'
+import RichTextarea from '../shared/RichTextarea'
 
 const FIXED_CATEGORIES = [
   { title: 'Frontend Development', color: '#6366f1' },
@@ -228,18 +229,14 @@ export default function SkillForm() {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
-                      Description
-                    </label>
-                    <textarea
-                      value={form.description}
-                      onChange={set('description')}
-                      rows={3}
-                      placeholder="Brief description of this certificate..."
-                      className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none"
-                    />
-                  </div>
+                  <RichTextarea
+                    label="Description"
+                    rows={3}
+                    value={form.description || ''}
+                    onChange={set('description')}
+                    placeholder="Brief description of this certificate..."
+                    helperText="Word formatting: Bold, Underline, Italic, Code, Lists, and Live Preview."
+                  />
 
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">

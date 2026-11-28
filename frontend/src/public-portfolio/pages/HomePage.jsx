@@ -41,6 +41,10 @@ function HomePage() {
 
   useSocketRefresh('content:updated', fetchHomeContent, { type: 'homepage' })
   useSocketRefresh('content:updated', fetchAboutContent, { type: 'about' })
+  useSocketRefresh('home-content:updated', fetchHomeContent)
+  useSocketRefresh('about:updated', fetchAboutContent)
+  useSocketRefresh('home-content:draft-updated', fetchHomeContent)
+  useSocketRefresh('about:draft-updated', fetchAboutContent)
 
   // Apply appearance CSS variables
   useEffect(() => {

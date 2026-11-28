@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import { motion } from 'framer-motion'
+import FormattedText from '../../../shared/components/FormattedText'
 
 function AboutCenterpiece({
   photoUrl,
@@ -141,12 +142,12 @@ function AboutCenterpiece({
               <div className="flex items-center gap-1.5 mb-0.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                 <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tracking-tight">
-                  {name || 'Desalegn Kasaye'}
+                  <FormattedText text={name || 'Desalegn Kasaye'} />
                 </h4>
               </div>
               {(badge || 'Fullstack and Flutter Developer, Bahirdar') && (
                 <p className="text-[10px] sm:text-[11px] font-bold text-slate-700 dark:text-slate-200 tracking-tight leading-snug">
-                  {badge || 'Fullstack and Flutter Developer, Bahirdar'}
+                  <FormattedText text={badge || 'Fullstack and Flutter Developer, Bahirdar'} />
                 </p>
               )}
             </div>

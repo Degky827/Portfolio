@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { usePublicSocket } from '../context/PublicSocketContext'
 
 /**
@@ -11,13 +11,30 @@ import { usePublicSocket } from '../context/PublicSocketContext'
  */
 export function useSocketRefresh(event, callback, filter) {
   const { on, off } = usePublicSocket()
+  const filterType = filter?.type
+
+  const callbackRef = useRef(callback)
+  useEffect(() => {
+    callbackRef.current = callback
+  }, [callback])
 
   useEffect(() => {
+    if (!on || !off) return
+
     const handler = (data) => {
-      if (filter?.type && data?.type !== filter.type) return
-      callback(data)
+      if (filterType && data?.type && data.type !== filterType) return
+      if (typeof callbackRef.current === 'function') {
+        callbackRef.current(data)
+      }
     }
-    on(event, handler)
-    return () => off(event, handler)
-  }, [event, callback, filter, on, off])
+
+    const cleanup = on(event, handler)
+    return () => {
+      if (typeof cleanup === 'function') {
+        cleanup()
+      } else {
+        off(event, handler)
+      }
+    }
+  }, [event, filterType, on, off])
 }

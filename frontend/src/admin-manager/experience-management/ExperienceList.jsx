@@ -8,6 +8,7 @@ import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import ImageUpload from '../shared/ImageUpload'
+import RichTextarea from '../shared/RichTextarea'
 import {
   getExperiences, createExperience, updateExperience, deleteExperience,
 } from '../../shared/services/experienceService'
@@ -427,11 +428,14 @@ export default function ExperienceList() {
                       </select>
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Summary</label>
-                    <textarea rows={3} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })}
-                      className="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
-                  </div>
+                  <RichTextarea
+                    label="Summary"
+                    rows={3}
+                    value={form.summary || ''}
+                    onChange={(e) => setForm({ ...form, summary: e.target.value })}
+                    placeholder="Key achievements and summary..."
+                    helperText="Word formatting: Bold, Underline, Italic, Code, Lists, and Live Preview."
+                  />
 
                   {/* Primary Tags */}
                   <div>

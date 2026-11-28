@@ -1,8 +1,19 @@
+import { useState, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import EcosystemInteractiveView from '../../../components/skills3d/ecosystem/EcosystemInteractiveView'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
+import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 
 export default function Skills() {
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  const handleRefresh = useCallback(() => {
+    setRefreshKey((k) => k + 1)
+  }, [])
+
+  // Auto-refresh on skills or categories updates in admin
+  useSocketRefresh('content:updated', handleRefresh, { type: 'skills' })
+  useSocketRefresh('content:updated', handleRefresh, { type: 'categories' })
   return (
     <section
       id="skills"
@@ -60,7 +71,7 @@ export default function Skills() {
 
       {/* ── 3D Interactive Ecosystem Canvas ── */}
       <div className="w-full relative z-10 flex-1 flex flex-col items-center justify-center">
-        <EcosystemInteractiveView />
+        <EcosystemInteractiveView key={refreshKey} />
       </div>
     </section>
   )

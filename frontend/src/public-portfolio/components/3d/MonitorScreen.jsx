@@ -19,8 +19,9 @@ function TextScreenCanvas({ screenW = 1.72, screenH = 0.95, textTitle, textConte
   const blinkRef = useRef(0)
   const cursorVisRef = useRef(true)
 
-  const title = textTitle || 'DESALEGN_DEV_TERMINAL // v2.4'
-  const body = textContent || 'Welcome to my digital interactive workspace.\nCrafting ultra-modern web architectures, 3D interactive graphics, and enterprise Flutter applications.\n\nStatus: Available for high-impact software engineering roles & selected freelance contracts.'
+  const title = (textTitle || 'DESALEGN_DEV_TERMINAL // v2.4').replace(/<[^>]*>/g, '')
+  const rawBody = textContent || 'Welcome to my digital interactive workspace.\nCrafting ultra-modern web architectures, 3D interactive graphics, and enterprise Flutter applications.\n\nStatus: Available for high-impact software engineering roles & selected freelance contracts.'
+  const body = rawBody.replace(/<br\s*[\/]?>/gi, '\n').replace(/<[^>]*>/g, '')
 
   useEffect(() => {
     const canvas = document.createElement('canvas')

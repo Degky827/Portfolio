@@ -10,6 +10,7 @@ import AboutCenterpiece from '../../components/about/AboutCenterpiece'
 import AboutPillarCard from '../../components/about/AboutPillarCard'
 import AboutPillarModal from '../../components/about/AboutPillarModal'
 import CertificateGallery from '../../components/about/CertificateGallery'
+import FormattedText from '../../../shared/components/FormattedText'
 import CinematicLighting from '../../components/about/CinematicLighting'
 import GlobalAtmosphere from '../../components/about/GlobalAtmosphere'
 
@@ -191,10 +192,12 @@ export default function About({ content, hero, aboutContent }) {
             WHO AM I ?
           </h2>
 
-          {/* Subtitle */}
-          <p className="text-sm sm:text-base md:text-lg text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed px-4 font-medium">
-            {subtitle}
-          </p>
+          {/* Subtitle with Formatted Text (Bold, Underline, etc.) */}
+          <FormattedText
+            text={subtitle}
+            as="p"
+            className="text-sm sm:text-base md:text-lg text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed px-4 font-medium block"
+          />
 
           {/* Decorative Diamond Accent Line: <> ◇ <> (Solid, No Gradients) */}
           <div className="flex items-center justify-center gap-3 mt-5">

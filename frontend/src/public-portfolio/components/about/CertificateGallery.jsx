@@ -22,6 +22,7 @@ import Certificate3DBrain from './Certificate3DBrain'
 import GuillocheWaves from '../ui/GuillocheWaves'
 import { getCertificates, getCertificateSettings } from '../../../shared/services/certificateService'
 import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
+import FormattedText from '../../../shared/components/FormattedText'
 
 // ── Chrome Corner Screw Bolt (Solid, No Gradients) ──
 const ChromeBolt = ({ className = '' }) => (
@@ -914,11 +915,13 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
                   Issued by: <strong className="text-slate-900 dark:text-white">{selectedCert.issuer}</strong>
                 </p>
 
-                {/* Certificate Description */}
+                {/* Certificate Description with Formatted Text */}
                 {selectedCert.description && (
-                  <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed mb-3 pt-1 font-normal">
-                    {selectedCert.description}
-                  </p>
+                  <FormattedText
+                    text={selectedCert.description}
+                    as="p"
+                    className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed mb-3 pt-1 font-normal block"
+                  />
                 )}
 
                 {/* Key Skills Tags */}

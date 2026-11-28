@@ -180,6 +180,8 @@ async function updateAboutContent(req, res) {
     await content.save()
     res.json({ success: true, content })
     await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'AboutContent', resourceId: content._id, details: { updatedFields: Object.keys(req.body) }, req })
+    emitToAll('content:updated', { type: 'about' })
+    emitToAll('about:updated')
     emitToAll('about:draft-updated')
   } catch (error) {
     console.error('[about] update error:', error.message, error.errors || '')

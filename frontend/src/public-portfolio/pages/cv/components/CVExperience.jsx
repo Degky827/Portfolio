@@ -1,4 +1,5 @@
 import { Briefcase } from 'lucide-react'
+import FormattedText from '../../../../shared/components/FormattedText'
 
 function formatDate(dateStr) {
   if (!dateStr) return ''
@@ -34,7 +35,7 @@ export default function CVExperience({ experience }) {
                 {job.bullets.map((bullet, i) => (
                   <li key={i} className="flex items-start gap-2 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
                     <Briefcase size={11} className="shrink-0 mt-1 text-[var(--accent-cv)] dark:text-[var(--accent-cv)] opacity-60" aria-hidden="true" />
-                    <span>{bullet}</span>
+                    <span><FormattedText text={bullet} /></span>
                   </li>
                 ))}
               </ul>

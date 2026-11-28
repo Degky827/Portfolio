@@ -6,7 +6,7 @@ import TestimonialCard from '../../components/testimonials/TestimonialCard'
 import TestimonialSkeleton from '../../components/testimonials/TestimonialSkeleton'
 import Recommendations3DScene from '../../components/testimonials/Recommendations3DScene'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
-import { usePublicSocket } from '../../../shared/context/PublicSocketContext'
+import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 
 const DEFAULT_TESTIMONIALS = [
   {
@@ -121,8 +121,6 @@ export default function Testimonials({ embedded = false }) {
   const [error, setError] = useState(null)
   const [viewMode, setViewMode] = useState('3d') // '3d' | 'grid'
   const [selectedCategory, setSelectedCategory] = useState('ALL')
-  const { on, off } = usePublicSocket()
-
   const fetchTestimonials = async () => {
     setLoading(true)
     setError(null)
@@ -142,11 +140,9 @@ export default function Testimonials({ embedded = false }) {
     fetchTestimonials()
   }, [])
 
-  useEffect(() => {
-    const handler = () => fetchTestimonials()
-    on('content:updated', handler)
-    return () => off('content:updated', handler)
-  }, [on, off])
+  // Real-time socket auto-update
+  useSocketRefresh('content:updated', fetchTestimonials, { type: 'testimonials' })
+  useSocketRefresh('testimonials:updated', fetchTestimonials)
 
   const categories = useMemo(() => {
     const set = new Set(['ALL'])

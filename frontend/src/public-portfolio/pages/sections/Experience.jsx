@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import Experience3DRoadmap from '../../components/experience/Experience3DRoadmap'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
 import { getExperiences } from '../../../shared/services/experienceService'
-import { usePublicSocket } from '../../../shared/context/PublicSocketContext'
+import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 import Testimonials from './Testimonials'
 
 /* ─── Company & University Brand Logos from Assets ─────────────── */
@@ -136,7 +136,6 @@ const DEFAULT_EXPERIENCES = [
 
 export default function Experience() {
   const [experienceData, setExperienceData] = useState([])
-  const { on, off } = usePublicSocket()
 
   const fetchExperiences = useCallback(async () => {
     try {
@@ -152,11 +151,9 @@ export default function Experience() {
     fetchExperiences()
   }, [fetchExperiences])
 
-  useEffect(() => {
-    const handler = () => fetchExperiences()
-    on('content:updated', handler)
-    return () => off('content:updated', handler)
-  }, [on, off, fetchExperiences])
+  // Real-time socket auto-update
+  useSocketRefresh('content:updated', fetchExperiences, { type: 'experience' })
+  useSocketRefresh('experience:updated', fetchExperiences)
 
   return (
     <section

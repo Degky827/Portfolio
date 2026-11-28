@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, CheckCircle2, ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import FormattedText from '../../../shared/components/FormattedText'
 
 function AboutPillarModal({
   isOpen,
@@ -68,10 +69,12 @@ function AboutPillarModal({
 
             {/* Scrollable Reading Content Body */}
             <div className="overflow-y-auto pr-2 custom-scrollbar flex-1 my-2">
-              {/* Main Description */}
-              <p className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed mb-5 font-normal">
-                {description}
-              </p>
+              {/* Main Description with Formatted Text */}
+              <FormattedText
+                text={description}
+                as="p"
+                className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed mb-5 font-normal block"
+              />
 
               {/* Key Highlights */}
               {details.length > 0 && (

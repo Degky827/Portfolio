@@ -7,6 +7,7 @@ import {
 import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
+import RichTextarea from '../shared/RichTextarea'
 import {
   getTestimonials, createTestimonial, updateTestimonial, deleteTestimonial,
 } from '../../shared/services/testimonialService'
@@ -336,11 +337,14 @@ export default function TestimonialsList() {
                         className="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Testimonial Content *</label>
-                    <textarea required rows={4} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })}
-                      className="w-full px-3 py-2 text-sm rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
-                  </div>
+                  <RichTextarea
+                    label="Testimonial Content *"
+                    rows={4}
+                    value={form.content || ''}
+                    onChange={(e) => setForm({ ...form, content: e.target.value })}
+                    placeholder="Enter endorsement or feedback..."
+                    helperText="Word formatting: Bold, Underline, Italic, Quotes, and Live Preview."
+                  />
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Project</label>

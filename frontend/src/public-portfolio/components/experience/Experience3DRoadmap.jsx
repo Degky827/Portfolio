@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { Code, Database, Users, Terminal, ExternalLink, Calendar, MapPin, CheckCircle2, X, Sparkles } from 'lucide-react'
 import { useDarkMode } from '../../../shared/hooks/useDarkMode'
 import GuillocheWaves from '../ui/GuillocheWaves'
+import FormattedText from '../../../shared/components/FormattedText'
 
 /* ─── Technology & Language Brand Icons ──────────────────────────── */
 const ReactIcon = () => (
@@ -508,9 +509,11 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                     {m.role}
                   </p>
 
-                  <p className="text-[11px] font-medium leading-tight text-slate-700 dark:text-slate-300 line-clamp-1 mt-0.5">
-                    {m.description}
-                  </p>
+                  <FormattedText
+                    text={m.description}
+                    as="p"
+                    className="text-[11px] font-medium leading-tight text-slate-700 dark:text-slate-300 line-clamp-1 mt-0.5 block"
+                  />
                 </div>
               </div>
 
@@ -596,9 +599,11 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                     <p className="text-[11px] font-bold text-blue-600 dark:text-blue-400 mt-0.5">
                       {m.role}
                     </p>
-                    <p className="mt-1 text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
-                      {m.description}
-                    </p>
+                    <FormattedText
+                      text={m.description}
+                      as="p"
+                      className="mt-1 text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed block"
+                    />
 
                     {/* 3 Languages With Icons in Mobile */}
                     <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -679,10 +684,12 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
 
                     {/* Scrollable Reading Content Body */}
                     <div className="overflow-y-auto pr-2 custom-scrollbar flex-1 mt-3 space-y-4">
-                      {/* Description */}
-                      <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal">
-                        {active.description}
-                      </p>
+                      {/* Description with rich formatting */}
+                      <FormattedText
+                        text={active.description}
+                        as="p"
+                        className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-normal block"
+                      />
 
                       {/* Languages with Brand Icons */}
                       <div>

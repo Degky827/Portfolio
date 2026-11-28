@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
+import FormattedText from '../../../shared/components/FormattedText'
 
 /**
  * 3D Curled Paper Dog-Ear Corner (Solid, No Gradients)
@@ -176,13 +177,13 @@ function AboutPillarCard({
               {title}
             </h3>
 
-            {/* Body Description Text (Clear in both modes) */}
-            <p
-              className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed font-normal"
+            {/* Body Description Text (Clear in both modes with rich formatting) */}
+            <FormattedText
+              text={description}
+              as="p"
+              className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed font-normal block"
               style={{ transform: 'translateZ(12px)' }}
-            >
-              {description}
-            </p>
+            />
           </div>
 
           {/* Bottom Action Row: Solid Pill Button */}

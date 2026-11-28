@@ -24,6 +24,10 @@ export default function AboutPage() {
 
   useSocketRefresh('content:updated', fetchContent, { type: 'about' })
   useSocketRefresh('content:updated', fetchContent, { type: 'homepage' })
+  useSocketRefresh('about:updated', fetchContent)
+  useSocketRefresh('about:draft-updated', fetchContent)
+  useSocketRefresh('home-content:updated', fetchContent)
+  useSocketRefresh('home-content:draft-updated', fetchContent)
 
   return (
     <SectionDepth sectionId="about" className="py-4 sm:py-8">

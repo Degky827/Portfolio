@@ -9,6 +9,7 @@ import {
   CheckCircle2, AlertCircle, X, Check,
 } from 'lucide-react'
 import Toast from '../shared/Toast'
+import RichTextarea from '../shared/RichTextarea'
 import {
   getHomeContentDraft,
   updateHomeContent,
@@ -545,18 +546,14 @@ export default function HomeContent() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                Short Introduction / Bio
-              </label>
-              <textarea
-                rows={3}
-                value={hero.shortIntroduction || ''}
-                onChange={(e) => updateHeroField('shortIntroduction', e.target.value)}
-                placeholder="Brief summary of your expertise..."
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
-              />
-            </div>
+            <RichTextarea
+              label="Short Introduction / Bio"
+              rows={3}
+              value={hero.shortIntroduction || ''}
+              onChange={(e) => updateHeroField('shortIntroduction', e.target.value)}
+              placeholder="Brief summary of your expertise (supports bold, underline, italic, lists...)"
+              helperText="Word formatting: Bold (Ctrl+B), Underline (Ctrl+U), Italic, Lists, and Live Preview."
+            />
           </motion.div>
         )}
 
@@ -872,18 +869,14 @@ export default function HomeContent() {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
-                    Terminal Body Content
-                  </label>
-                  <textarea
-                    rows={6}
-                    value={hero.monitorScreen?.textContent || ''}
-                    onChange={(e) => updateMonitorField('textContent', e.target.value)}
-                    placeholder="Enter sentences or bio notes to render in the terminal..."
-                    className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-cyan-400 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500 leading-relaxed"
-                  />
-                </div>
+                <RichTextarea
+                  label="Terminal Body Content"
+                  rows={6}
+                  value={hero.monitorScreen?.textContent || ''}
+                  onChange={(e) => updateMonitorField('textContent', e.target.value)}
+                  placeholder="Enter sentences or bio notes to render in the terminal..."
+                  helperText="Word formatting: Bold, Underline, Italic, Code, Lists, and Live Preview."
+                />
               </div>
             )}
 

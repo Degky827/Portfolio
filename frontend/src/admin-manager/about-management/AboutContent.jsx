@@ -8,6 +8,7 @@ import {
   Check, X, Plus, Trash2, CheckCircle2,
 } from 'lucide-react'
 import Toast from '../shared/Toast'
+import RichTextarea from '../shared/RichTextarea'
 import {
   getAboutContentDraft,
   updateAboutContent,
@@ -519,18 +520,14 @@ export default function AboutContent() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                Subtitle / Description Text
-              </label>
-              <textarea
-                rows={3}
-                value={form.subtitle || ''}
-                onChange={(e) => updateField('subtitle', e.target.value)}
-                placeholder="A passionate developer and network designer dedicated to building secure and scalable digital experiences."
-                className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
-              />
-            </div>
+            <RichTextarea
+              label="Subtitle / Description Text"
+              rows={3}
+              value={form.subtitle || ''}
+              onChange={(e) => updateField('subtitle', e.target.value)}
+              placeholder="A passionate developer and network designer dedicated to building secure and scalable digital experiences."
+              helperText="Word formatting: Bold (Ctrl+B), Underline (Ctrl+U), Italic, Lists, and Live Preview."
+            />
           </motion.div>
         )}
 
@@ -621,21 +618,17 @@ export default function AboutContent() {
               </div>
 
               {/* Main Summary Description */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
-                  Main Summary Description
-                </label>
-                <textarea
-                  rows={3}
-                  value={currentPillar.description || currentPillar.content || ''}
-                  onChange={(e) => {
-                    updatePillar(activePillarIdx, 'description', e.target.value)
-                    updatePillar(activePillarIdx, 'content', e.target.value)
-                  }}
-                  placeholder="Overview of this pillar shown on the front of the card..."
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
-                />
-              </div>
+              <RichTextarea
+                label="Main Summary Description"
+                rows={3}
+                value={currentPillar.description || currentPillar.content || ''}
+                onChange={(e) => {
+                  updatePillar(activePillarIdx, 'description', e.target.value)
+                  updatePillar(activePillarIdx, 'content', e.target.value)
+                }}
+                placeholder="Overview of this pillar shown on the front of the card..."
+                helperText="Word formatting: Bold, Underline, Italic, Code, Lists, and Live Preview."
+              />
 
               {/* Bullet Point Highlights (Deep-Dive Modal Details) */}
               <div className="space-y-3">

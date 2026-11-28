@@ -346,7 +346,9 @@ async function updateHomeContent(req, res) {
 
     res.json({ success: true, content })
     await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'HomeContent', resourceId: content._id, details: { updatedFields: Object.keys(body) }, req })
-    // Emit draft update for admin preview listeners
+    // Emit content update for public visitors and draft update for admin preview listeners
+    emitToAll('content:updated', { type: 'homepage' })
+    emitToAll('home-content:updated')
     emitToAll('home-content:draft-updated')
 
     const updatedName = body.hero?.fullName
