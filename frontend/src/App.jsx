@@ -41,21 +41,43 @@ const sectionSpinner = (
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
+
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (hash) {
-        const id = hash.replace(/^#/, '')
-        const el = document.getElementById(id)
+    if (typeof window === 'undefined') return
+
+    // If there is a target hash (e.g. #about, #projects, #experience, #skills, #contact)
+    if (hash) {
+      const targetId = hash.replace(/^#/, '').toLowerCase()
+      if (targetId === 'home' || targetId === 'hero') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+
+      let attempts = 0
+      const maxAttempts = 20 // try up to 2 seconds as components mount
+      const interval = setInterval(() => {
+        attempts++
+        const el = document.getElementById(targetId) ||
+          (targetId === 'home' ? document.getElementById('hero') : null) ||
+          document.querySelector(`[data-section="${targetId}"]`)
+
         if (el) {
-          const navHeight = 72
+          clearInterval(interval)
+          const navHeight = 75
           const top = el.getBoundingClientRect().top + window.scrollY - navHeight
           window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
-          return
+        } else if (attempts >= maxAttempts) {
+          clearInterval(interval)
         }
-      }
-      window.scrollTo({ top: 0, behavior: 'instant' })
+      }, 100)
+
+      return () => clearInterval(interval)
     }
+
+    // Normal page navigation without hash: scroll to top
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, hash])
+
   return null
 }
 

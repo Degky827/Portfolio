@@ -276,27 +276,44 @@ export default function Navbar({ darkMode, onToggleDark }) {
       style.margin = '0 auto'
     }
     if (isOpen) {
-      style.backgroundColor = darkMode ? 'rgba(8,11,20,1)' : 'rgba(255,255,255,1)'
+      style.backgroundColor = darkMode ? 'rgba(8,11,20,1)' : (settings.bgColor || 'rgba(255,255,255,1)')
+    } else if (settings.transparent && !scrolled) {
+      style.backgroundColor = 'transparent'
+      style.backdropFilter = 'none'
+      style.WebkitBackdropFilter = 'none'
+      style.boxShadow = 'none'
+      style.borderBottom = 'none'
     } else {
-      style.backgroundColor = darkMode ? 'rgba(8,11,20,0.85)' : 'rgba(255,255,255,0.92)'
+      style.backgroundColor = darkMode ? 'rgba(8,11,20,0.85)' : (settings.bgColor || 'rgba(255,255,255,0.92)')
     }
-    style.backdropFilter = 'blur(16px)'
-    style.WebkitBackdropFilter = 'blur(16px)'
-    style.color = darkMode ? '#ffffff' : '#1f2937'
-    if (settings.shadow) {
-      style.boxShadow = `0 4px 20px ${settings.shadowColor}`
+    if (!settings.transparent || scrolled) {
+      style.backdropFilter = settings.backdropFilter ? 'blur(16px)' : 'none'
+      style.WebkitBackdropFilter = settings.backdropFilter ? 'blur(16px)' : 'none'
+      if (settings.shadow) {
+        style.boxShadow = `0 4px 20px ${settings.shadowColor}`
+      }
+      style.borderBottom = `1px solid ${darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`
     }
-    style.borderBottom = `1px solid ${darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`
     return style
   }, [settings, ns, scrolled, darkMode, isOpen])
 
+  const activeColor = useMemo(() => {
+    return settings.activeLinkColor || '#6C2BFF'
+  }, [settings.activeLinkColor])
+
   const linkTextColor = useMemo(() => {
-    return darkMode ? '#ffffff' : '#1f2937'
-  }, [darkMode])
+    if (darkMode) {
+      return ns?.darkTheme?.textColor || settings.darkText || '#ffffff'
+    }
+    return ns?.lightTheme?.textColor || settings.lightText || settings.textColor || '#1f2937'
+  }, [darkMode, ns, settings])
 
   const linkHoverColor = useMemo(() => {
-    return settings.hoverColor || '#6C2BFF'
-  }, [settings])
+    if (darkMode) {
+      return ns?.darkTheme?.hoverColor || settings.darkHover || settings.hoverColor || '#8B5CF6'
+    }
+    return ns?.lightTheme?.hoverColor || settings.lightHover || settings.hoverColor || '#6C2BFF'
+  }, [darkMode, ns, settings])
 
   const drawerBg = useMemo(() => {
     return darkMode
@@ -340,10 +357,22 @@ export default function Navbar({ darkMode, onToggleDark }) {
   }, [location.pathname, activeSection])
 
   const handleNavClick = useCallback((e, item) => {
-    if (item?.isExternal || item?.openNewTab) return
     e.preventDefault()
     setIsOpen(false)
     if (item?.active === false) return
+
+    const url = (item?.url || '').trim()
+    const isHttpExternal = url.startsWith('http://') || url.startsWith('https://') || url.startsWith('mailto:')
+
+    // If it's an external link
+    if (isHttpExternal) {
+      if (item?.openNewTab) {
+        window.open(url, '_blank', 'noopener,noreferrer')
+      } else {
+        window.location.href = url
+      }
+      return
+    }
 
     const rawId = (item.sectionId || item.title || '').toLowerCase()
     const targetId = rawId.includes('home') || rawId === 'hero' ? 'home'
@@ -354,47 +383,81 @@ export default function Navbar({ darkMode, onToggleDark }) {
       : rawId.includes('contact') ? 'contact'
       : rawId
 
-    const isRoot = location.pathname === '/' || location.pathname === '/home' || location.pathname === ''
-
-    if (isRoot) {
+    // When "Open in New Tab" toggle is ON for an internal item (e.g. About):
+    // Navigate in the SAME tab to its dedicated standalone route (e.g. /about, /skills, /experience, /projects, /contact, /cv)
+    if (item?.openNewTab) {
       if (targetId === 'home') {
+        navigate('/')
         window.scrollTo({ top: 0, behavior: 'smooth' })
-        setActiveSection('home')
-        return
+      } else if (targetId === 'projects') {
+        navigate('/projects')
+      } else if (targetId === 'experience') {
+        navigate('/experience')
+      } else if (targetId === 'skills') {
+        navigate('/skills')
+      } else if (targetId === 'about') {
+        navigate('/about')
+      } else if (targetId === 'contact') {
+        navigate('/contact')
+      } else {
+        const cleanPath = url.startsWith('/') ? url : `/${url}`
+        navigate(cleanPath)
       }
-
-      const el = document.getElementById(targetId) || (targetId === 'home' ? document.getElementById('hero') : null)
-      if (el) {
-        const navHeight = 72
-        const top = el.getBoundingClientRect().top + window.scrollY - navHeight
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
-        setActiveSection(targetId)
-        return
-      }
-    }
-
-    // If on a sub-page (e.g. /cv), navigate to root and smooth scroll
-    if (targetId === 'home') {
-      navigate('/')
-      setTimeout(() => {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        setActiveSection('home')
-      }, 50)
       return
     }
 
+    // When "Open Standalone Page" (openNewTab) is OFF:
+    // Smooth scroll across the single-page portfolio directly to that section
+    const cleanUrl = url.replace(/^\/?#?\/?/, '')
+    if (cleanUrl === 'cv') {
+      navigate('/cv')
+      return
+    }
+
+    if (cleanUrl.startsWith('page/')) {
+      navigate(`/${cleanUrl}`)
+      return
+    }
+
+    const scrollToSection = (id) => {
+      if (id === 'home') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        setActiveSection('home')
+        return
+      }
+
+      let attempts = 0
+      const maxAttempts = 15
+      const interval = setInterval(() => {
+        attempts++
+        const el = document.getElementById(id) ||
+          (id === 'home' ? document.getElementById('hero') : null) ||
+          document.querySelector(`[data-section="${id}"]`)
+
+        if (el) {
+          clearInterval(interval)
+          const navHeight = 75
+          const top = el.getBoundingClientRect().top + window.scrollY - navHeight
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+          setActiveSection(id)
+        } else if (attempts >= maxAttempts) {
+          clearInterval(interval)
+        }
+      }, 50)
+    }
+
+    const isRoot = location.pathname === '/' || location.pathname === '/home' || location.pathname === ''
+
+    if (isRoot) {
+      scrollToSection(targetId)
+      return
+    }
+
+    // If currently on a standalone sub-page (like /cv or /about), navigate to home with hash
     navigate(`/#${targetId}`)
     setTimeout(() => {
-      const el = document.getElementById(targetId) || (targetId === 'home' ? document.getElementById('hero') : null)
-      if (el) {
-        const navHeight = 72
-        const top = el.getBoundingClientRect().top + window.scrollY - navHeight
-        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
-        setActiveSection(targetId)
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      }
-    }, 120)
+      scrollToSection(targetId)
+    }, 100)
   }, [location.pathname, navigate])
 
   const hoverUnderlineStyle = useMemo(() => ({
@@ -458,13 +521,11 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 >
                   <a
                     href={item.isExternal ? item.url : `#${targetPath}`}
-                    target={item.openNewTab ? '_blank' : undefined}
-                    rel={item.openNewTab ? 'noopener noreferrer' : undefined}
-                    className={`text-sm lg:text-[15px] font-medium transition-colors relative group whitespace-nowrap cursor-pointer pb-1 ${
-                      isActive ? 'text-[#6C2BFF] font-semibold' : 'text-slate-700 dark:text-slate-300 hover:text-[#6C2BFF]'
-                    }`}
+                    target={item.isExternal && item.openNewTab ? '_blank' : undefined}
+                    rel={item.isExternal && item.openNewTab ? 'noopener noreferrer' : undefined}
+                    className="text-sm lg:text-[15px] font-medium transition-colors relative group whitespace-nowrap cursor-pointer pb-1"
                     style={{
-                      color: isActive ? '#6C2BFF' : undefined,
+                      color: isActive ? activeColor : undefined,
                     }}
                     onClick={(e) => handleNavClick(e, item)}
                   >
@@ -472,11 +533,15 @@ export default function Navbar({ darkMode, onToggleDark }) {
                     {isActive ? (
                       <motion.span
                         layoutId="activeNavLine"
-                        className="absolute -bottom-0.5 left-0 right-0 h-[2.5px] rounded-full bg-[#6C2BFF]"
+                        className="absolute -bottom-0.5 left-0 right-0 h-[2.5px] rounded-full"
+                        style={{ backgroundColor: activeColor }}
                         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       />
                     ) : (
-                      <span className="absolute -bottom-0.5 left-0 w-0 h-[2px] rounded-full bg-[#6C2BFF]/60 group-hover:w-full transition-all duration-200" />
+                      <span
+                        className="absolute -bottom-0.5 left-0 w-0 h-[2px] rounded-full group-hover:w-full transition-all duration-200"
+                        style={{ backgroundColor: activeColor }}
+                      />
                     )}
                   </a>
                 </motion.li>
@@ -488,22 +553,39 @@ export default function Navbar({ darkMode, onToggleDark }) {
         {/* Top Right Corner: Desktop Actions (CV + Theme toggle) */}
         <div className="hidden md:flex items-center gap-3 shrink-0">
           {ns?.resumeEnabled !== false && (
-            <a
-              href="#/cv"
-              onClick={(e) => {
-                e.preventDefault()
-                navigate('/cv')
-              }}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer ${
-                location.pathname === '/cv'
-                  ? 'bg-[#6C2BFF] text-white shadow-sm shadow-[#6C2BFF]/30'
-                  : 'text-slate-700 dark:text-slate-200 hover:text-[#6C2BFF] dark:hover:text-[#6C2BFF] bg-slate-100 dark:bg-white/10 hover:bg-[#6C2BFF]/10'
-              }`}
-              title="View CV / Resume"
-            >
-              <FileText size={14} className={location.pathname === '/cv' ? 'text-white' : 'text-[#6C2BFF]'} />
-              <span>{ns?.resumeText || 'CV'}</span>
-            </a>
+            ns?.resumeFileUrl ? (
+              <a
+                href={ns.resumeFileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer shadow-sm text-white"
+                style={{
+                  backgroundColor: ns?.resumeBgColor || '#6C2BFF',
+                  color: ns?.resumeTextColor || '#ffffff',
+                }}
+                title={ns?.resumeText || 'Download CV'}
+              >
+                <FileText size={14} />
+                <span>{ns?.resumeText || 'Download CV'}</span>
+              </a>
+            ) : (
+              <a
+                href="#/cv"
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigate('/cv')
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                  location.pathname === '/cv'
+                    ? 'bg-[#6C2BFF] text-white shadow-sm shadow-[#6C2BFF]/30'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-[#6C2BFF] dark:hover:text-[#6C2BFF] bg-slate-100 dark:bg-white/10 hover:bg-[#6C2BFF]/10'
+                }`}
+                title="View CV / Resume"
+              >
+                <FileText size={14} className={location.pathname === '/cv' ? 'text-white' : 'text-[#6C2BFF]'} />
+                <span>{ns?.resumeText || 'CV'}</span>
+              </a>
+            )
           )}
 
           {settings.themeEnabled && (
@@ -537,22 +619,36 @@ export default function Navbar({ darkMode, onToggleDark }) {
         {/* Mobile Controls: CV + Theme toggle + Hamburger */}
         <div className="md:hidden flex items-center gap-2">
           {ns?.resumeEnabled !== false && (
-            <button
-              onClick={() => {
-                navigate('/cv')
-                setIsOpen(false)
-              }}
-              className={`h-9 px-2.5 flex items-center gap-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                location.pathname === '/cv'
-                  ? 'bg-[#6C2BFF] text-white'
-                  : 'text-slate-700 dark:text-slate-200 hover:text-[#6C2BFF]'
-              }`}
-              style={{ backgroundColor: location.pathname === '/cv' ? '#6C2BFF' : controlBg }}
-              aria-label="View CV"
-            >
-              <FileText size={14} />
-              <span>{ns?.resumeText || 'CV'}</span>
-            </button>
+            ns?.resumeFileUrl ? (
+              <a
+                href={ns.resumeFileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-9 px-2.5 flex items-center gap-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-white"
+                style={{ backgroundColor: ns?.resumeBgColor || '#6C2BFF' }}
+                aria-label={ns?.resumeText || 'Download CV'}
+              >
+                <FileText size={14} />
+                <span>{ns?.resumeText || 'CV'}</span>
+              </a>
+            ) : (
+              <button
+                onClick={() => {
+                  navigate('/cv')
+                  setIsOpen(false)
+                }}
+                className={`h-9 px-2.5 flex items-center gap-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  location.pathname === '/cv'
+                    ? 'bg-[#6C2BFF] text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-[#6C2BFF]'
+                }`}
+                style={{ backgroundColor: location.pathname === '/cv' ? '#6C2BFF' : controlBg }}
+                aria-label="View CV"
+              >
+                <FileText size={14} />
+                <span>{ns?.resumeText || 'CV'}</span>
+              </button>
+            )
           )}
 
           {settings.themeEnabled && (
@@ -637,8 +733,8 @@ export default function Navbar({ darkMode, onToggleDark }) {
                       >
                         <a
                           href={item.isExternal ? item.url : `#${targetPath}`}
-                          target={item.openNewTab ? '_blank' : undefined}
-                          rel={item.openNewTab ? 'noopener noreferrer' : undefined}
+                          target={item.isExternal && item.openNewTab ? '_blank' : undefined}
+                          rel={item.isExternal && item.openNewTab ? 'noopener noreferrer' : undefined}
                           className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight cursor-pointer"
                           style={{
                             color: isActive ? '#6C2BFF' : linkTextColor,
@@ -659,25 +755,45 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 </ul>
 
                 {ns?.resumeEnabled !== false && (
-                <a
-                  href="#/cv"
-                  className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight mt-2 cursor-pointer"
-                  style={{ color: location.pathname === '/cv' ? '#6C2BFF' : linkTextColor }}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    navigate('/cv')
-                    setIsOpen(false)
-                  }}
-                >
-                  <span className="group-hover:translate-x-2 transition-transform duration-300 flex items-center gap-2">
-                    <FileText size={20} />
-                    {ns?.resumeText || 'CV'}
-                  </span>
-                  <ChevronRight
-                    className={`transition-all duration-300 w-5 h-5 ${location.pathname === '/cv' ? 'opacity-100 text-[#6C2BFF]' : 'opacity-0 group-hover:opacity-100'}`}
-                    style={{ color: location.pathname === '/cv' ? '#6C2BFF' : linkHoverColor }}
-                  />
-                </a>
+                  ns?.resumeFileUrl ? (
+                    <a
+                      href={ns.resumeFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight mt-2 cursor-pointer"
+                      style={{ color: linkTextColor }}
+                      onClick={() => setIsOpen(false)}
+                    >
+                      <span className="group-hover:translate-x-2 transition-transform duration-300 flex items-center gap-2">
+                        <FileText size={20} />
+                        {ns?.resumeText || 'Download CV'}
+                      </span>
+                      <ChevronRight
+                        className="transition-all duration-300 w-5 h-5 opacity-0 group-hover:opacity-100"
+                        style={{ color: linkHoverColor }}
+                      />
+                    </a>
+                  ) : (
+                    <a
+                      href="#/cv"
+                      className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight mt-2 cursor-pointer"
+                      style={{ color: location.pathname === '/cv' ? activeColor : linkTextColor }}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        navigate('/cv')
+                        setIsOpen(false)
+                      }}
+                    >
+                      <span className="group-hover:translate-x-2 transition-transform duration-300 flex items-center gap-2">
+                        <FileText size={20} />
+                        {ns?.resumeText || 'CV'}
+                      </span>
+                      <ChevronRight
+                        className={`transition-all duration-300 w-5 h-5 ${location.pathname === '/cv' ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                        style={{ color: location.pathname === '/cv' ? activeColor : linkHoverColor }}
+                      />
+                    </a>
+                  )
                 )}
 
                 <div className="mt-auto pt-6 border-t border-slate-200/60 dark:border-white/10">
