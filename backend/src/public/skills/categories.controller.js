@@ -132,6 +132,7 @@ async function deleteCategory(req, res) {
 
     res.json({ success: true, message: 'Category and its skills deleted successfully' })
     emitToAll('content:updated', { type: 'categories' })
+    emitToAll('content:updated', { type: 'skills' })
   } catch (error) {
     console.error('[categories] deleteCategory error:', error)
     res.status(500).json({ success: false, message: 'Failed to delete category' })

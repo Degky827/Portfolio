@@ -1,413 +1,1286 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Plus, Search, X, Edit2, Trash2,
-  Code2,
+  Plus, Search, X, Edit2, Trash2, RefreshCw,
+  Star, Check, CheckCircle2, Code2, Layers, Layout,
+  Server, Smartphone, Network, Database, Cpu, Globe,
+  Terminal, Zap, Sparkles, FolderPlus, Eye, EyeOff,
+  ExternalLink, Upload, AlertCircle, ArrowUpRight,
+  TrendingUp, Award,
 } from 'lucide-react'
 import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
-import { getSkills, deleteSkill } from '../../shared/services/skillService'
-import { getCategories } from '../../shared/services/categoryService'
+import RichTextarea from '../shared/RichTextarea'
+import FormattedText from '../../shared/components/FormattedText'
+import {
+  getSkills,
+  createSkill,
+  updateSkill,
+  deleteSkill,
+} from '../../shared/services/skillService'
+import {
+  getCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+} from '../../shared/services/categoryService'
+import { uploadMedia } from '../../shared/services/mediaService'
+import { getMediaUrl } from '../../shared/services/api'
+import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
 
-const FIXED_CATEGORIES = [
-  { title: 'Frontend Development', color: '#6366f1' },
-  { title: 'Backend Development', color: '#10b981' },
-  { title: 'Mobile Development', color: '#3b82f6' },
-  { title: 'Networking', color: '#8b5cf6' },
-  { title: 'Tools', color: '#ef4444' },
-  { title: 'Certificates', color: '#14b8a6' },
+// ── Default 4 Core Categories ──
+const DEFAULT_FOUR_CATEGORIES = [
+  {
+    key: 'frontend',
+    title: 'Frontend Development',
+    color: '#6366f1',
+    iconType: 'frontend',
+    description: 'Modern user interfaces, reactive state, and client-side web frameworks',
+  },
+  {
+    key: 'backend',
+    title: 'Backend Development',
+    color: '#10b981',
+    iconType: 'backend',
+    description: 'Scalable server runtimes, REST/GraphQL APIs, microservices, and databases',
+  },
+  {
+    key: 'mobile',
+    title: 'Mobile Development',
+    color: '#3b82f6',
+    iconType: 'mobile',
+    description: 'Cross-platform mobile applications, Flutter widgets, and device hardware APIs',
+  },
+  {
+    key: 'networking',
+    title: 'Networking & Security',
+    color: '#8b5cf6',
+    iconType: 'networking',
+    description: 'Enterprise routing protocols, VLANs, Cisco topologies, and zero-trust architectures',
+  },
 ]
 
-const statusStyles = {
-  active: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-  inactive: 'bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-gray-400 border-gray-200 dark:border-slate-700',
+// ── Icon Presets for Categories ──
+const CATEGORY_ICON_PRESETS = [
+  { id: 'frontend', label: 'Frontend / UI', icon: Layout },
+  { id: 'backend', label: 'Backend / Server', icon: Server },
+  { id: 'mobile', label: 'Mobile / Flutter', icon: Smartphone },
+  { id: 'networking', label: 'Networking / Cisco', icon: Network },
+  { id: 'database', label: 'Database & Cloud', icon: Database },
+  { id: 'devops', label: 'DevOps & Architecture', icon: Layers },
+  { id: 'ai', label: 'AI & Data Science', icon: Cpu },
+  { id: 'code', label: 'General Programming', icon: Code2 },
+  { id: 'terminal', label: 'CLI & Scripting', icon: Terminal },
+]
+
+// ── Color Presets for Categories ──
+const COLOR_PRESETS = [
+  { label: 'Indigo / Violet', value: '#6366f1' },
+  { label: 'Emerald / Green', value: '#10b981' },
+  { label: 'Blue / Sky', value: '#3b82f6' },
+  { label: 'Purple / Grape', value: '#8b5cf6' },
+  { label: 'Amber / Gold', value: '#f59e0b' },
+  { label: 'Cyan / Teal', value: '#06b6d4' },
+  { label: 'Rose / Pink', value: '#f43f5e' },
+  { label: 'Red / Ruby', value: '#ef4444' },
+]
+
+const initialSkillForm = {
+  name: '',
+  category: 'Frontend Development',
+  proficiency: 85,
+  icon: '',
+  description: '',
+  featured: false,
+  status: 'active',
+  displayOrder: 0,
 }
 
-export default function Skills() {
-  const navigate = useNavigate()
+const initialCategoryForm = {
+  title: '',
+  color: '#6366f1',
+  iconType: 'code',
+  description: '',
+}
+
+export default function SkillsList() {
   const [skills, setSkills] = useState([])
-  const [totalCount, setTotalCount] = useState(0)
+  const [categories, setCategories] = useState(DEFAULT_FOUR_CATEGORIES)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  const [page, setPage] = useState(1)
-  const [limit] = useState(15)
-  const [totalPages, setTotalPages] = useState(1)
-
+  const [refreshing, setRefreshing] = useState(false)
   const [search, setSearch] = useState('')
-  const [searchInput, setSearchInput] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('')
-  const [featuredFilter, setFeaturedFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-
-  const [deleteTarget, setDeleteTarget] = useState(null)
-  const [deleting, setDeleting] = useState(false)
+  const [featuredFilter, setFeaturedFilter] = useState('')
   const [toast, setToast] = useState(null)
-  const [categories, setCategories] = useState(FIXED_CATEGORIES)
 
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await getCategories()
-        const fetched = data?.categories || (Array.isArray(data) ? data : [])
-        if (fetched.length > 0) {
-          setCategories(fetched.map((c) => ({
-            title: c.name || c.title,
-            color: c.color || '#6366f1',
-          })))
-        }
-      } catch {
-        // keep fallback
-      }
-    })()
-  }, [])
+  // Skill Form Modal
+  const [isSkillModalOpen, setIsSkillModalOpen] = useState(false)
+  const [editingSkill, setEditingSkill] = useState(null)
+  const [skillFormData, setSkillFormData] = useState(initialSkillForm)
+  const [submittingSkill, setSubmittingSkill] = useState(false)
 
-  const fetchData = useCallback(async () => {
-    setLoading(true)
-    setError('')
+  // Category Form Modal
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
+  const [editingCategory, setEditingCategory] = useState(null)
+  const [categoryFormData, setCategoryFormData] = useState(initialCategoryForm)
+  const [submittingCategory, setSubmittingCategory] = useState(false)
+
+  // Delete Confirmations
+  const [deleteSkillTarget, setDeleteSkillTarget] = useState(null)
+  const [deleteCategoryTarget, setDeleteCategoryTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+
+  // Uploading Icon
+  const fileInputRef = useRef(null)
+  const [uploading, setUploading] = useState(false)
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type })
+  }
+
+  // ── Fetch All Categories & Skills ──
+  const fetchData = useCallback(async (isSilent = false) => {
+    if (!isSilent) setLoading(true)
     try {
-      const skillsData = await getSkills({
-        page, limit, search, category: categoryFilter,
-        featured: featuredFilter, status: statusFilter,
-      })
-      setSkills(skillsData.skills || [])
-      setTotalCount(skillsData.totalCount || 0)
-      setTotalPages(skillsData.pagination?.totalPages || 1)
+      // 1. Fetch Categories
+      try {
+        const catRes = await getCategories()
+        const fetchedCats = catRes?.categories || (Array.isArray(catRes) ? catRes : [])
+        if (fetchedCats.length > 0) {
+          // Merge with defaults to ensure keys and descriptions exist
+          const merged = fetchedCats.map((fc, idx) => {
+            const def = DEFAULT_FOUR_CATEGORIES.find(
+              (d) => d.title.toLowerCase() === (fc.title || fc.name || '').toLowerCase()
+            )
+            return {
+              _id: fc._id,
+              key: fc.key || def?.key || `cat-${idx + 1}`,
+              title: fc.title || fc.name || 'Untitled Category',
+              color: fc.color || def?.color || '#6366f1',
+              iconType: fc.icon || fc.iconType || def?.iconType || 'code',
+              description: fc.description || def?.description || '',
+            }
+          })
+          setCategories(merged)
+        } else {
+          setCategories(DEFAULT_FOUR_CATEGORIES)
+        }
+      } catch (catErr) {
+        console.warn('[skills-cms] Categories fallback to defaults:', catErr)
+        setCategories(DEFAULT_FOUR_CATEGORIES)
+      }
+
+      // 2. Fetch Skills (limit 200 to get full list for category cards)
+      const skillsRes = await getSkills({ limit: 200 })
+      const rawSkills = skillsRes?.skills || []
+      setSkills(rawSkills)
     } catch (err) {
-      setError('Failed to load skills')
+      console.error('[skills-cms] Error fetching data:', err)
+      showToast('Failed to load skills data', 'error')
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
-  }, [page, limit, search, categoryFilter, featuredFilter, statusFilter])
+  }, [])
 
   useEffect(() => {
     fetchData()
   }, [fetchData])
 
-  const handleSearch = (e) => {
+  // ── Real-Time Socket Synchronization ──
+  useSocketRefresh('content:updated', () => fetchData(true), { type: 'skills' })
+  useSocketRefresh('content:updated', () => fetchData(true), { type: 'categories' })
+
+  // ── Filtered Skills ──
+  const filteredSkills = useMemo(() => {
+    return skills.filter((skill) => {
+      if (search) {
+        const q = search.toLowerCase()
+        const matchesName = skill.name?.toLowerCase().includes(q)
+        const matchesDesc = skill.description?.toLowerCase().includes(q)
+        const matchesCat = skill.category?.toLowerCase().includes(q)
+        if (!matchesName && !matchesDesc && !matchesCat) return false
+      }
+      if (statusFilter && skill.status !== statusFilter) return false
+      if (featuredFilter === 'true' && !skill.featured) return false
+      if (featuredFilter === 'false' && skill.featured) return false
+      return true
+    })
+  }, [skills, search, statusFilter, featuredFilter])
+
+  // ── Group Skills by Category ──
+  const skillsByCategory = useMemo(() => {
+    const map = {}
+    categories.forEach((cat) => {
+      map[cat.title] = []
+    })
+
+    const unassigned = []
+
+    filteredSkills.forEach((skill) => {
+      const matchingCat = categories.find(
+        (c) =>
+          c.title.toLowerCase().trim() === (skill.category || '').toLowerCase().trim() ||
+          (c.key && c.key.toLowerCase() === (skill.category || '').toLowerCase().trim())
+      )
+
+      if (matchingCat) {
+        map[matchingCat.title].push(skill)
+      } else {
+        unassigned.push(skill)
+      }
+    })
+
+    return { map, unassigned }
+  }, [categories, filteredSkills])
+
+  // ── Open Skill Modal to Add Language for a specific Category ──
+  const handleOpenAddLanguageForCategory = (categoryTitle) => {
+    setEditingSkill(null)
+    setSkillFormData({
+      ...initialSkillForm,
+      category: categoryTitle,
+      displayOrder: skills.length + 1,
+    })
+    setIsSkillModalOpen(true)
+  }
+
+  // ── Open Skill Modal to Edit ──
+  const handleOpenEditSkill = (skill) => {
+    setEditingSkill(skill)
+    setSkillFormData({
+      name: skill.name || '',
+      category: skill.category || categories[0]?.title || 'Frontend Development',
+      proficiency: skill.proficiency ?? 85,
+      icon: skill.icon || '',
+      description: skill.description || '',
+      featured: Boolean(skill.featured),
+      status: skill.status || 'active',
+      displayOrder: skill.displayOrder || 0,
+    })
+    setIsSkillModalOpen(true)
+  }
+
+  // ── Save / Update Skill ──
+  const handleSubmitSkill = async (e) => {
     e.preventDefault()
-    setSearch(searchInput)
-    setPage(1)
+    if (!skillFormData.name.trim()) {
+      showToast('Skill name is required', 'error')
+      return
+    }
+
+    setSubmittingSkill(true)
+    try {
+      const payload = {
+        name: skillFormData.name.trim(),
+        category: skillFormData.category,
+        proficiency: Number(skillFormData.proficiency) || 85,
+        icon: skillFormData.icon,
+        description: skillFormData.description,
+        featured: skillFormData.featured,
+        status: skillFormData.status,
+        displayOrder: Number(skillFormData.displayOrder) || 0,
+      }
+
+      if (editingSkill) {
+        await updateSkill(editingSkill._id, payload)
+        showToast(`"${payload.name}" updated successfully`)
+      } else {
+        await createSkill(payload)
+        showToast(`"${payload.name}" added to ${payload.category}`)
+      }
+      setIsSkillModalOpen(false)
+      fetchData(true)
+    } catch (err) {
+      console.error('Failed to save skill:', err)
+      showToast(err.response?.data?.message || 'Failed to save skill', 'error')
+    } finally {
+      setSubmittingSkill(false)
+    }
   }
 
-  const clearFilters = () => {
-    setSearchInput('')
-    setSearch('')
-    setCategoryFilter('')
-    setFeaturedFilter('')
-    setStatusFilter('')
-    setPage(1)
-  }
-
-  const handleDelete = async () => {
-    if (!deleteTarget) return
+  // ── Delete Skill ──
+  const handleDeleteSkillConfirm = async () => {
+    if (!deleteSkillTarget) return
     setDeleting(true)
     try {
-      await deleteSkill(deleteTarget._id)
-      setToast({ message: 'Skill deleted successfully', type: 'success' })
-      setDeleteTarget(null)
-      fetchData()
-    } catch {
-      setToast({ message: 'Failed to delete skill', type: 'error' })
+      await deleteSkill(deleteSkillTarget._id)
+      showToast(`"${deleteSkillTarget.name}" deleted successfully`)
+      setDeleteSkillTarget(null)
+      fetchData(true)
+    } catch (err) {
+      console.error('Delete failed:', err)
+      showToast('Failed to delete skill', 'error')
     } finally {
       setDeleting(false)
     }
   }
 
-  const hasFilters = search || categoryFilter || featuredFilter || statusFilter
-
-  const proficiencyColor = (val) => {
-    if (val >= 80) return 'text-emerald-600'
-    if (val >= 60) return 'text-blue-600'
-    if (val >= 40) return 'text-amber-600'
-    return 'text-red-600'
+  // ── Toggle Skill Status (Active / Inactive) ──
+  const handleToggleStatus = async (skill) => {
+    try {
+      const nextStatus = skill.status === 'active' ? 'inactive' : 'active'
+      await updateSkill(skill._id, { status: nextStatus })
+      setSkills((prev) =>
+        prev.map((s) => (s._id === skill._id ? { ...s, status: nextStatus } : s))
+      )
+      showToast(`Skill status changed to ${nextStatus}`)
+    } catch (err) {
+      console.error('Failed to toggle status:', err)
+      showToast('Failed to update status', 'error')
+    }
   }
 
-  const getCategoryColor = (name) => {
-    const cat = categories.find((c) => c.title.toLowerCase() === name?.toLowerCase())
-    return cat?.color || '#6366f1'
+  // ── Toggle Featured ──
+  const handleToggleFeatured = async (skill) => {
+    try {
+      const nextFeatured = !skill.featured
+      await updateSkill(skill._id, { featured: nextFeatured })
+      setSkills((prev) =>
+        prev.map((s) => (s._id === skill._id ? { ...s, featured: nextFeatured } : s))
+      )
+      showToast(nextFeatured ? 'Marked as featured' : 'Removed from featured')
+    } catch (err) {
+      console.error('Failed to toggle featured:', err)
+      showToast('Failed to update featured flag', 'error')
+    }
+  }
+
+  // ── Category Create / Edit Modal ──
+  const handleOpenCreateCategory = () => {
+    setEditingCategory(null)
+    setCategoryFormData({
+      title: '',
+      color: '#6366f1',
+      iconType: 'code',
+      description: '',
+    })
+    setIsCategoryModalOpen(true)
+  }
+
+  const handleOpenEditCategory = (cat) => {
+    setEditingCategory(cat)
+    setCategoryFormData({
+      title: cat.title,
+      color: cat.color || '#6366f1',
+      iconType: cat.iconType || 'code',
+      description: cat.description || '',
+    })
+    setIsCategoryModalOpen(true)
+  }
+
+  const handleSubmitCategory = async (e) => {
+    e.preventDefault()
+    if (!categoryFormData.title.trim()) {
+      showToast('Category title is required', 'error')
+      return
+    }
+
+    setSubmittingCategory(true)
+    try {
+      if (editingCategory) {
+        // If updating an existing category with DB _id
+        if (editingCategory._id) {
+          await updateCategory(editingCategory._id, {
+            title: categoryFormData.title.trim(),
+            color: categoryFormData.color,
+            icon: categoryFormData.iconType,
+          })
+        }
+        // Update local list
+        setCategories((prev) =>
+          prev.map((c) =>
+            c.title === editingCategory.title
+              ? {
+                  ...c,
+                  title: categoryFormData.title.trim(),
+                  color: categoryFormData.color,
+                  iconType: categoryFormData.iconType,
+                  description: categoryFormData.description,
+                }
+              : c
+          )
+        )
+        showToast(`Category "${categoryFormData.title}" updated`)
+      } else {
+        // Create new category
+        let newDbCat = null
+        try {
+          const res = await createCategory({
+            title: categoryFormData.title.trim(),
+            color: categoryFormData.color,
+            icon: categoryFormData.iconType,
+            order: categories.length,
+            type: 'skills',
+          })
+          newDbCat = res?.category
+        } catch (dbErr) {
+          console.warn('[skills-cms] createCategory DB warning:', dbErr)
+        }
+
+        const newCatObj = {
+          _id: newDbCat?._id || `cat-${Date.now()}`,
+          key: `cat-${Date.now()}`,
+          title: categoryFormData.title.trim(),
+          color: categoryFormData.color,
+          iconType: categoryFormData.iconType,
+          description: categoryFormData.description,
+        }
+        setCategories((prev) => [...prev, newCatObj])
+        showToast(`Card Category "${newCatObj.title}" created!`)
+      }
+      setIsCategoryModalOpen(false)
+      fetchData(true)
+    } catch (err) {
+      console.error('Failed to save category:', err)
+      showToast(err.response?.data?.message || 'Failed to save category', 'error')
+    } finally {
+      setSubmittingCategory(false)
+    }
+  }
+
+  // ── Delete Category ──
+  const handleDeleteCategoryConfirm = async () => {
+    if (!deleteCategoryTarget) return
+    setDeleting(true)
+    try {
+      if (deleteCategoryTarget._id) {
+        try {
+          await deleteCategory(deleteCategoryTarget._id)
+        } catch (dbDelErr) {
+          console.warn('deleteCategory DB call error:', dbDelErr)
+        }
+      }
+
+      // Also delete skills belonging to this category
+      const targetTitle = deleteCategoryTarget.title
+      const skillsInCat = skills.filter((s) => s.category === targetTitle)
+      for (const s of skillsInCat) {
+        try {
+          await deleteSkill(s._id)
+        } catch (e) {
+          console.warn('Failed deleting skill inside category:', e)
+        }
+      }
+
+      setCategories((prev) => prev.filter((c) => c.title !== targetTitle))
+      showToast(`Category "${targetTitle}" and its languages deleted`)
+      setDeleteCategoryTarget(null)
+      fetchData(true)
+    } catch (err) {
+      console.error('Failed to delete category:', err)
+      showToast('Failed to delete category', 'error')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  // ── Handle Upload Icon File ──
+  const handleIconUpload = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    try {
+      const res = await uploadMedia(file, { folder: 'skills-icons' })
+      const uploadedUrl = res?.media?.url || res?.url
+      if (uploadedUrl) {
+        setSkillFormData((prev) => ({ ...prev, icon: uploadedUrl }))
+        showToast('Icon uploaded successfully!')
+      }
+    } catch (err) {
+      console.error('Failed to upload icon:', err)
+      showToast('Failed to upload icon image', 'error')
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (
-    <div>
+    <div className="space-y-6 pb-20">
+      {/* ── Top Header ── */}
       <PageHeader
-        title="Skills CMS"
-        subtitle={`${totalCount} skill${totalCount !== 1 ? 's' : ''} · ${categories.length} categories`}
+        title="Skills & Languages Management"
+        subtitle={`${skills.length} Languages/Skills registered across ${categories.length} Card Categories`}
         actions={
-          <button
-            onClick={() => navigate('/admin/skills/new')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary/90 text-white text-sm font-medium rounded-xl transition-colors"
-          >
-            <Plus size={18} />
-            Add Skill
-          </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setRefreshing(true)
+                fetchData()
+              }}
+              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shadow-xs"
+              title="Refresh"
+            >
+              <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+            </button>
+
+            {/* "+ Add Cards Category" button (like Certificates) */}
+            <button
+              type="button"
+              onClick={handleOpenCreateCategory}
+              className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+            >
+              <FolderPlus size={16} className="text-purple-500" />
+              <span>+ Add Cards Category</span>
+            </button>
+          </div>
         }
       />
 
-      {/* Filters */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-4 mb-6">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <form onSubmit={handleSearch} className="flex-1 relative">
-            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by name or category..."
-              className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm transition-all"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => { setSearchInput(''); setSearch(''); setPage(1) }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </form>
+      {/* ── Search & Filter Bar ── */}
+      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search language or skill by name or description..."
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
 
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <select
-            value={categoryFilter}
-            onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}
-            className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
           >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat.title} value={cat.title}>{cat.title}</option>
-            ))}
+            <option value="">All Statuses</option>
+            <option value="active">Active Only</option>
+            <option value="inactive">Inactive Only</option>
           </select>
 
           <select
             value={featuredFilter}
-            onChange={(e) => { setFeaturedFilter(e.target.value); setPage(1) }}
-            className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            onChange={(e) => setFeaturedFilter(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
           >
-            <option value="">All Skills</option>
+            <option value="">All Items</option>
             <option value="true">Featured Only</option>
-            <option value="false">Non-Featured</option>
+            <option value="false">Standard Only</option>
           </select>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
-            className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <option value="">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </div>
-
-        {hasFilters && (
-          <div className="flex items-center gap-2 mt-3 text-sm text-gray-500 dark:text-gray-400">
-            <span>Filters active:</span>
-            <button onClick={clearFilters} className="text-primary hover:underline font-medium">
-              Clear all filters
-            </button>
-          </div>
-        )}
-      </div>
-
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
-          {error}
-          <button onClick={fetchData} className="ml-3 underline font-medium">Retry</button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-          <div className="p-6 space-y-4">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex items-center gap-4 animate-pulse">
-                <div className="w-10 h-10 rounded-lg bg-gray-200 dark:bg-slate-700" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-gray-200 dark:bg-slate-700 rounded w-1/4" />
-                  <div className="h-3 bg-gray-200 dark:bg-slate-700 rounded w-1/5" />
-                </div>
-                <div className="h-3 w-16 bg-gray-200 dark:bg-slate-700 rounded" />
-                <div className="h-8 w-20 bg-gray-200 dark:bg-slate-700 rounded-lg" />
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : skills.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-12 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
-            <Code2 size={32} className="text-gray-400" />
-          </div>
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">No skills found</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 max-w-sm mx-auto">
-            {hasFilters
-              ? 'No skills match your current filters. Try adjusting your search criteria.'
-              : 'Get started by adding your first skill.'}
-          </p>
-          {hasFilters ? (
-            <button onClick={clearFilters} className="px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 transition-colors">
-              Clear Filters
-            </button>
-          ) : (
+          {(search || statusFilter || featuredFilter) && (
             <button
-              onClick={() => navigate('/admin/skills/new')}
-              className="px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 transition-colors inline-flex items-center gap-2"
+              type="button"
+              onClick={() => {
+                setSearch('')
+                setStatusFilter('')
+                setFeaturedFilter('')
+              }}
+              className="text-xs text-blue-600 dark:text-blue-400 hover:underline px-2 font-medium cursor-pointer"
             >
-              <Plus size={18} />
-              Add Your First Skill
+              Reset
             </button>
           )}
         </div>
-      ) : (
-        <>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    <th className="text-left px-4 sm:px-6 py-3">Skill</th>
-                    <th className="text-left px-4 py-3 hidden md:table-cell">Category</th>
-                    <th className="text-left px-4 py-3 hidden sm:table-cell">Proficiency</th>
-                    <th className="text-center px-4 py-3 hidden sm:table-cell">Featured</th>
-                    <th className="text-center px-4 py-3">Status</th>
-                    <th className="text-right px-4 sm:px-6 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                  {skills.map((skill) => {
-                    const catColor = getCategoryColor(skill.category)
-                    return (
-                      <tr
-                        key={skill._id}
-                        className="hover:bg-gray-50 dark:hover:bg-slate-800/30 transition-colors"
-                      >
-                        <td className="px-4 sm:px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-primary/10 dark:bg-primary/20 flex items-center justify-center text-primary shrink-0">
-                              <Code2 size={18} />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-medium text-gray-900 dark:text-white truncate max-w-[180px]">
-                                {skill.name}
-                              </p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate max-w-[180px]">
-                                {skill.description || skill.category}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 hidden md:table-cell">
-                          <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full border"
-                            style={{ borderColor: catColor, color: catColor, backgroundColor: `${catColor}14` }}
-                          >
-                            {skill.category}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 hidden sm:table-cell">
-                          <div className="flex items-center gap-2.5">
-                            <div className="flex-1 max-w-[100px] h-2 bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                              <motion.div
-                                initial={{ width: 0 }}
-                                animate={{ width: `${skill.proficiency}%` }}
-                                transition={{ duration: 1, ease: 'easeOut' }}
-                                className="h-full rounded-full"
-                                style={{ backgroundColor: catColor }}
-                              />
-                            </div>
-                            <span className={`text-xs font-bold ${proficiencyColor(skill.proficiency)}`}>
-                              {skill.proficiency}%
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 text-center hidden sm:table-cell">
-                          <div className={`w-2.5 h-2.5 rounded-full mx-auto ${skill.featured ? 'bg-amber-500' : 'bg-gray-300 dark:bg-gray-600'}`} />
-                        </td>
-                        <td className="px-4 py-4 text-center">
-                          <span className={`inline-flex px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full border ${statusStyles[skill.status] || statusStyles.inactive}`}>
-                            {skill.status}
-                          </span>
-                        </td>
-                        <td className="px-4 sm:px-6 py-4">
-                          <div className="flex items-center justify-end gap-1">
-                            <button
-                              onClick={() => navigate(`/admin/skills/${skill._id}`)}
-                              className="p-2 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
-                              title="Edit skill"
-                            >
-                              <Edit2 size={16} />
-                            </button>
-                            <button
-                              onClick={() => setDeleteTarget(skill)}
-                              className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
-                              title="Delete skill"
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+      </div>
 
-          <div className="flex items-center justify-between mt-4 text-sm">
-            <p className="text-gray-500 dark:text-gray-400">
-              Showing {Math.min((page - 1) * limit + 1, totalCount)}-{Math.min(page * limit, totalCount)} of {totalCount}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition-colors"
-              >
-                Previous
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-                .map((p, idx, arr) => (
-                  <span key={p}>
-                    {idx > 0 && arr[idx - 1] !== p - 1 && (
-                      <span className="px-1 text-gray-400">...</span>
-                    )}
-                    <button
-                      onClick={() => setPage(p)}
-                      className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
-                        p === page
-                          ? 'bg-primary text-white'
-                          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  </span>
+      {/* ══════════════════════════════════════════════════════
+          CARDS EDITOR:
+          Each Category is a distinct Editor Block (Card 01, Card 02...)
+          Inside EACH category block is an "Add Language" button!
+         ══════════════════════════════════════════════════════ */}
+      {loading ? (
+        <div className="space-y-6">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="rounded-3xl p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse space-y-4"
+            >
+              <div className="h-10 bg-slate-100 dark:bg-slate-800 rounded-xl w-1/3" />
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[1, 2, 3].map((j) => (
+                  <div key={j} className="h-28 bg-slate-50 dark:bg-slate-800/60 rounded-2xl" />
                 ))}
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition-colors"
-              >
-                Next
-              </button>
+              </div>
             </div>
-          </div>
-        </>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {categories.map((cat, catIdx) => {
+            const catSkills = skillsByCategory.map[cat.title] || []
+            const IconPreset =
+              CATEGORY_ICON_PRESETS.find((i) => i.id === cat.iconType) || CATEGORY_ICON_PRESETS[0]
+            const IconComp = IconPreset.icon || Code2
+
+            return (
+              <div
+                key={cat._id || cat.key || cat.title}
+                className="rounded-3xl p-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all"
+                style={{
+                  borderLeftColor: cat.color || '#6366f1',
+                  borderLeftWidth: '6px',
+                }}
+              >
+                {/* ── Category Top Banner ── */}
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-3.5">
+                    <div
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-md shrink-0"
+                      style={{ backgroundColor: cat.color || '#6366f1' }}
+                    >
+                      <IconComp size={24} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          Plaque Card 0{catIdx + 1}
+                        </span>
+                        {catIdx >= 4 && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
+                            Custom Card
+                          </span>
+                        )}
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                          {catSkills.length} {catSkills.length === 1 ? 'skill/language' : 'skills/languages'}
+                        </span>
+                      </div>
+                      <h3 className="text-lg font-black text-slate-900 dark:text-white leading-tight mt-1">
+                        {cat.title}
+                      </h3>
+                      {cat.description && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400 font-normal mt-0.5 max-w-xl">
+                          {cat.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Card Actions: Edit Category, Delete Category, and ADD LANGUAGE Button */}
+                  <div className="flex items-center gap-2 self-start sm:self-center">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditCategory(cat)}
+                      className="p-2 rounded-xl text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-xs"
+                      title="Edit Category Details"
+                    >
+                      <Edit2 size={14} />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDeleteCategoryTarget(cat)}
+                      className="p-2 rounded-xl text-red-500 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer shadow-xs"
+                      title={`Delete "${cat.title}" Category`}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+
+                    {/* PROMINENT "ADD LANGUAGE" BUTTON SPECIFIC TO THIS CARD */}
+                    <button
+                      type="button"
+                      onClick={() => handleOpenAddLanguageForCategory(cat.title)}
+                      className="px-4 py-2 rounded-xl font-bold text-xs bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                    >
+                      <Plus size={14} />
+                      <span>Add Language</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* ── Languages / Skills List Inside this Category Card ── */}
+                <div className="pt-5">
+                  {catSkills.length === 0 ? (
+                    <div className="text-center py-8 px-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-800">
+                      <Code2 size={28} className="mx-auto text-slate-400 mb-2" />
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                        No languages or skills added to {cat.title} yet.
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5 mb-3">
+                        Click below to register a language or framework under this card.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenAddLanguageForCategory(cat.title)}
+                        className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-blue-600 dark:text-blue-400 hover:bg-slate-50 transition-colors cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                      >
+                        <Plus size={13} />
+                        <span>Add Language to {cat.title}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      {catSkills.map((skill) => {
+                        const prof = Number(skill.proficiency) || 80
+                        const isFeatured = Boolean(skill.featured)
+                        const isActive = skill.status === 'active'
+
+                        return (
+                          <div
+                            key={skill._id}
+                            className="p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700/80 hover:shadow-md transition-all flex flex-col justify-between group"
+                          >
+                            <div>
+                              {/* Header: Icon, Name & Proficiency */}
+                              <div className="flex items-start justify-between gap-2 mb-2">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <div
+                                    className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 overflow-hidden shadow-xs"
+                                    style={{ backgroundColor: `${cat.color || '#6366f1'}` }}
+                                  >
+                                    {skill.icon && skill.icon.startsWith('http') ? (
+                                      <img
+                                        src={getMediaUrl(skill.icon)}
+                                        alt={skill.name}
+                                        className="w-full h-full object-contain p-1"
+                                      />
+                                    ) : (
+                                      <Code2 size={18} />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                                        {skill.name}
+                                      </h4>
+                                      {isFeatured && (
+                                        <Star size={12} className="text-amber-400 fill-amber-400 shrink-0" />
+                                      )}
+                                    </div>
+                                    <span className="text-[10px] text-slate-500 font-medium">
+                                      {cat.title}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <span
+                                  className="text-xs font-black px-2 py-0.5 rounded-lg border shadow-2xs shrink-0"
+                                  style={{
+                                    borderColor: `${cat.color || '#6366f1'}40`,
+                                    color: cat.color || '#6366f1',
+                                    backgroundColor: `${cat.color || '#6366f1'}15`,
+                                  }}
+                                >
+                                  {prof}%
+                                </span>
+                              </div>
+
+                              {/* Proficiency Progress Bar */}
+                              <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden my-2">
+                                <motion.div
+                                  initial={{ width: 0 }}
+                                  animate={{ width: `${prof}%` }}
+                                  transition={{ duration: 0.8, ease: 'easeOut' }}
+                                  className="h-full rounded-full"
+                                  style={{ backgroundColor: cat.color || '#6366f1' }}
+                                />
+                              </div>
+
+                              {/* Description with FormattedText */}
+                              {skill.description && (
+                                <FormattedText
+                                  text={skill.description}
+                                  as="p"
+                                  className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed mb-3"
+                                />
+                              )}
+                            </div>
+
+                            {/* Card Footer Actions */}
+                            <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                {/* Status Toggle Badge */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleStatus(skill)}
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                                    isActive
+                                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800'
+                                      : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-600'
+                                  }`}
+                                  title="Click to toggle active status"
+                                >
+                                  {skill.status}
+                                </button>
+
+                                {/* Featured Toggle */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleFeatured(skill)}
+                                  className={`p-1 rounded-md cursor-pointer transition-colors ${
+                                    isFeatured
+                                      ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                                      : 'text-slate-400 hover:text-amber-400'
+                                  }`}
+                                  title={isFeatured ? 'Featured on portfolio' : 'Click to mark featured'}
+                                >
+                                  <Star size={13} className={isFeatured ? 'fill-amber-400' : ''} />
+                                </button>
+                              </div>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenEditSkill(skill)}
+                                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                                  title="Edit Language / Skill"
+                                >
+                                  <Edit2 size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteSkillTarget(skill)}
+                                  className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                                  title="Delete Language / Skill"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+
+          {/* Unassigned Skills (if any exist) */}
+          {skillsByCategory.unassigned.length > 0 && (
+            <div className="rounded-3xl p-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 shadow-sm border-l-gray-400 border-l-[6px]">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white">
+                    Additional / Uncategorized Skills
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    These skills are currently not assigned to the 4 main categories. You can edit them to set their category.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-4">
+                {skillsByCategory.unassigned.map((skill) => (
+                  <div
+                    key={skill._id}
+                    className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between"
+                  >
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                        {skill.name}
+                      </h4>
+                      <p className="text-xs text-slate-500">{skill.category || 'No Category'}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditSkill(skill)}
+                        className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                      >
+                        <Edit2 size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteSkillTarget(skill)}
+                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
-      {/* Delete Confirmation - Skill */}
+      {/* ══════════════════════════════════════════════════════
+          SKILL / LANGUAGE CREATION & EDIT MODAL
+         ══════════════════════════════════════════════════════ */}
+      <AnimatePresence>
+        {isSkillModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 max-h-[90vh] overflow-y-auto custom-scrollbar"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs">
+                    <Code2 size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white">
+                      {editingSkill ? 'Edit Language / Skill' : 'Add New Language / Skill'}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Configure language proficiency, target category card & rich details.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsSkillModalOpen(false)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitSkill} className="space-y-4 pt-4">
+                {/* Language / Skill Name */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Language / Skill Name <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={skillFormData.name}
+                    onChange={(e) => setSkillFormData({ ...skillFormData, name: e.target.value })}
+                    placeholder="e.g. React, TypeScript, Python, Node.js, Flutter, Cisco BGP..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                {/* Target Card Category */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Assigned Card Category <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    value={skillFormData.category}
+                    onChange={(e) => setSkillFormData({ ...skillFormData, category: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.title} value={c.title}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Proficiency Level with Slider & Presets */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Proficiency Level: <span className="text-blue-600 dark:text-blue-400 font-black">{skillFormData.proficiency}%</span>
+                    </label>
+                    <div className="flex gap-1.5">
+                      {[25, 50, 75, 90, 100].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setSkillFormData({ ...skillFormData, proficiency: preset })}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold transition-colors cursor-pointer ${
+                            skillFormData.proficiency === preset
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                          }`}
+                        >
+                          {preset}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="100"
+                    value={skillFormData.proficiency}
+                    onChange={(e) => setSkillFormData({ ...skillFormData, proficiency: Number(e.target.value) })}
+                    className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                  />
+                </div>
+
+                {/* Tech Icon / Image URL with Upload Button */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Tech Icon Identifier or Image URL
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={skillFormData.icon}
+                      onChange={(e) => setSkillFormData({ ...skillFormData, icon: e.target.value })}
+                      placeholder="e.g. react, python, nodejs, flutter or upload image..."
+                      className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleIconUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      {uploading ? (
+                        <RefreshCw size={12} className="animate-spin text-blue-500" />
+                      ) : (
+                        <Upload size={12} />
+                      )}
+                      <span>Upload</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Description with Word-Style RichTextarea */}
+                <RichTextarea
+                  label="Description / Experience Details"
+                  rows={3}
+                  value={skillFormData.description || ''}
+                  onChange={(e) => setSkillFormData({ ...skillFormData, description: e.target.value })}
+                  placeholder="Key frameworks, libraries, architectures, or production use cases..."
+                  helperText="Word formatting: Bold (Ctrl+B), Underline (Ctrl+U), Italic, Lists, and Live Preview."
+                />
+
+                {/* Status & Featured Toggles */}
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Publication Status
+                    </label>
+                    <select
+                      value={skillFormData.status}
+                      onChange={(e) => setSkillFormData({ ...skillFormData, status: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                    >
+                      <option value="active">Active (Visible)</option>
+                      <option value="inactive">Inactive (Draft)</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center pt-5">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={skillFormData.featured}
+                        onChange={(e) => setSkillFormData({ ...skillFormData, featured: e.target.checked })}
+                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                      />
+                      <span>Mark as Featured Skill</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+                  {editingSkill ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = editingSkill
+                        setIsSkillModalOpen(false)
+                        setDeleteSkillTarget(target)
+                      }}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/40 flex items-center gap-1.5 cursor-pointer transition-colors"
+                      title="Delete this skill"
+                    >
+                      <Trash2 size={13} />
+                      <span>Delete</span>
+                    </button>
+                  ) : <div />}
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsSkillModalOpen(false)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submittingSkill}
+                      className="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer shadow-md"
+                    >
+                      {submittingSkill ? 'Saving...' : editingSkill ? 'Update Language / Skill' : 'Save Language / Skill'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ══════════════════════════════════════════════════════
+          CATEGORY CREATION & EDIT MODAL ("+ Add Cards Category")
+         ══════════════════════════════════════════════════════ */}
+      <AnimatePresence>
+        {isCategoryModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-8"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-xs">
+                    <FolderPlus size={20} />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white">
+                      {editingCategory ? 'Edit Card Category' : 'Add New Card Category'}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Creates a dedicated card category block with its own language editor.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryModalOpen(false)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitCategory} className="space-y-4 pt-4">
+                {/* Category Title */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Card Category Title <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={categoryFormData.title}
+                    onChange={(e) => setCategoryFormData({ ...categoryFormData, title: e.target.value })}
+                    placeholder="e.g. Cloud Architecture, DevOps & CI/CD, Cyber Security..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                {/* Subtitle / Short Description */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Description / Subtitle
+                  </label>
+                  <input
+                    type="text"
+                    value={categoryFormData.description}
+                    onChange={(e) => setCategoryFormData({ ...categoryFormData, description: e.target.value })}
+                    placeholder="e.g. Cloud infrastructure, Docker containerization & AWS deployment"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+
+                {/* Category Accent Color */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Accent Plaque Color
+                  </label>
+                  <div className="flex flex-wrap gap-2 mb-2">
+                    {COLOR_PRESETS.map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() => setCategoryFormData({ ...categoryFormData, color: preset.value })}
+                        className={`w-7 h-7 rounded-xl flex items-center justify-center transition-transform cursor-pointer ${
+                          categoryFormData.color === preset.value
+                            ? 'scale-115 ring-2 ring-purple-500 shadow-sm'
+                            : 'hover:scale-105'
+                        }`}
+                        style={{ backgroundColor: preset.value }}
+                        title={preset.label}
+                      >
+                        {categoryFormData.color === preset.value && (
+                          <Check size={14} className="text-white drop-shadow-xs" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Category Icon Preset */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    Category Icon
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {CATEGORY_ICON_PRESETS.map((item) => {
+                      const IconItem = item.icon
+                      const isSelected = categoryFormData.iconType === item.id
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setCategoryFormData({ ...categoryFormData, iconType: item.id })}
+                          className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                            isSelected
+                              ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 shadow-xs'
+                              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          <IconItem size={16} />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setIsCategoryModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingCategory}
+                    className="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white cursor-pointer shadow-md"
+                  >
+                    {submittingCategory ? 'Saving...' : editingCategory ? 'Update Category' : 'Create Category Card'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Confirm Delete Skill Modal ── */}
       <ConfirmModal
-        open={Boolean(deleteTarget)}
-        title="Delete Skill"
-        message={`Are you sure you want to delete "${deleteTarget?.name}"? This action cannot be undone.`}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
+        open={Boolean(deleteSkillTarget)}
+        isOpen={Boolean(deleteSkillTarget)}
+        title="Delete Language / Skill"
+        message={`Are you sure you want to delete "${deleteSkillTarget?.name}"? This action cannot be undone.`}
+        confirmText="Delete Skill"
+        variant="danger"
+        confirmVariant="danger"
         loading={deleting}
+        onConfirm={handleDeleteSkillConfirm}
+        onCancel={() => setDeleteSkillTarget(null)}
       />
 
+      {/* ── Confirm Delete Category Modal ── */}
+      <ConfirmModal
+        open={Boolean(deleteCategoryTarget)}
+        isOpen={Boolean(deleteCategoryTarget)}
+        title="Delete Card Category"
+        message={`Are you sure you want to delete the category "${deleteCategoryTarget?.title}"? All languages/skills assigned to this category will also be deleted.`}
+        confirmText="Delete Category"
+        variant="danger"
+        confirmVariant="danger"
+        loading={deleting}
+        onConfirm={handleDeleteCategoryConfirm}
+        onCancel={() => setDeleteCategoryTarget(null)}
+      />
+
+      {/* ── Toast Notifications ── */}
       {toast && (
         <Toast
           message={toast.message}

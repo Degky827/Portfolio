@@ -117,7 +117,7 @@ async function getSkills(req, res) {
   try {
     await ensureDefaultCategories()
     const page = Math.max(1, parseInt(req.query.page) || 1)
-    const limit = Math.min(Math.max(1, parseInt(req.query.limit) || 20), 50)
+    const limit = Math.min(Math.max(1, parseInt(req.query.limit) || 20), 200)
     const search = req.query.search || ''
     const category = req.query.category || ''
     const featured = req.query.featured || ''
