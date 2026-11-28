@@ -30,6 +30,7 @@ const CustomPageForm = lazy(() => import('../custom-pages-management/CustomPageF
 const TestimonialsList = lazy(() => import('../testimonials-management/TestimonialsList'))
 const ExperienceList = lazy(() => import('../experience-management/ExperienceList'))
 const CVManagement = lazy(() => import('../cv-management/CVManagement'))
+const CertificatesManagement = lazy(() => import('../certificates-management/CertificatesManagement'))
 
 export default function AdminRoutes() {
   return (
@@ -54,6 +55,7 @@ export default function AdminRoutes() {
           <Route path="skills" element={<Skills />} />
           <Route path="skills/new" element={<SkillForm />} />
           <Route path="skills/:id" element={<SkillForm />} />
+          <Route path="certificates" element={<CertificatesManagement />} />
           <Route path="home" element={<HomeContent />} />
           <Route path="navigation" element={<NavigationManagement />} />
           <Route path="about" element={<AboutContent />} />

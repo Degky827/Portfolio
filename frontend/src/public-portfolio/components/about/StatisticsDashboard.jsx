@@ -102,11 +102,11 @@ const StatisticsDashboard = memo(function StatisticsDashboard({
         <div className="p-4 sm:p-6 md:p-8">
           {/* Section label */}
           <div className="flex items-center gap-2 mb-5 sm:mb-6">
-            <div className="w-1.5 h-1.5 rounded-full bg-purple-400/60 animate-pulse" />
-            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: 'var(--text-primary)' }}>
+            <div className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse" />
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-slate-800 dark:text-slate-100">
               Dashboard Metrics
             </span>
-            <div className="flex-1 h-px bg-gradient-to-r from-purple-500/20 to-transparent" />
+            <div className="flex-1 h-px bg-slate-300 dark:bg-slate-700" />
           </div>
 
           {/* Statistics Grid */}

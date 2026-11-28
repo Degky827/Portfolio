@@ -22,11 +22,11 @@ const localImageStorage = multer.diskStorage({
 })
 
 const imageFilter = (_req, file, cb) => {
-  const allowed = /\.(jpg|jpeg|png|gif|webp|svg|avif|mp4|webm|ogg|mov)$/i
+  const allowed = /\.(jpg|jpeg|png|gif|webp|svg|avif|mp4|webm|ogg|mov|pdf|doc|docx)$/i
   if (allowed.test(file.originalname)) {
     cb(null, true)
   } else {
-    cb(new Error('Only media files (jpg, jpeg, png, gif, webp, svg, avif, mp4, webm, ogg, mov) are allowed'), false)
+    cb(new Error('Only media and document files (jpg, jpeg, png, gif, webp, svg, mp4, webm, pdf, doc) are allowed'), false)
   }
 }
 

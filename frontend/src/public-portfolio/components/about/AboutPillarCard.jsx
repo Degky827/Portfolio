@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 
 /**
- * Photorealistic 3D Curled Paper Dog-Ear Corner in Charcoal
+ * 3D Curled Paper Dog-Ear Corner (Solid, No Gradients)
  */
 function CurledCorner() {
   return (
@@ -11,38 +11,25 @@ function CurledCorner() {
       className="absolute -top-[1px] -right-[1px] w-11 h-11 pointer-events-none z-30 overflow-visible"
       style={{ transform: 'translateZ(30px)' }}
     >
-      {/* Realistic cast shadow from the folded flap onto paper body */}
+      {/* Shadow */}
       <div className="absolute top-1 right-1 w-8 h-8 bg-black/20 dark:bg-black/60 blur-[4px] rounded-bl-sm pointer-events-none" />
 
-      {/* Folded paper flap SVG */}
+      {/* Folded paper flap SVG (Solid fills) */}
       <svg
         viewBox="0 0 40 40"
         className="absolute top-0 right-0 w-11 h-11 drop-shadow-[-4px_5px_6px_rgba(0,0,0,0.22)]"
       >
-        <defs>
-          <linearGradient id="paperFlapLight" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="50%" stopColor="#f1f5f9" />
-            <stop offset="100%" stopColor="#e2e8f0" />
-          </linearGradient>
-          <linearGradient id="paperFlapDark" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#1e293b" />
-            <stop offset="50%" stopColor="#172033" />
-            <stop offset="100%" stopColor="#0f172a" />
-          </linearGradient>
-        </defs>
-
         {/* Flap triangle */}
         <path
           d="M 2 2 L 38 38 L 2 38 Z"
-          fill="url(#paperFlapLight)"
+          fill="#f1f5f9"
           className="dark:hidden"
           stroke="rgba(54,69,79,0.35)"
           strokeWidth="1"
         />
         <path
           d="M 2 2 L 38 38 L 2 38 Z"
-          fill="url(#paperFlapDark)"
+          fill="#1e293b"
           className="hidden dark:block"
           stroke="rgba(100,116,139,0.4)"
           strokeWidth="1"
@@ -68,8 +55,8 @@ function AboutPillarCard({
   description,
   icon: Icon,
   onOpenDetails,
-  rhombusSide = 'left', // 'left' | 'right'
-  position = 'top-left', // 'top-left' | 'bottom-left' | 'top-right' | 'bottom-right'
+  rhombusSide = 'left',
+  position = 'top-left',
   className = '',
   delay = 0.9,
   isInView = true,
@@ -77,11 +64,9 @@ function AboutPillarCard({
   const isLeft = rhombusSide === 'left' || position.includes('left')
   const isTop = position.includes('top')
 
-  // Side-specific 3D resting angles
   const restingRotateY = isLeft ? 11 : -11
   const restingRotateX = isTop ? -5 : 5
 
-  // Directional swooping vectors for sequential entrance
   const initialX = isLeft ? -280 : 280
   const initialY = isTop ? -50 : 70
   const initialRotateY = isLeft ? 50 : -50
@@ -132,86 +117,80 @@ function AboutPillarCard({
           transformStyle: 'preserve-3d',
         }}
       >
-        {/* Ambient hover glow aura (Charcoal / Smoked Slate) */}
-        <div className="absolute -inset-2 rounded-[30px] bg-gradient-to-br from-[#36454F]/30 via-slate-700/20 to-black/30 opacity-0 group-hover:opacity-100 blur-2xl transition-opacity duration-300 pointer-events-none" />
-
-        {/* 3D Paper Card Body with Slashed Chamfers */}
+        {/* 3D Paper Card Body with Slashed Chamfers (Solid Colors, No Gradients) */}
         <div
           style={{
             clipPath: 'polygon(0 0, calc(100% - 38px) 0, 100% 38px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%)',
             transformStyle: 'preserve-3d',
           }}
           className={`relative flex flex-col justify-between p-5 sm:p-6 overflow-hidden
-            /* 3D Tactile Paper Material (Light Theme) */
-            bg-gradient-to-b from-[#ffffff] via-[#fbfcfe] to-[#f3f7fb]
-            border border-slate-200/90
+            bg-white
+            border border-slate-300
             ${
               isLeft
-                ? 'shadow-[18px_24px_45px_-8px_rgba(15,23,42,0.18),0_4px_12px_rgba(54,69,79,0.1),inset_0_1px_3px_rgba(255,255,255,0.95)]'
-                : 'shadow-[-18px_24px_45px_-8px_rgba(15,23,42,0.18),0_4px_12px_rgba(54,69,79,0.1),inset_0_1px_3px_rgba(255,255,255,0.95)]'
+                ? 'shadow-[18px_24px_45px_-8px_rgba(15,23,42,0.18),0_4px_12px_rgba(54,69,79,0.1)]'
+                : 'shadow-[-18px_24px_45px_-8px_rgba(15,23,42,0.18),0_4px_12px_rgba(54,69,79,0.1)]'
             }
             rounded-l-[24px] rounded-br-[6px]
-
-            /* Blueprint/Cardstock 3D Paper Material (Dark Theme) */
-            dark:bg-gradient-to-b dark:from-[#131b2e] dark:via-[#0f1626] dark:to-[#0a0f1c]
-            dark:border-[#3E4A52]
+            dark:bg-[#131b2e]
+            dark:border-slate-700
             ${
               isLeft
-                ? 'dark:shadow-[22px_28px_55px_-10px_rgba(0,0,0,0.8),0_0_20px_rgba(54,69,79,0.2),inset_0_1px_1px_rgba(255,255,255,0.1)]'
-                : 'dark:shadow-[-22px_28px_55px_-10px_rgba(0,0,0,0.8),0_0_20px_rgba(54,69,79,0.2),inset_0_1px_1px_rgba(255,255,255,0.1)]'
+                ? 'dark:shadow-[22px_28px_55px_-10px_rgba(0,0,0,0.8),0_0_20px_rgba(54,69,79,0.2)]'
+                : 'dark:shadow-[-22px_28px_55px_-10px_rgba(0,0,0,0.8),0_0_20px_rgba(54,69,79,0.2)]'
             }
             group-hover:shadow-[0_28px_60px_-10px_rgba(54,69,79,0.35)]
             transition-shadow duration-300`}
         >
-          {/* Curled Top-Right Dog-Ear Corner in 3D */}
+          {/* Curled Top-Right Dog-Ear Corner */}
           <CurledCorner />
 
-          {/* 3D Diagonal Slash Watermark in Background */}
+          {/* 3D Diagonal Slash Watermark */}
           <div
-            className="absolute -right-2 -bottom-4 text-slate-200/50 dark:text-slate-700/20 font-black text-6xl font-mono select-none pointer-events-none tracking-tighter"
+            className="absolute -right-2 -bottom-4 text-slate-300/40 dark:text-slate-700/30 font-black text-6xl font-mono select-none pointer-events-none tracking-tighter"
             style={{ transform: 'translateZ(6px)' }}
           >
             //
           </div>
 
-          {/* Card Content with Layered 3D Depth */}
+          {/* Card Content with High-Contrast Text */}
           <div style={{ transformStyle: 'preserve-3d' }}>
-            {/* Header Row: Charcoal Icon Badge + Slashed Number Badge */}
+            {/* Header Row: Solid Icon Badge + Slashed Number Badge */}
             <div className="flex items-center justify-between mb-3.5" style={{ transform: 'translateZ(24px)' }}>
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#36454F] via-[#283238] to-[#1E252B] dark:from-[#36454F] dark:via-[#242D38] dark:to-[#181E24] border border-[#4A5568] dark:border-slate-600 flex items-center justify-center text-slate-100 shadow-[0_4px_12px_rgba(0,0,0,0.35)] shrink-0 group-hover:scale-110 transition-transform">
-                {Icon && <Icon size={20} className="drop-shadow-[0_0_4px_rgba(255,255,255,0.25)]" />}
+              <div className="w-10 h-10 rounded-xl bg-slate-800 dark:bg-slate-700 border border-slate-600 dark:border-slate-600 flex items-center justify-center text-white shadow-sm shrink-0 group-hover:scale-110 transition-transform">
+                {Icon && <Icon size={20} />}
               </div>
 
               {/* Slash Style Number Badge */}
-              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100 shadow-sm">
-                <span className="text-[#36454F] dark:text-slate-300 font-bold">//</span>
+              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-xs sm:text-sm font-black text-slate-900 dark:text-white shadow-sm">
+                <span className="text-slate-500 dark:text-slate-400 font-bold">//</span>
                 <span>{number}</span>
               </div>
             </div>
 
-            {/* Slashed Title in 3D */}
+            {/* Slashed Title (High Contrast) */}
             <h3
-              className="text-base sm:text-lg font-black text-slate-900 dark:text-white mb-2 tracking-tight group-hover:text-[#36454F] dark:group-hover:text-slate-200 transition-colors"
+              className="text-base sm:text-lg font-black text-slate-900 dark:text-white mb-2 tracking-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors"
               style={{ transform: 'translateZ(18px)' }}
             >
               {title}
             </h3>
 
-            {/* Body Description Text in 3D */}
+            {/* Body Description Text (Clear in both modes) */}
             <p
-              className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed font-normal"
+              className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed font-normal"
               style={{ transform: 'translateZ(12px)' }}
             >
               {description}
             </p>
           </div>
 
-          {/* Bottom Action Row: Slashed Pill Button in 3D */}
+          {/* Bottom Action Row: Solid Pill Button */}
           <div
-            className="mt-4 pt-2.5 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80"
+            className="mt-4 pt-2.5 flex items-center justify-between border-t border-slate-200 dark:border-slate-800"
             style={{ transform: 'translateZ(22px)' }}
           >
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Details /
             </span>
 
@@ -219,10 +198,7 @@ function AboutPillarCard({
               type="button"
               onClick={onOpenDetails}
               aria-label={`Learn more about ${title}`}
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-b from-white to-slate-100 dark:from-[#36454F] dark:to-[#1e252b] hover:brightness-110 text-[#2C3539] dark:text-slate-100 border border-white/80 dark:border-slate-600/60 flex items-center justify-center transition-all duration-200 cursor-pointer active:translate-y-0.5 group/btn"
-              style={{
-                boxShadow: '0 3px 0 #cbd5e1, 0 3px 6px rgba(0,0,0,0.08), inset 0 1px 1px #fff',
-              }}
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 flex items-center justify-center transition-all duration-200 cursor-pointer active:translate-y-0.5 group/btn shadow-xs"
             >
               <ArrowRight size={14} className="group-hover/btn:translate-x-0.5 transition-transform" />
             </button>

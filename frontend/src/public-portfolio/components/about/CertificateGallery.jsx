@@ -1,49 +1,68 @@
-import { memo, useRef, useState, useCallback } from 'react'
+import { memo, useRef, useState, useCallback, useEffect } from 'react'
 import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from 'framer-motion'
-import { GraduationCap, Trophy, Code2, Award, ExternalLink, ShieldCheck, CheckCircle2, X, Sparkles } from 'lucide-react'
+import {
+  GraduationCap,
+  Trophy,
+  Code2,
+  Award,
+  ExternalLink,
+  ShieldCheck,
+  CheckCircle2,
+  X,
+  Sparkles,
+  FileText,
+  Download,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Layers,
+  ArrowLeft,
+} from 'lucide-react'
 import Certificate3DBrain from './Certificate3DBrain'
 import GuillocheWaves from '../ui/GuillocheWaves'
+import { getCertificates, getCertificateSettings } from '../../../shared/services/certificateService'
+import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 
-// ── Chrome Corner Screw Bolt ──
+// ── Chrome Corner Screw Bolt (Solid, No Gradients) ──
 const ChromeBolt = ({ className = '' }) => (
   <div
     className={`w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full absolute flex items-center justify-center select-none pointer-events-none z-20 ${className}`}
     style={{
-      background: 'radial-gradient(circle at 35% 35%, #ffffff 0%, #cbd5e1 50%, #475569 100%)',
-      boxShadow: '0 2px 4px rgba(0,0,0,0.35), inset 0 1px 1px #fff',
-      border: '1px solid rgba(255,255,255,0.8)',
+      background: '#cbd5e1',
+      boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
+      border: '1px solid #94a3b8',
     }}
   >
-    <div className="w-1.5 h-0.5 bg-slate-600/80 rounded-[0.5px]" />
+    <div className="w-1.5 h-0.5 bg-slate-600 rounded-[0.5px]" />
   </div>
 )
 
-// ── Hanging Ribbon Medal Seal ──
+// ── Hanging Ribbon Medal Seal (Solid, No Gradients) ──
 const RibbonSeal = () => (
   <div className="relative flex flex-col items-center pointer-events-none select-none">
     {/* Medal Disc */}
     <div
       className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center z-10"
       style={{
-        background: 'radial-gradient(circle at 35% 35%, #ffffff 0%, #cbd5e1 45%, #64748b 100%)',
-        boxShadow: '0 4px 10px rgba(0,0,0,0.25), inset 0 1px 1px #fff',
-        border: '1.5px solid rgba(255,255,255,0.95)',
+        background: '#e2e8f0',
+        boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
+        border: '1.5px solid #cbd5e1',
       }}
     >
-      <div className="w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-full border border-slate-400/80 flex items-center justify-center">
+      <div className="w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-full border border-slate-400 flex items-center justify-center">
         <Award size={11} className="text-slate-700 dark:text-slate-800" />
       </div>
     </div>
     {/* Ribbon Tails */}
     <div className="flex gap-0.5 -mt-1.5 z-0">
       <div
-        className="w-2.5 h-4 bg-gradient-to-b from-slate-400 to-slate-600 origin-top -rotate-12"
+        className="w-2.5 h-4 bg-slate-500 origin-top -rotate-12"
         style={{
           clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%)',
         }}
       />
       <div
-        className="w-2.5 h-4 bg-gradient-to-b from-slate-400 to-slate-600 origin-top rotate-12"
+        className="w-2.5 h-4 bg-slate-500 origin-top rotate-12"
         style={{
           clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%)',
         }}
@@ -52,19 +71,18 @@ const RibbonSeal = () => (
   </div>
 )
 
-// ── 3D Sculpted Porcelain Brain Centerpiece ──
-const Sculpted3DBrain = Certificate3DBrain
-
-// ── The 4 Target Credentials Matching Reference Image ──
+// ── Default 4 Fallback Credentials ──
 const CREDENTIALS = [
   {
     id: 'ethio-coders',
+    cardGroup: 'coders',
     title: 'Ethio Coders',
     type: 'Certificate of Completion',
     detail: 'Advanced Web Development',
     issuer: 'Ministry of Innovation and Technology & Udacity',
     issueDate: '2024',
     credentialId: 'ETH-WD-84920',
+    description: 'Rigorous specialized program covering modern full-stack web engineering, component architecture, performant APIs, and scalable application deployment.',
     skills: ['Frontend Architecture', 'Full-Stack JavaScript', 'Web Performance'],
     iconType: 'coders',
     category: 'code',
@@ -73,12 +91,14 @@ const CREDENTIALS = [
   },
   {
     id: 'e-she',
+    cardGroup: 'eshe',
     title: 'e-SHE',
     type: 'e-SHE Online Learning',
     detail: 'Digital Skills for Professionals',
     issuer: 'Ministry of Education & Arizona State University',
     issueDate: '2023',
     credentialId: 'ESHE-DIG-59218',
+    description: 'Comprehensive digital transformation and cloud computing course designed to equip modern engineers with resilient problem-solving and IT leadership competencies.',
     skills: ['Digital Transformation', 'Professional Computing', 'Cloud Systems'],
     iconType: 'eshe',
     category: 'education',
@@ -87,12 +107,14 @@ const CREDENTIALS = [
   },
   {
     id: 'networking',
+    cardGroup: 'network',
     title: 'Networking Designing',
     type: 'Certificate of Achievement',
     detail: 'Network Infrastructure & Security',
     issuer: 'Cisco Networking Academy',
     issueDate: '2023',
     credentialId: 'CSCO-NET-10943',
+    description: 'Rigorous certification covering enterprise routing protocols, switch configurations, VLAN isolation, firewall rules, and network defense architecture.',
     skills: ['Routing & Switching', 'VLAN & Subnetting', 'Firewall Policies', 'Network Security'],
     iconType: 'network',
     category: 'award',
@@ -101,12 +123,14 @@ const CREDENTIALS = [
   },
   {
     id: 'hackathon',
+    cardGroup: 'trophy',
     title: 'Hackathon Computation in 24h',
     type: 'Certificate of Participation',
     detail: 'Innovation & Problem Solving',
     issuer: 'Bahir Dar University Innovation Hub',
     issueDate: '2024',
     credentialId: 'BDU-HACK-24HR',
+    description: 'High-intensity 24-hour engineering hackathon developing real-time software prototypes, rapid architectural modeling, and collaborative agile solution delivery.',
     skills: ['Rapid Prototyping', 'Team Collaboration', 'Real-time Systems', 'Creative Problem Solving'],
     iconType: 'trophy',
     category: 'trophy',
@@ -115,39 +139,175 @@ const CREDENTIALS = [
   },
 ]
 
-const CredentialIcon = ({ type }) => {
+// ── Default 4 Fallback Categories ──
+const DEFAULT_CATEGORIES = [
+  {
+    key: 'coders',
+    title: 'Ethio Coders',
+    type: 'Certificate of Completion',
+    detail: 'Advanced Web Development',
+    issuer: 'Ministry of Innovation and Technology & Udacity',
+    issueDate: '2024',
+    iconType: 'coders',
+    badgeColor: '#0284c7',
+    displayOrder: 1,
+  },
+  {
+    key: 'eshe',
+    title: 'e-SHE',
+    type: 'e-SHE Online Learning',
+    detail: 'Digital Skills for Professionals',
+    issuer: 'Ministry of Education & Arizona State University',
+    issueDate: '2023',
+    iconType: 'eshe',
+    badgeColor: '#0d9488',
+    displayOrder: 2,
+  },
+  {
+    key: 'network',
+    title: 'Networking Designing',
+    type: 'Certificate of Achievement',
+    detail: 'Network Infrastructure & Security',
+    issuer: 'Cisco Networking Academy',
+    issueDate: '2023',
+    iconType: 'network',
+    badgeColor: '#2563eb',
+    displayOrder: 3,
+  },
+  {
+    key: 'trophy',
+    title: 'Hackathon Computation in 24h',
+    type: 'Certificate of Participation',
+    detail: 'Innovation & Problem Solving',
+    issuer: 'Bahir Dar University Innovation Hub',
+    issueDate: '2024',
+    iconType: 'trophy',
+    badgeColor: '#d97706',
+    displayOrder: 4,
+  },
+]
+
+// ── Solid Icons (No Gradients) ──
+const CredentialIcon = ({ type, imageUrl, color }) => {
+  if (imageUrl) {
+    return (
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden shadow-md border border-slate-300 dark:border-slate-700 shrink-0 bg-slate-900">
+        <img src={imageUrl} alt="" className="w-full h-full object-cover" />
+      </div>
+    )
+  }
   if (type === 'coders') {
     return (
-      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/30 border border-white/40 shrink-0">
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-cyan-600 flex items-center justify-center text-white shadow-md border border-cyan-400 shrink-0">
         <Code2 size={20} />
       </div>
     )
   }
   if (type === 'eshe') {
     return (
-      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-md shadow-teal-500/30 border border-white/40 shrink-0">
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-teal-600 flex items-center justify-center text-white shadow-md border border-teal-400 shrink-0">
         <GraduationCap size={20} />
       </div>
     )
   }
   if (type === 'network') {
     return (
-      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-indigo-500/30 border border-white/40 shrink-0">
+      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md border border-blue-400 shrink-0">
         <ShieldCheck size={20} />
       </div>
     )
   }
   return (
-    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white shadow-md shadow-amber-500/30 border border-white/40 shrink-0">
+    <div
+      className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-white shadow-md border border-amber-400 shrink-0"
+      style={{ backgroundColor: color || '#d97706' }}
+    >
       <Trophy size={20} />
     </div>
   )
 }
 
-const CertificateGallery = memo(function CertificateGallery() {
-  const [activeTab, setActiveTab] = useState('all') // 'all' | 'education' | 'trophy' | 'code' | 'award'
+// ── Physical Plaque Stage Positions Around Central Brain ──
+const PLAQUE_POSITIONS = [
+  {
+    slot: 0,
+    positionClasses: 'top-4 left-2 sm:left-6 md:left-12',
+    rotate: { rotateY: 10, rotateX: 4 },
+  },
+  {
+    slot: 1,
+    positionClasses: 'top-4 right-2 sm:right-6 md:right-12',
+    rotate: { rotateY: -10, rotateX: 4 },
+  },
+  {
+    slot: 2,
+    positionClasses: 'bottom-6 left-2 sm:left-6 md:left-12',
+    rotate: { rotateY: 8, rotateX: -2 },
+  },
+  {
+    slot: 3,
+    positionClasses: 'bottom-6 right-2 sm:right-6 md:right-12',
+    rotate: { rotateY: -8, rotateX: -2 },
+  },
+  {
+    slot: 4,
+    positionClasses: '-bottom-10 sm:-bottom-12 left-1/2 -translate-x-1/2',
+    rotate: { rotateY: 0, rotateX: 6 },
+  },
+  {
+    slot: 5,
+    positionClasses: '-top-8 sm:-top-10 left-1/2 -translate-x-1/2',
+    rotate: { rotateY: 0, rotateX: -6 },
+  },
+]
+
+const CertificateGallery = memo(function CertificateGallery({ certificates: initialCerts }) {
+  const [activeCategory, setActiveCategory] = useState('all')
   const [selectedCert, setSelectedCert] = useState(null)
+  const [modalGroup, setModalGroup] = useState([])
+  const [certs, setCerts] = useState(Array.isArray(initialCerts) && initialCerts.length > 0 ? initialCerts : CREDENTIALS)
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES)
+  const [headerInfo, setHeaderInfo] = useState({
+    title: 'Certifications & Recognitions',
+    subtitle: 'A testament to my skills, dedication, and commitment to continuous learning.',
+  })
+
+  // Bottom Compact Auto-Passing Card State
+  const [activeAutoIdx, setActiveAutoIdx] = useState(0)
+  const [isAutoPaused, setIsAutoPaused] = useState(false)
+  const [progressKey, setProgressKey] = useState(0)
+
   const containerRef = useRef(null)
+
+  const loadData = useCallback(async () => {
+    try {
+      const [certRes, settingsRes] = await Promise.all([
+        getCertificates({ status: 'active' }),
+        getCertificateSettings(),
+      ])
+      if (certRes?.certificates && certRes.certificates.length > 0) {
+        setCerts(certRes.certificates)
+      }
+      if (settingsRes?.settings) {
+        setHeaderInfo({
+          title: settingsRes.settings.sectionTitle || 'Certifications & Recognitions',
+          subtitle: settingsRes.settings.sectionSubtitle || '',
+        })
+        if (Array.isArray(settingsRes.settings.categories) && settingsRes.settings.categories.length > 0) {
+          setCategories(settingsRes.settings.categories)
+        }
+      }
+    } catch {
+      // Keep fallbacks
+    }
+  }, [])
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  useSocketRefresh('content:updated', loadData, { type: 'certificates' })
+  useSocketRefresh('certificates:updated', loadData)
 
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
@@ -175,7 +335,95 @@ const CertificateGallery = memo(function CertificateGallery() {
     mouseY.set(0)
   }
 
-  const certData = CREDENTIALS
+  // ── 1. Group All Certificates into Categories ──
+  const groupedPlaques = {}
+  categories.forEach((cat) => {
+    groupedPlaques[cat.key] = []
+  })
+
+  certs.forEach((cert) => {
+    const grp = cert.cardGroup || cert.iconType
+    if (groupedPlaques[grp]) {
+      groupedPlaques[grp].push(cert)
+    } else if (cert.category === 'code' && groupedPlaques.coders) {
+      groupedPlaques.coders.push(cert)
+    } else if (cert.category === 'education' && groupedPlaques.eshe) {
+      groupedPlaques.eshe.push(cert)
+    } else if (cert.category === 'award' && groupedPlaques.network) {
+      groupedPlaques.network.push(cert)
+    } else if (cert.category === 'trophy' && groupedPlaques.trophy) {
+      groupedPlaques.trophy.push(cert)
+    } else if (categories[0]) {
+      groupedPlaques[categories[0].key].push(cert)
+    }
+  })
+
+  CREDENTIALS.forEach((defCert) => {
+    if (groupedPlaques[defCert.cardGroup] && groupedPlaques[defCert.cardGroup].length === 0) {
+      groupedPlaques[defCert.cardGroup].push(defCert)
+    }
+  })
+
+  // ── 2. Determine the Cards to Display Around Center Brain ──
+  const currentStageCards = (() => {
+    if (activeCategory === 'all') {
+      return categories.map((cat, idx) => {
+        const list = groupedPlaques[cat.key] || []
+        const primaryCert = list[0] || {
+          title: cat.title,
+          type: cat.type,
+          detail: cat.detail,
+          issuer: cat.issuer,
+          iconType: cat.iconType,
+          badgeColor: cat.badgeColor,
+        }
+        return {
+          cert: primaryCert,
+          groupKey: cat.key,
+          count: list.length,
+          catMeta: cat,
+          categoryIndex: idx,
+        }
+      })
+    }
+
+    const list = groupedPlaques[activeCategory] || []
+    return list.slice(0, 4).map((c, i) => ({
+      cert: c,
+      groupKey: activeCategory,
+      count: list.length,
+      indexInGroup: i,
+    }))
+  })()
+
+  // Full list for bottom auto-passing card
+  const allCertList = certs.length > 0 ? certs : CREDENTIALS
+
+  // ── 3. Auto-Passing Timer for Bottom Card ──
+  useEffect(() => {
+    if (isAutoPaused || allCertList.length <= 1) return
+    const interval = setInterval(() => {
+      setActiveAutoIdx((prev) => (prev + 1) % allCertList.length)
+      setProgressKey((k) => k + 1)
+    }, 3800)
+    return () => clearInterval(interval)
+  }, [isAutoPaused, allCertList.length])
+
+  const handleOpenDetailModal = (cert, groupKey) => {
+    const related = (groupKey && groupedPlaques[groupKey]) ? groupedPlaques[groupKey] : [cert]
+    setModalGroup(related)
+    setSelectedCert(cert)
+  }
+
+  const handleCardClick = (cardItem) => {
+    if (activeCategory === 'all' && cardItem.count > 1) {
+      setActiveCategory(cardItem.groupKey)
+    } else {
+      handleOpenDetailModal(cardItem.cert, cardItem.groupKey)
+    }
+  }
+
+  const currentAutoCert = allCertList[activeAutoIdx] || allCertList[0]
 
   return (
     <div
@@ -185,37 +433,40 @@ const CertificateGallery = memo(function CertificateGallery() {
       className="relative w-full max-w-6xl mx-auto py-12 px-4 select-none overflow-visible"
       style={{ perspective: 1200 }}
     >
-      {/* ── Extruded 3D Headline matching reference ── */}
-      <div className="text-center mb-10 sm:mb-14">
-        <h2
-          className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight uppercase"
-          style={{
-            textShadow: `
-              0 1px 0 #64748b,
-              0 2px 0 #475569,
-              0 3px 0 #334155,
-              0 4px 0 #1e293b,
-              0 5px 0 #1e252b,
-              0 6px 1px rgba(0, 0, 0, 0.3),
-              0 8px 18px rgba(30, 37, 43, 0.4)
-            `,
-          }}
-        >
-          Certifications & Recognitions
+      {/* ── High Contrast Solid Headline ── */}
+      <div className="text-center mb-8 sm:mb-10">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight uppercase">
+          {headerInfo.title}
         </h2>
-        <p className="text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed mt-2 font-normal">
-          A testament to my skills, dedication, and commitment to continuous learning.
-        </p>
+        {headerInfo.subtitle && (
+          <p className="text-sm sm:text-base md:text-lg text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed mt-2 font-medium">
+            {headerInfo.subtitle}
+          </p>
+        )}
 
-        {/* Center Metallic Bead & Diamond Divider: —— ⚪ —— */}
+        {/* Solid Center Accent Line (No Gradients) */}
         <div className="flex items-center justify-center gap-3 mt-4">
-          <div className="h-[1.5px] w-14 sm:w-20 bg-gradient-to-r from-transparent via-[#36454F] dark:via-slate-400 to-transparent" />
-          <div className="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-white via-slate-300 to-slate-500 border border-white shadow-[0_0_10px_rgba(255,255,255,0.6)]" />
-          <div className="h-[1.5px] w-14 sm:w-20 bg-gradient-to-r from-transparent via-[#36454F] dark:via-slate-400 to-transparent" />
+          <div className="h-[1.5px] w-14 sm:w-20 bg-slate-300 dark:bg-slate-700" />
+          <div className="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-slate-500 border border-slate-300 dark:border-slate-600" />
+          <div className="h-[1.5px] w-14 sm:w-20 bg-slate-300 dark:bg-slate-700" />
         </div>
+
+        {/* Back Button when inside an expanded category */}
+        {activeCategory !== 'all' && (
+          <div className="flex items-center justify-center mt-5">
+            <button
+              type="button"
+              onClick={() => setActiveCategory('all')}
+              className="px-4 py-1.5 rounded-full text-xs font-bold bg-white dark:bg-slate-800 text-blue-600 dark:text-cyan-400 border border-slate-300 dark:border-slate-700 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-700 transition-all flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft size={13} />
+              <span>← Back to All Cards</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* ── Studio Stage: Stepped Pedestal + 3D Brain + 4 Acrylic Plaques ── */}
+      {/* ── Studio Stage: Stepped Pedestal + 3D Brain + Floating Acrylic Plaques ── */}
       <motion.div
         style={{
           rotateX,
@@ -224,10 +475,10 @@ const CertificateGallery = memo(function CertificateGallery() {
         }}
         className="relative min-h-[580px] sm:min-h-[640px] flex items-center justify-center overflow-visible"
       >
-        {/* Monochromatic Guilloche Ribbon Wave Background (matching Home page) */}
+        {/* Monochromatic Guilloche Background */}
         <GuillocheWaves className="absolute inset-0 z-0 opacity-40 dark:opacity-30 pointer-events-none" />
 
-        {/* SVG Concentric Orbital Chrome Wire Loops */}
+        {/* Orbital Chrome Wire Loops */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible"
           viewBox="0 0 1000 700"
@@ -267,77 +518,52 @@ const CertificateGallery = memo(function CertificateGallery() {
           />
         </svg>
 
-        {/* Floating Mirror Chrome Reflection Spheres */}
+        {/* Floating Solid Chrome Spheres (No Gradients) */}
         <motion.div
           animate={{ y: [-5, 5, -5] }}
           transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute top-16 left-1/4 w-8 h-8 rounded-full z-0 pointer-events-none"
-          style={{
-            background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #cbd5e1 50%, #64748b 100%)',
-            boxShadow: '0 8px 18px rgba(0,0,0,0.25)',
-          }}
+          className="absolute top-16 left-1/4 w-8 h-8 rounded-full z-0 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md"
         />
         <motion.div
           animate={{ y: [5, -5, 5] }}
           transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
-          className="absolute bottom-24 right-1/4 w-9 h-9 rounded-full z-0 pointer-events-none"
-          style={{
-            background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #cbd5e1 50%, #64748b 100%)',
-            boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
-          }}
+          className="absolute bottom-24 right-1/4 w-9 h-9 rounded-full z-0 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md"
         />
-        <div
-          className="absolute bottom-6 right-10 sm:right-16 w-12 h-12 rounded-full z-20 pointer-events-none"
-          style={{
-            background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #cbd5e1 50%, #64748b 100%)',
-            boxShadow: '0 12px 28px rgba(0,0,0,0.3)',
-          }}
-        />
-        <div
-          className="absolute bottom-8 left-10 sm:left-16 w-10 h-10 rounded-full z-20 pointer-events-none"
-          style={{
-            background: 'radial-gradient(circle at 35% 30%, #ffffff 0%, #cbd5e1 50%, #64748b 100%)',
-            boxShadow: '0 10px 24px rgba(0,0,0,0.28)',
-          }}
-        />
+        <div className="absolute bottom-6 right-10 sm:right-16 w-12 h-12 rounded-full z-20 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md" />
+        <div className="absolute bottom-8 left-10 sm:left-16 w-10 h-10 rounded-full z-20 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md" />
 
         {/* ══════════════════════════════════════════════════════
-            CENTERPIECE: Stepped Chrome Pedestal & Glowing 3D Brain
+            CENTERPIECE: Stepped Pedestal & 3D Brain (Solid, No Gradients)
            ══════════════════════════════════════════════════════ */}
         <div className="relative z-30 flex flex-col items-center justify-center pointer-events-none">
-          {/* Glowing 3D Brain */}
           <div className="relative z-40 -mb-2 pointer-events-auto">
             <Certificate3DBrain />
           </div>
 
-          {/* Multi-Tiered Concentric Circular Stepped Chrome Pedestal */}
+          {/* Stepped Pedestal (Solid Colors with Borders) */}
           <div className="relative flex flex-col items-center pointer-events-none z-10">
-            {/* Top Tier Disc with Neon Blue Center Reflection */}
             <div
-              className="w-48 sm:w-56 h-6 rounded-full border-t border-white"
+              className="w-48 sm:w-56 h-6 rounded-full border border-slate-300 dark:border-slate-600"
               style={{
-                background: 'linear-gradient(180deg, #ffffff 0%, #e2e8f0 45%, #94a3b8 100%)',
-                boxShadow: '0 6px 20px rgba(56, 189, 248, 0.4), inset 0 2px 2px #fff',
+                background: '#e2e8f0',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
               }}
             />
-            {/* Middle Tier Groove */}
             <div
-              className="w-56 sm:w-68 h-5 rounded-full -mt-3 border-t border-slate-300"
+              className="w-56 sm:w-68 h-5 rounded-full -mt-3 border border-slate-300 dark:border-slate-600"
               style={{
-                background: 'linear-gradient(180deg, #cbd5e1 0%, #64748b 100%)',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+                background: '#cbd5e1',
+                boxShadow: '0 6px 16px rgba(0,0,0,0.2)',
               }}
             />
-            {/* Bottom Flared Base Disc */}
             <div
-              className="w-68 sm:w-84 h-5 rounded-full -mt-2.5 border-t border-slate-200"
+              className="w-68 sm:w-84 h-5 rounded-full -mt-2.5 border border-slate-400 dark:border-slate-600"
               style={{
-                background: 'linear-gradient(180deg, #94a3b8 0%, #475569 100%)',
-                boxShadow: '0 14px 34px rgba(0,0,0,0.4)',
+                background: '#94a3b8',
+                boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
               }}
             />
-            {/* 3D Interactive Helper Badge */}
-            <div className="mt-3 px-3 py-1 rounded-full bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5 shadow-sm select-none pointer-events-none">
+            <div className="mt-3 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 shadow-sm select-none pointer-events-none">
               <Sparkles size={12} className="text-cyan-500 animate-pulse" />
               <span>3D INTERACTIVE • DRAG TO ROTATE</span>
             </div>
@@ -345,353 +571,215 @@ const CertificateGallery = memo(function CertificateGallery() {
         </div>
 
         {/* ══════════════════════════════════════════════════════
-            THE 4 FLOATING ACRYLIC GLASSMORHPIC CERTIFICATION PLAQUES
-            (100% Clickable, Accessible, with Hover Highlights & Action Badges)
+            THE FLOATING CARDS (SOLID STYLING & HIGH CONTRAST)
            ══════════════════════════════════════════════════════ */}
         <div className="absolute inset-0 z-20 pointer-events-none overflow-visible flex items-center justify-center">
-          {/* ── 1. Top-Left Plaque: Ethio Coders ── */}
-          <motion.div
-            role="button"
-            tabIndex={0}
-            aria-label={`View certificate for ${certData[0].title}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedCert(certData[0])
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setSelectedCert(certData[0])
-              }
-            }}
-            initial={{ opacity: 0, y: 35, scale: 0.9 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, margin: '-20px' }}
-            transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            whileHover={{ scale: 1.05, y: -6 }}
-            whileTap={{ scale: 0.98 }}
-            animate={{
-              rotateY: 10,
-              rotateX: 4,
-            }}
-            className={`group absolute top-4 left-2 sm:left-6 md:left-12 z-30 w-[240px] sm:w-[280px] pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-all duration-300 select-auto outline-none bg-white/95 dark:bg-[#161f30]/95 backdrop-blur-md border-2 border-white/90 dark:border-slate-700/80 shadow-[0_16px_36px_rgba(100,116,139,0.25)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.6),0_0_24px_rgba(30,41,59,0.5)] ${
-              activeTab === 'code' ? 'ring-4 ring-cyan-400 shadow-cyan-400/50 scale-105' : ''
-            }`}
-          >
-            <ChromeBolt className="top-2 left-2" />
-            <ChromeBolt className="top-2 right-2" />
-            <ChromeBolt className="bottom-2 left-2" />
-            <ChromeBolt className="bottom-2 right-2" />
+          <AnimatePresence mode="popLayout">
+            {currentStageCards.map((cardItem, idx) => {
+              const position = PLAQUE_POSITIONS[idx]
+              if (!position || !cardItem?.cert) return null
 
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-3">
-                <CredentialIcon type={certData[0].iconType} />
-                <div className="text-left">
-                  <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors">
-                    {certData[0].title}
-                  </h4>
-                </div>
-              </div>
-              <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-slate-700 dark:text-slate-300 shadow-sm">
-                <ExternalLink size={12} />
-              </div>
-            </div>
-            <div className="text-center my-1.5">
-              <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
-                {certData[0].type}
-              </p>
-              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5">
-                {certData[0].detail}
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-2 mt-3">
-              <RibbonSeal />
-            </div>
-            <div className="text-center mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="text-[10px] font-bold text-blue-600 dark:text-cyan-400 uppercase tracking-wider bg-blue-50 dark:bg-cyan-950/70 px-2 py-0.5 rounded-full border border-blue-200 dark:border-cyan-800/70">
-                Click to View Details ↗
-              </span>
-            </div>
-          </motion.div>
+              const cert = cardItem.cert
+              const isCategoryView = activeCategory !== 'all'
 
-          {/* ── 2. Top-Right Plaque: e-SHE ── */}
-          <motion.div
-            role="button"
-            tabIndex={0}
-            aria-label={`View certificate for ${certData[1].title}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedCert(certData[1])
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setSelectedCert(certData[1])
-              }
-            }}
-            initial={{ opacity: 0, y: 35, scale: 0.9 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, margin: '-20px' }}
-            transition={{ duration: 0.6, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            whileHover={{ scale: 1.05, y: -6 }}
-            whileTap={{ scale: 0.98 }}
-            animate={{
-              rotateY: -10,
-              rotateX: 4,
-            }}
-            className={`group absolute top-4 right-2 sm:right-6 md:right-12 z-30 w-[240px] sm:w-[280px] pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-all duration-300 select-auto outline-none bg-white/95 dark:bg-[#161f30]/95 backdrop-blur-md border-2 border-white/90 dark:border-slate-700/80 shadow-[0_16px_36px_rgba(100,116,139,0.25)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.6),0_0_24px_rgba(30,41,59,0.5)] ${
-              activeTab === 'education' ? 'ring-4 ring-teal-400 shadow-teal-400/50 scale-105' : ''
-            }`}
-          >
-            <ChromeBolt className="top-2 left-2" />
-            <ChromeBolt className="top-2 right-2" />
-            <ChromeBolt className="bottom-2 left-2" />
-            <ChromeBolt className="bottom-2 right-2" />
+              return (
+                <motion.div
+                  key={`${activeCategory}-${cert._id || cert.id || cardItem.groupKey || idx}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Certificate: ${cert.title}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleCardClick(cardItem)
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      handleCardClick(cardItem)
+                    }
+                  }}
+                  initial={{ opacity: 0, scale: 0.85, y: 30 }}
+                  animate={{ opacity: 1, scale: 1, y: 0, ...position.rotate }}
+                  exit={{ opacity: 0, scale: 0.85, y: -20 }}
+                  transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
+                  whileHover={{ scale: 1.05, y: -6 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`group absolute ${position.positionClasses} z-30 w-[240px] sm:w-[280px] pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-all duration-300 select-auto outline-none bg-white dark:bg-[#161f30] border-2 border-slate-300 dark:border-slate-700 shadow-xl`}
+                >
+                  <ChromeBolt className="top-2 left-2" />
+                  <ChromeBolt className="top-2 right-2" />
+                  <ChromeBolt className="bottom-2 left-2" />
+                  <ChromeBolt className="bottom-2 right-2" />
 
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-3">
-                <CredentialIcon type={certData[1].iconType} />
-                <div className="text-left">
-                  <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
-                    {certData[1].title}
-                  </h4>
-                </div>
-              </div>
-              <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-slate-700 dark:text-slate-300 shadow-sm">
-                <ExternalLink size={12} />
-              </div>
-            </div>
-            <div className="text-center my-1.5">
-              <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
-                {certData[1].type}
-              </p>
-              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5">
-                {certData[1].detail}
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-2 mt-3">
-              <RibbonSeal />
-            </div>
-            <div className="text-center mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="text-[10px] font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider bg-teal-50 dark:bg-teal-950/70 px-2 py-0.5 rounded-full border border-teal-200 dark:border-teal-800/70">
-                Click to View Details ↗
-              </span>
-            </div>
-          </motion.div>
+                  {/* Top Badge: Solid Blue */}
+                  {!isCategoryView && cardItem.count > 1 && (
+                    <div className="absolute -top-3 -right-2 z-30 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-600 text-white shadow-md border border-white/60 flex items-center gap-1">
+                      <Layers size={10} />
+                      <span>{cardItem.count} Cards</span>
+                    </div>
+                  )}
 
-          {/* ── 3. Bottom-Left Plaque: Networking Designing ── */}
-          <motion.div
-            role="button"
-            tabIndex={0}
-            aria-label={`View certificate for ${certData[2].title}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedCert(certData[2])
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setSelectedCert(certData[2])
-              }
-            }}
-            initial={{ opacity: 0, y: 35, scale: 0.9 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, margin: '-20px' }}
-            transition={{ duration: 0.6, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            whileHover={{ scale: 1.05, y: -6 }}
-            whileTap={{ scale: 0.98 }}
-            animate={{
-              rotateY: 8,
-              rotateX: -2,
-            }}
-            className={`group absolute bottom-6 left-2 sm:left-6 md:left-12 z-30 w-[240px] sm:w-[280px] pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-all duration-300 select-auto outline-none bg-white/95 dark:bg-[#161f30]/95 backdrop-blur-md border-2 border-white/90 dark:border-slate-700/80 shadow-[0_16px_36px_rgba(100,116,139,0.25)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.6),0_0_24px_rgba(30,41,59,0.5)] ${
-              activeTab === 'award' ? 'ring-4 ring-indigo-400 shadow-indigo-400/50 scale-105' : ''
-            }`}
-          >
-            <ChromeBolt className="top-2 left-2" />
-            <ChromeBolt className="top-2 right-2" />
-            <ChromeBolt className="bottom-2 left-2" />
-            <ChromeBolt className="bottom-2 right-2" />
+                  <div className="flex items-center justify-between mb-2.5">
+                    <div className="flex items-center gap-3">
+                      <CredentialIcon
+                        type={cert.iconType || cardItem.groupKey}
+                        imageUrl={cert.imageUrl}
+                        color={cert.badgeColor || cardItem.catMeta?.badgeColor}
+                      />
+                      <div className="text-left">
+                        <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors">
+                          {cert.title}
+                        </h4>
+                      </div>
+                    </div>
+                  </div>
 
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-3">
-                <CredentialIcon type={certData[2].iconType} />
-                <div className="text-left">
-                  <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                    {certData[2].title}
-                  </h4>
-                </div>
-              </div>
-              <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-slate-700 dark:text-slate-300 shadow-sm">
-                <ExternalLink size={12} />
-              </div>
-            </div>
-            <div className="text-center my-1.5">
-              <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
-                {certData[2].type}
-              </p>
-              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5">
-                {certData[2].detail}
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-2 mt-3">
-              <RibbonSeal />
-            </div>
-            <div className="text-center mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider bg-indigo-50 dark:bg-indigo-950/70 px-2 py-0.5 rounded-full border border-indigo-200 dark:border-indigo-800/70">
-                Click to View Details ↗
-              </span>
-            </div>
-          </motion.div>
+                  <div className="text-center my-1.5">
+                    <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
+                      {cert.type}
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium mt-0.5 line-clamp-1">
+                      {cert.detail || cert.issuer}
+                    </p>
+                  </div>
 
-          {/* ── 4. Bottom-Right Plaque: Hackathon Computation in 24h ── */}
-          <motion.div
-            role="button"
-            tabIndex={0}
-            aria-label={`View certificate for ${certData[3].title}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              setSelectedCert(certData[3])
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setSelectedCert(certData[3])
-              }
-            }}
-            initial={{ opacity: 0, y: 35, scale: 0.9 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            viewport={{ once: true, margin: '-20px' }}
-            transition={{ duration: 0.6, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            whileHover={{ scale: 1.05, y: -6 }}
-            whileTap={{ scale: 0.98 }}
-            animate={{
-              rotateY: -8,
-              rotateX: -2,
-            }}
-            className={`group absolute bottom-6 right-2 sm:right-6 md:right-12 z-30 w-[240px] sm:w-[280px] pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-all duration-300 select-auto outline-none bg-white/95 dark:bg-[#161f30]/95 backdrop-blur-md border-2 border-white/90 dark:border-slate-700/80 shadow-[0_16px_36px_rgba(100,116,139,0.25)] dark:shadow-[0_16px_36px_rgba(0,0,0,0.6),0_0_24px_rgba(30,41,59,0.5)] ${
-              activeTab === 'trophy' ? 'ring-4 ring-amber-400 shadow-amber-400/50 scale-105' : ''
-            }`}
-          >
-            <ChromeBolt className="top-2 left-2" />
-            <ChromeBolt className="top-2 right-2" />
-            <ChromeBolt className="bottom-2 left-2" />
-            <ChromeBolt className="bottom-2 right-2" />
+                  <div className="flex items-center justify-center gap-2 mt-2">
+                    <RibbonSeal />
+                  </div>
 
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="flex items-center gap-3">
-                <CredentialIcon type={certData[3].iconType} />
-                <div className="text-left">
-                  <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                    {certData[3].title}
-                  </h4>
-                </div>
-              </div>
-              <div className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-slate-700 dark:text-slate-300 shadow-sm">
-                <ExternalLink size={12} />
-              </div>
-            </div>
-            <div className="text-center my-1.5">
-              <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 leading-snug">
-                {certData[3].type}
-              </p>
-              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium mt-0.5">
-                {certData[3].detail}
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-2 mt-3">
-              <RibbonSeal />
-            </div>
-            <div className="text-center mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider bg-amber-50 dark:bg-amber-950/70 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-800/70">
-                Click to View Details ↗
-              </span>
-            </div>
-          </motion.div>
+                  {/* ── Detail Button on Each Card (Solid Background, Crisp Text) ── */}
+                  <div className="mt-3 flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleOpenDetailModal(cert, cardItem.groupKey)
+                      }}
+                      className="w-full py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer group-hover:bg-blue-600 group-hover:text-white"
+                    >
+                      <Eye size={13} />
+                      <span>View Details ↗</span>
+                    </button>
+                  </div>
+                </motion.div>
+              )
+            })}
+          </AnimatePresence>
         </div>
       </motion.div>
 
-      {/* ── Bottom Controls: 4 Circular 3D Embossed Token Buttons matching reference ── */}
+      {/* ══════════════════════════════════════════════════════
+          MINIMIZED BOTTOM AUTO-PASSING CARD (HALF SIZE, SOLID)
+         ══════════════════════════════════════════════════════ */}
       <div className="relative mt-8 sm:mt-12 flex flex-col items-center">
-        {/* Accent Divider Line */}
-        <div className="w-full max-w-xl h-[1.5px] bg-gradient-to-r from-transparent via-slate-300 dark:via-slate-700 to-transparent mb-6" />
+        {/* Solid Accent Divider Line */}
+        <div className="w-full max-w-xs h-[1.5px] bg-slate-300 dark:bg-slate-700 mb-6" />
 
-        <div className="flex items-center justify-center gap-4 sm:gap-6">
-          {/* Button 1: Graduation Cap */}
+        {/* Minimized Half-Sized Auto-Passing Card */}
+        <div
+          onMouseEnter={() => setIsAutoPaused(true)}
+          onMouseLeave={() => setIsAutoPaused(false)}
+          className="group relative w-[240px] sm:w-[270px] max-w-[270px] aspect-[16/9] min-h-[125px] max-h-[145px] rounded-2xl overflow-hidden shadow-xl border-2 border-slate-700 dark:border-slate-800 bg-slate-900 cursor-pointer"
+          onClick={() => handleOpenDetailModal(currentAutoCert, currentAutoCert.cardGroup)}
+        >
+          {/* Solid Top Auto-Pass Progress Line */}
+          <div className="absolute top-0 inset-x-0 h-0.5 bg-white/10 z-30">
+            <motion.div
+              key={progressKey}
+              initial={{ width: '0%' }}
+              animate={{ width: isAutoPaused ? undefined : '100%' }}
+              transition={{ duration: 3.8, ease: 'linear' }}
+              className="h-full bg-blue-500"
+            />
+          </div>
+
+          {/* Left / Right Quick Step Arrows */}
           <button
             type="button"
-            onClick={() => {
-              setActiveTab(activeTab === 'education' ? 'all' : 'education')
-              setSelectedCert(certData[1])
+            onClick={(e) => {
+              e.stopPropagation()
+              setActiveAutoIdx((prev) => (prev - 1 + allCertList.length) % allCertList.length)
+              setProgressKey((k) => k + 1)
             }}
-            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all duration-200 active:translate-y-1 cursor-pointer ${
-              activeTab === 'education'
-                ? 'bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-[0_6px_0_#0f766e,0_10px_20px_rgba(20,184,166,0.5)] scale-110'
-                : 'bg-gradient-to-br from-[#2a303c] to-[#161a22] text-slate-200 shadow-[0_5px_0_#0c0f14,0_8px_16px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] border border-white/10 hover:brightness-110'
-            }`}
-            title="Education & Completion (e-SHE)"
+            className="absolute left-1.5 top-1/2 -translate-y-1/2 z-30 w-6 h-6 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-lg"
+            aria-label="Previous certificate"
           >
-            <GraduationCap size={22} />
+            <ChevronLeft size={13} />
           </button>
-
-          {/* Button 2: Trophy */}
           <button
             type="button"
-            onClick={() => {
-              setActiveTab(activeTab === 'trophy' ? 'all' : 'trophy')
-              setSelectedCert(certData[3])
+            onClick={(e) => {
+              e.stopPropagation()
+              setActiveAutoIdx((prev) => (prev + 1) % allCertList.length)
+              setProgressKey((k) => k + 1)
             }}
-            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all duration-200 active:translate-y-1 cursor-pointer ${
-              activeTab === 'trophy'
-                ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-white shadow-[0_6px_0_#b45309,0_10px_20px_rgba(245,158,11,0.5)] scale-110'
-                : 'bg-gradient-to-br from-[#2a303c] to-[#161a22] text-slate-200 shadow-[0_5px_0_#0c0f14,0_8px_16px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] border border-white/10 hover:brightness-110'
-            }`}
-            title="Hackathons & Competitions"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 z-30 w-6 h-6 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shadow-lg"
+            aria-label="Next certificate"
           >
-            <Trophy size={20} />
+            <ChevronRight size={13} />
           </button>
 
-          {/* Button 3: Code */}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab(activeTab === 'code' ? 'all' : 'code')
-              setSelectedCert(certData[0])
-            }}
-            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all duration-200 active:translate-y-1 cursor-pointer ${
-              activeTab === 'code'
-                ? 'bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-[0_6px_0_#0369a1,0_10px_20px_rgba(14,165,233,0.5)] scale-110'
-                : 'bg-gradient-to-br from-[#2a303c] to-[#161a22] text-slate-200 shadow-[0_5px_0_#0c0f14,0_8px_16px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] border border-white/10 hover:brightness-110'
-            }`}
-            title="Web & Software Engineering (Ethio Coders)"
-          >
-            <Code2 size={20} />
-          </button>
+          {/* Card Content with Smooth Cross-Fade Transition */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentAutoCert._id || currentAutoCert.id || activeAutoIdx}
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 1.02 }}
+              transition={{ duration: 0.45, ease: 'easeInOut' }}
+              className="absolute inset-0 w-full h-full"
+            >
+              {/* Space is the Uploaded Image (or Solid Slate Canvas) */}
+              {currentAutoCert.imageUrl ? (
+                <img
+                  src={currentAutoCert.imageUrl}
+                  alt={currentAutoCert.title}
+                  className="w-full h-full object-cover select-none transition-transform duration-700 group-hover:scale-105"
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 select-none">
+                  <GuillocheWaves className="absolute inset-0 opacity-20 pointer-events-none" />
+                </div>
+              )}
 
-          {/* Button 4: Ribbon Medal */}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab(activeTab === 'award' ? 'all' : 'award')
-              setSelectedCert(certData[2])
-            }}
-            className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-all duration-200 active:translate-y-1 cursor-pointer ${
-              activeTab === 'award'
-                ? 'bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-[0_6px_0_#1d4ed8,0_10px_20px_rgba(59,130,246,0.5)] scale-110'
-                : 'bg-gradient-to-br from-[#2a303c] to-[#161a22] text-slate-200 shadow-[0_5px_0_#0c0f14,0_8px_16px_rgba(0,0,0,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] border border-white/10 hover:brightness-110'
-            }`}
-            title="Professional Certifications (Networking Designing)"
-          >
-            <Award size={21} />
-          </button>
+              {/* Center Certificate Name Overriding the Image (Solid Dark Glass Badge) */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center z-10 pointer-events-none">
+                <div className="bg-black/75 px-3 py-1.5 rounded-xl border border-white/20 shadow-xl max-w-[92%] transition-transform duration-300 group-hover:scale-105">
+                  <h3 className="text-xs sm:text-sm font-black text-white tracking-tight leading-tight line-clamp-2">
+                    {currentAutoCert.title}
+                  </h3>
+                </div>
+              </div>
+
+              {/* Hover Overlay: Darkens and shows solid "View Details" button */}
+              <div className="absolute inset-0 bg-slate-950/85 opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col items-center justify-center z-20 p-2">
+                <h4 className="text-xs font-black text-white text-center mb-1 line-clamp-1">
+                  {currentAutoCert.title}
+                </h4>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleOpenDetailModal(currentAutoCert, currentAutoCert.cardGroup)
+                  }}
+                  className="px-3 py-1.5 rounded-lg font-bold text-[11px] bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1 shadow-md transition-all cursor-pointer"
+                >
+                  <Eye size={12} />
+                  <span>View Details ↗</span>
+                </button>
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
 
-      {/* ── Interactive Credential Detail Modal ── */}
+      {/* ══════════════════════════════════════════════════════
+          INTERACTIVE CREDENTIAL DETAIL MODAL (SOLID, NO GRADIENTS)
+         ══════════════════════════════════════════════════════ */}
       <AnimatePresence>
         {selectedCert && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-md p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-md p-4 overflow-y-auto"
             onClick={() => setSelectedCert(null)}
           >
             <motion.div
@@ -700,57 +788,146 @@ const CertificateGallery = memo(function CertificateGallery() {
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
               transition={{ type: 'spring', stiffness: 320, damping: 25 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-[2rem] p-6 sm:p-8 bg-white dark:bg-slate-900 border-2 border-white/90 dark:border-slate-700 shadow-2xl relative text-left overflow-hidden"
-              style={{
-                boxShadow: '0 25px 60px rgba(0,0,0,0.4), 0 0 40px rgba(56,189,248,0.2)',
-              }}
+              className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 sm:p-8 bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-700 shadow-2xl relative text-left"
             >
-              {/* Decorative top ribbon */}
-              <div className="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-400" />
+              {/* Top Solid Blue Accent Bar */}
+              <div className="absolute top-0 inset-x-0 h-1.5 bg-blue-600" />
 
               {/* Close Button */}
               <button
                 type="button"
                 onClick={() => setSelectedCert(null)}
-                className="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-sm"
+                className="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-sm z-20"
                 aria-label="Close modal"
               >
                 <X size={18} />
               </button>
 
-              {/* Header */}
+              {/* Multiple Certificates Switcher Tabs */}
+              {modalGroup && modalGroup.length > 1 && (
+                <div className="mb-5 pb-3 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-2">
+                    <Layers size={13} className="text-blue-600" />
+                    <span>{modalGroup.length} Certificates in this Group:</span>
+                  </div>
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                    {modalGroup.map((item, i) => {
+                      const isItemActive = (item._id && item._id === selectedCert._id) || item.title === selectedCert.title
+                      return (
+                        <button
+                          key={item._id || item.id || i}
+                          type="button"
+                          onClick={() => setSelectedCert(item)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                            isItemActive
+                              ? 'bg-blue-600 text-white shadow-sm'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          {item.title}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Modal Header */}
               <div className="flex items-center gap-4 mb-5">
-                <CredentialIcon type={selectedCert.iconType} />
+                <CredentialIcon
+                  type={selectedCert.iconType}
+                  imageUrl={selectedCert.imageUrl}
+                  color={selectedCert.badgeColor}
+                />
                 <div>
                   <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight">
                     {selectedCert.title}
                   </h3>
-                  <p className="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">
-                    {selectedCert.type}
+                  <p className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
+                    {selectedCert.type} {selectedCert.detail ? `• ${selectedCert.detail}` : ''}
                   </p>
                 </div>
               </div>
 
-              {/* Verified Certificate Body */}
-              <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100/60 dark:from-slate-800/80 dark:to-slate-800/40 border border-slate-200 dark:border-slate-700 mb-5 relative overflow-hidden">
-                <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs font-black uppercase tracking-wider mb-2">
+              {/* Prominent Uploaded Certificate Visual Preview (Image) */}
+              {selectedCert.imageUrl && (
+                <div className="mb-4 rounded-2xl overflow-hidden border-2 border-slate-300 dark:border-slate-700 bg-slate-950 flex flex-col items-center justify-center shadow-lg relative group">
+                  <img
+                    src={selectedCert.imageUrl}
+                    alt={selectedCert.title}
+                    className="max-h-64 w-full object-contain select-none"
+                  />
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <a
+                      href={selectedCert.imageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-bold flex items-center gap-1.5 shadow-md"
+                    >
+                      <ExternalLink size={13} />
+                      <span>View Full Image</span>
+                    </a>
+                  </div>
+                </div>
+              )}
+
+              {/* Prominent Uploaded Certificate Document (PDF or Files) */}
+              {selectedCert.fileUrl && (
+                <div className="mb-4 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-between gap-3 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                      <FileText size={20} />
+                    </div>
+                    <div>
+                      <h5 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                        {selectedCert.fileName || 'Official Certificate Document (PDF)'}
+                      </h5>
+                      <p className="text-[10px] text-slate-600 dark:text-slate-300">
+                        {selectedCert.fileType ? selectedCert.fileType.toUpperCase() : 'DOCUMENT'} • Verified Attachment
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={selectedCert.fileUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 shadow-sm shrink-0 transition-colors"
+                  >
+                    <Download size={13} />
+                    <span>View / Download</span>
+                  </a>
+                </div>
+              )}
+
+              {/* Verified Certificate Body Details (Solid Background, Crisp Text) */}
+              <div className="p-5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 mb-5 relative overflow-hidden">
+                <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-xs font-black uppercase tracking-wider mb-2">
                   <CheckCircle2 size={16} />
                   <span>Verified Credential & Accreditation</span>
                 </div>
-                <h4 className="text-base sm:text-lg font-extrabold text-slate-800 dark:text-slate-100 mb-1">
-                  {selectedCert.detail}
-                </h4>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mb-3">
-                  Issued by: <strong className="text-slate-900 dark:text-slate-200">{selectedCert.issuer}</strong>
+                {selectedCert.detail && (
+                  <h4 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white mb-1">
+                    {selectedCert.detail}
+                  </h4>
+                )}
+                <p className="text-xs text-slate-700 dark:text-slate-300 mb-2">
+                  Issued by: <strong className="text-slate-900 dark:text-white">{selectedCert.issuer}</strong>
                 </p>
 
+                {/* Certificate Description */}
+                {selectedCert.description && (
+                  <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed mb-3 pt-1 font-normal">
+                    {selectedCert.description}
+                  </p>
+                )}
+
                 {/* Key Skills Tags */}
-                {selectedCert.skills && (
+                {selectedCert.skills && selectedCert.skills.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {selectedCert.skills.map((skill, idx) => (
                       <span
                         key={idx}
-                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-xs"
+                        className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 shadow-xs"
                       >
                         ✓ {skill}
                       </span>
@@ -759,30 +936,32 @@ const CertificateGallery = memo(function CertificateGallery() {
                 )}
 
                 {/* Credential ID */}
-                <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                  <span>ID: {selectedCert.credentialId}</span>
-                  <span>Issued: {selectedCert.issueDate}</span>
+                <div className="mt-4 pt-3 border-t border-slate-300 dark:border-slate-700 flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400">
+                  <span>ID: {selectedCert.credentialId || 'N/A'}</span>
+                  <span>Issued: {selectedCert.issueDate || 'Verified'}</span>
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Buttons (Solid Colors) */}
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setSelectedCert(null)}
-                  className="flex-1 py-3 px-4 rounded-xl font-bold text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                  className="flex-1 py-3 px-4 rounded-xl font-bold text-xs bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
                   Close
                 </button>
-                <a
-                  href={selectedCert.verificationUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 py-3 px-4 rounded-xl font-bold text-xs bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 text-white flex items-center justify-center gap-2 hover:brightness-110 active:translate-y-0.5 transition-all shadow-lg shadow-blue-500/30 cursor-pointer"
-                >
-                  <ExternalLink size={14} />
-                  <span>Verify Credential</span>
-                </a>
+                {selectedCert.verificationUrl && (
+                  <a
+                    href={selectedCert.verificationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 py-3 px-4 rounded-xl font-bold text-xs bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                  >
+                    <ExternalLink size={14} />
+                    <span>Verify Credential</span>
+                  </a>
+                )}
               </div>
             </motion.div>
           </div>

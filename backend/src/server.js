@@ -43,6 +43,7 @@ const customPagePublicRoutes = require('./public/custom-pages/custom-pages-publi
 const testimonialRoutes = require('./public/testimonials/testimonials.routes')
 const experienceRoutes = require('./public/experience/experience.routes')
 const cvRoutes = require('./public/cv/cv.routes')
+const certificateRoutes = require('./public/certificates/certificate.routes')
 
 const app = express()
 
@@ -141,6 +142,7 @@ app.use('/api', customPagePublicRoutes)
 app.use('/api/testimonials', testimonialRoutes)
 app.use('/api/experiences', experienceRoutes)
 app.use('/api/cv', cvRoutes)
+app.use('/api/certificates', certificateRoutes)
 
 app.use('/uploads', express.static('uploads'))
 

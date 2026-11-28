@@ -192,15 +192,15 @@ export default function About({ content, hero, aboutContent }) {
           </h2>
 
           {/* Subtitle */}
-          <p className="text-sm sm:text-base md:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed px-4 font-normal">
+          <p className="text-sm sm:text-base md:text-lg text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed px-4 font-medium">
             {subtitle}
           </p>
 
-          {/* Decorative Diamond Accent Line: <> ◇ <> (Charcoal) */}
+          {/* Decorative Diamond Accent Line: <> ◇ <> (Solid, No Gradients) */}
           <div className="flex items-center justify-center gap-3 mt-5">
-            <div className="h-[1.5px] w-14 sm:w-20 bg-gradient-to-r from-transparent via-[#36454F] to-transparent" />
-            <div className="w-2.5 h-2.5 rotate-45 border-2 border-[#36454F] dark:border-slate-400 shadow-[0_0_12px_rgba(54,69,79,0.6)]" />
-            <div className="h-[1.5px] w-14 sm:w-20 bg-gradient-to-r from-transparent via-[#36454F] to-transparent" />
+            <div className="h-[1.5px] w-14 sm:w-20 bg-slate-300 dark:bg-slate-700" />
+            <div className="w-2.5 h-2.5 rotate-45 border-2 border-slate-600 dark:border-slate-400 bg-slate-400 dark:bg-slate-500" />
+            <div className="h-[1.5px] w-14 sm:w-20 bg-slate-300 dark:bg-slate-700" />
           </div>
         </motion.div>
 
@@ -213,27 +213,6 @@ export default function About({ content, hero, aboutContent }) {
             preserveAspectRatio="none"
           >
             <defs>
-              <linearGradient id="charcoalTracerL" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#4A5568" stopOpacity="0.85" />
-                <stop offset="50%" stopColor="#36454F" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#1E252B" stopOpacity="0.85" />
-              </linearGradient>
-              <linearGradient id="charcoalTracerR" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#1E252B" stopOpacity="0.85" />
-                <stop offset="50%" stopColor="#36454F" stopOpacity="0.45" />
-                <stop offset="100%" stopColor="#4A5568" stopOpacity="0.85" />
-              </linearGradient>
-              {/* White Tracer Gradients for Dark Mode */}
-              <linearGradient id="whiteTracerL" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-                <stop offset="50%" stopColor="#E2E8F0" stopOpacity="0.75" />
-                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.95" />
-              </linearGradient>
-              <linearGradient id="whiteTracerR" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-                <stop offset="50%" stopColor="#E2E8F0" stopOpacity="0.75" />
-                <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.95" />
-              </linearGradient>
               <filter id="tracerGlow" x="-20%" y="-20%" width="140%" height="140%">
                 <feGaussianBlur stdDeviation={darkMode ? "4" : "3"} result="blur" />
                 <feComposite in="SourceGraphic" in2="blur" operator="over" />
@@ -244,7 +223,7 @@ export default function About({ content, hero, aboutContent }) {
             <motion.path
               d="M 360 140 C 440 140, 480 210, 520 240"
               fill="none"
-              stroke={darkMode ? "url(#whiteTracerL)" : "url(#charcoalTracerL)"}
+              stroke={darkMode ? "#cbd5e1" : "#475569"}
               strokeWidth="2.5"
               strokeDasharray="6 6"
               filter="url(#tracerGlow)"
@@ -257,7 +236,7 @@ export default function About({ content, hero, aboutContent }) {
             <motion.path
               d="M 360 380 C 440 380, 480 430, 520 430"
               fill="none"
-              stroke={darkMode ? "url(#whiteTracerL)" : "url(#charcoalTracerL)"}
+              stroke={darkMode ? "#cbd5e1" : "#475569"}
               strokeWidth="2.5"
               strokeDasharray="6 6"
               filter="url(#tracerGlow)"
@@ -270,7 +249,7 @@ export default function About({ content, hero, aboutContent }) {
             <motion.path
               d="M 840 140 C 760 140, 720 210, 680 240"
               fill="none"
-              stroke={darkMode ? "url(#whiteTracerR)" : "url(#charcoalTracerR)"}
+              stroke={darkMode ? "#cbd5e1" : "#475569"}
               strokeWidth="2.5"
               strokeDasharray="6 6"
               filter="url(#tracerGlow)"
@@ -283,7 +262,7 @@ export default function About({ content, hero, aboutContent }) {
             <motion.path
               d="M 840 380 C 760 380, 720 430, 680 430"
               fill="none"
-              stroke={darkMode ? "url(#whiteTracerR)" : "url(#charcoalTracerR)"}
+              stroke={darkMode ? "#cbd5e1" : "#475569"}
               strokeWidth="2.5"
               strokeDasharray="6 6"
               filter="url(#tracerGlow)"

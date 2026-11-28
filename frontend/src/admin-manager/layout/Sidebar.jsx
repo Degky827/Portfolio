@@ -7,7 +7,7 @@ import {
   Image, HardDrive, Activity, Download, Wrench,
   HeartPulse, Palette, User, ChevronDown, Search, MessageSquare,
   Shield, LogOut, Eye, Menu, Globe, Lock, BadgeCheck, Briefcase,
-  ScrollText,
+  ScrollText, Award,
 } from 'lucide-react'
 import { useAdmin } from '../context/AdminContext'
 import { useAuth } from '../authentication/AuthContext'
@@ -66,6 +66,7 @@ const navGroups = [
       { path: '/admin/home', label: 'Home', icon: Home },
       { path: '/admin/about', label: 'About', icon: UserCircle },
       { path: '/admin/skills', label: 'Skills', icon: Code2 },
+      { path: '/admin/certificates', label: 'Certificates', icon: Award },
       { path: '/admin/projects', label: 'Projects', icon: FolderKanban },
       { path: '/admin/media', label: 'Media Library', icon: Image },
       { path: '/admin/footer', label: 'Footer', icon: FileText },
