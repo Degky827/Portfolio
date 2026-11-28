@@ -142,8 +142,6 @@ app.use('/api/testimonials', testimonialRoutes)
 app.use('/api/experiences', experienceRoutes)
 app.use('/api/cv', cvRoutes)
 
-const path = require('path')
-
 app.use('/uploads', express.static('uploads'))
 
 if (isMinioConfigured) {

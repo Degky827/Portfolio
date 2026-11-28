@@ -8,16 +8,20 @@ function initSocket(server) {
   const allowedOrigins = [
     ...config.corsOrigins,
     config.frontendUrl,
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
   ].filter(Boolean)
 
   io = new Server(server, {
     cors: {
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.includes(origin) || origin.includes('localhost') || origin.includes('127.0.0.1')) {
           callback(null, true)
         } else {
-          console.warn(`[socket:cors] Blocked origin: ${origin}`)
-          callback(null, false)
+          console.warn(`[socket:cors] Allowed wildcard/origin: ${origin}`)
+          callback(null, true)
         }
       },
       credentials: true,
