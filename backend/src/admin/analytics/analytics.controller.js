@@ -319,6 +319,9 @@ async function getAnalyticsDashboard(req, res) {
       botCount,
       cvDownloadCount,
       contactInquiryCount,
+      pagesDist,
+      citiesDist,
+      osDist,
     ] = await Promise.all([
       Visit.countDocuments(filterAll),
       Visit.distinct('visitorId', filterAll).then((ids) => ids.filter(Boolean).length),
@@ -363,6 +366,24 @@ async function getAnalyticsDashboard(req, res) {
       }),
       Visit.countDocuments({ ...baseFilter, interaction: 'Downloaded CV' }),
       Visit.countDocuments({ ...baseFilter, interaction: 'Submitted Contact Form' }),
+      Visit.aggregate([
+        { $match: filterAll },
+        { $group: { _id: '$page', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 },
+      ]),
+      Visit.aggregate([
+        { $match: { ...filterAll, 'location.city': { $exists: true, $ne: '' } } },
+        { $group: { _id: { city: '$location.city', country: '$location.country' }, count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 },
+      ]),
+      Visit.aggregate([
+        { $match: filterAll },
+        { $group: { _id: '$deviceInfo.os', value: { $sum: 1 } } },
+        { $sort: { value: -1 } },
+        { $limit: 10 },
+      ]),
     ])
 
     function fillDateRange(startDate, days, data) {
@@ -394,7 +415,14 @@ async function getAnalyticsDashboard(req, res) {
       trends30days: fillDateRange(startOf30Days, 30, trend30),
       deviceDistribution: deviceDist.map((d) => ({ name: d._id || 'Desktop', value: d.value })),
       browserDistribution: browserDist.map((d) => ({ name: d._id || 'Unknown', value: d.value })),
+      osDistribution: osDist.map((d) => ({ name: d._id || 'Unknown', value: d.value })),
       topCountries: topCountries.map((d) => ({ country: d._id || 'Unknown', count: d.count })),
+      topPages: pagesDist.map((d) => ({ page: d._id || '/', count: d.count })),
+      topCities: citiesDist.map((d) => ({
+        city: d._id?.city || 'Unknown',
+        country: d._id?.country || '',
+        count: d.count,
+      })),
       trafficSources: trafficSources.map((d) => ({ source: d._id || 'Unknown', count: d.count })),
     })
   } catch (error) {

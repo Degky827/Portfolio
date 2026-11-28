@@ -167,6 +167,18 @@ async function updateNavbarSettings(req, res) {
       }
     }
 
+    const syncThemeMode = req.body.themeMode
+    if (syncThemeMode !== undefined) {
+      try {
+        const Settings = require('../../shared/models/Settings')
+        const mode = syncThemeMode === 'auto' ? 'system' : syncThemeMode
+        await Settings.findOneAndUpdate({}, { $set: { 'globalAppearance.mode': mode } }, { upsert: true })
+        emitToAll('settings:updated', { type: 'appearance', mode })
+      } catch (e) {
+        console.error('[navbar] sync Settings.themeMode:', e.message)
+      }
+    }
+
     res.json({ success: true, settings })
     await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'NavbarSettings', resourceId: settings._id, details: { updatedFields: Object.keys(req.body) }, req })
     emitToAll('navbar-settings:updated')
