@@ -3721,81 +3721,81 @@ export default function EcosystemScene3D({ darkMode = true }) {
       return
     }
 
-    // 1. Center Seat (Dais) appears first
+    // Ordered Staging Sequence:
+    // 1. Center Dais seat appears first
     if (daisRef.current) {
-      const p = easeOutBack(elapsed / 0.8)
+      const p = easeOutBack(Math.min(elapsed / 0.7, 1))
       daisRef.current.position.y = -2.5 * (1 - p)
       daisRef.current.scale.setScalar(0.2 + 0.8 * p)
     }
 
-    // 2. Man comes down from above and sits down
+    // 2. Man sits down at center
     if (manRef.current) {
-      if (elapsed < 0.8) {
+      if (elapsed < 0.7) {
         manRef.current.scale.setScalar(0)
         manRef.current.position.y = 3.5
       } else {
-        const p = easeOutBack((elapsed - 0.8) / 0.8)
+        const p = easeOutBack(Math.min((elapsed - 0.7) / 0.7, 1))
         manRef.current.scale.setScalar(p)
         manRef.current.position.y = 1.28 + (1 - p) * 2.2
       }
     }
 
-    // 3. Cables connect outwards
-    if (cablesRef.current) {
-      if (elapsed < 1.5) {
-        cablesRef.current.scale.setScalar(0)
-      } else {
-        const p = easeOutCubic((elapsed - 1.5) / 0.8)
-        cablesRef.current.scale.setScalar(p)
-      }
-    }
-
-    // 4. Platforms arrive in order and in different positions:
-    // 4a. Database Platform (Top-Left)
-    if (dbRef.current) {
-      if (elapsed < 1.8) {
-        dbRef.current.scale.setScalar(0)
-        dbRef.current.position.y = -3.5
-      } else {
-        const p = easeOutBack((elapsed - 1.8) / 0.7)
-        dbRef.current.scale.setScalar(p)
-        dbRef.current.position.y = -3.5 * (1 - p)
-      }
-    }
-
-    // 4b. Backend Platform (Top-Right)
+    // 3. Backend Platform (Top-Right) arrives third
     if (backendRef.current) {
-      if (elapsed < 2.3) {
+      if (elapsed < 1.4) {
         backendRef.current.scale.setScalar(0)
-        backendRef.current.position.y = -3.5
+        backendRef.current.position.set(3.5, -3.5, -2.5)
       } else {
-        const p = easeOutBack((elapsed - 2.3) / 0.7)
+        const p = easeOutBack(Math.min((elapsed - 1.4) / 0.7, 1))
         backendRef.current.scale.setScalar(p)
         backendRef.current.position.y = -3.5 * (1 - p)
       }
     }
 
-    // 4c. Frontend Platform (Bottom-Left)
+    // 4. Frontend Platform (Bottom-Left) arrives fourth
     if (frontendRef.current) {
-      if (elapsed < 2.8) {
+      if (elapsed < 2.1) {
         frontendRef.current.scale.setScalar(0)
-        frontendRef.current.position.y = -3.5
+        frontendRef.current.position.set(-3.5, -3.5, 2.5)
       } else {
-        const p = easeOutBack((elapsed - 2.8) / 0.7)
+        const p = easeOutBack(Math.min((elapsed - 2.1) / 0.7, 1))
         frontendRef.current.scale.setScalar(p)
         frontendRef.current.position.y = -3.5 * (1 - p)
       }
     }
 
-    // 4d. Tools Platform (Bottom-Right)
-    if (toolsRef.current) {
-      if (elapsed < 3.3) {
-        toolsRef.current.scale.setScalar(0)
-        toolsRef.current.position.y = -3.5
+    // 5. Database Platform (Top-Left) arrives fifth
+    if (dbRef.current) {
+      if (elapsed < 2.8) {
+        dbRef.current.scale.setScalar(0)
+        dbRef.current.position.set(-3.5, -3.5, -2.5)
       } else {
-        const p = easeOutBack((elapsed - 3.3) / 0.7)
+        const p = easeOutBack(Math.min((elapsed - 2.8) / 0.7, 1))
+        dbRef.current.scale.setScalar(p)
+        dbRef.current.position.y = -3.5 * (1 - p)
+      }
+    }
+
+    // 6. Tools Platform (Bottom-Right) arrives sixth
+    if (toolsRef.current) {
+      if (elapsed < 3.5) {
+        toolsRef.current.scale.setScalar(0)
+        toolsRef.current.position.set(3.5, -3.5, 2.5)
+      } else {
+        const p = easeOutBack(Math.min((elapsed - 3.5) / 0.7, 1))
         toolsRef.current.scale.setScalar(p)
         toolsRef.current.position.y = -3.5 * (1 - p)
+      }
+    }
+
+    // 7. Physical glowing connecting cables expand outwards to all platforms
+    if (cablesRef.current) {
+      if (elapsed < 4.1) {
+        cablesRef.current.scale.setScalar(0)
+      } else {
+        const p = easeOutCubic(Math.min((elapsed - 4.1) / 0.7, 1))
+        cablesRef.current.scale.setScalar(p)
       }
     }
   })
