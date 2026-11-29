@@ -175,6 +175,8 @@ app.get('/api/docs.json', (_req, res) => res.json(swaggerDocument))
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, {
   customSiteTitle: 'Portkiro API Docs',
   customCss: '.swagger-ui .topbar { display: none }',
+  // Enable deep link support and persist auth credentials
+  persistAuthorization: true,
 }))
 
 const publicDir = path.resolve(__dirname, '..', 'public')
