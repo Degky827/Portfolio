@@ -2,13 +2,22 @@ const jwt = require('jsonwebtoken')
 const speakeasy = require('speakeasy')
 const qrcode = require('qrcode')
 const User = require('../../shared/models/User')
-const AuditLog = require('../../shared/models/AuditLog')
 const config = require('../../infrastructure/config')
 const { generateAccessToken, generateRefreshToken, hashToken } = require('../../shared/utilities/tokenUtils')
 const { parseUserAgent } = require('../../shared/utilities/parseUserAgent')
+const { auditLog } = require('../../shared/utilities/auditLogger')
+const {
+  getPolicySettings,
+  isPasswordExpired,
+  buildUserPayload,
+} = require('../../shared/services/securityPolicyService')
+const {
+  createRefreshSession,
+  isSessionIdle,
+  revokeOtherSessions,
+} = require('../../shared/services/sessionService')
 
-const MAX_FAILED_ATTEMPTS = 5
-const LOCK_DURATION_MINUTES = 15
+const createAuditLog = auditLog
 
 function generate2FASecret(email) {
   const secret = speakeasy.generateSecret({
@@ -28,24 +37,162 @@ async function generateQRCodeDataURL(otpauthUrl) {
   }
 }
 
-const { auditLog } = require('../../shared/utilities/auditLogger')
-const createAuditLog = auditLog
+async function logLoginFailure(req, { user, email, method, reason, details = {} }) {
+  await createAuditLog({
+    user,
+    actorEmail: email || user?.email || '',
+    action: 'LOGIN_FAILED',
+    resource: 'AdminAuthentication',
+    details: { method, reason, ...details },
+    req,
+    success: false,
+  })
+}
+
+async function logAccountLocked(req, { user, email, method, loginSecurity }) {
+  await createAuditLog({
+    user,
+    actorEmail: email || user?.email || '',
+    action: 'ACCOUNT_LOCKED',
+    resource: 'AdminAuthentication',
+    details: {
+      method,
+      failedLoginAttempts: loginSecurity.maxFailedAttempts,
+      lockDurationMinutes: loginSecurity.lockDurationMinutes,
+    },
+    req,
+  })
+}
+
+function getCooldownSeconds(user, loginSecurity) {
+  if (!loginSecurity.cooldownBetweenAttempts || !user.lastFailedLoginAt) return 0
+  const elapsed = Date.now() - new Date(user.lastFailedLoginAt).getTime()
+  return Math.max(0, Math.ceil((loginSecurity.cooldownBetweenAttempts * 1000 - elapsed) / 1000))
+}
+
+async function registerFailedAttempt(req, { user, email, method, reason, loginSecurity, details = {} }) {
+  const now = new Date()
+  const updatedUser = await User.findOneAndUpdate(
+    { _id: user._id },
+    {
+      $inc: { failedLoginAttempts: 1 },
+      $set: { lastFailedLoginAt: now },
+    },
+    { new: true },
+  )
+  const newFailed = updatedUser?.failedLoginAttempts || (user.failedLoginAttempts || 0) + 1
+  const shouldLock = newFailed >= loginSecurity.maxFailedAttempts
+
+  if (shouldLock) {
+    await User.updateOne(
+      { _id: user._id, $or: [{ lockedUntil: null }, { lockedUntil: { $lte: now } }] },
+      { $set: { lockedUntil: new Date(now.getTime() + loginSecurity.lockDurationMinutes * 60 * 1000) } },
+    )
+  }
+
+  await logLoginFailure(req, {
+    user,
+    email,
+    method,
+    reason,
+    details: { failedLoginAttempts: newFailed, ...details },
+  })
+
+  if (shouldLock) {
+    await logAccountLocked(req, { user, email, method, loginSecurity })
+  }
+
+  return { newFailed, shouldLock }
+}
+
+function getRequirements(user, settings) {
+  return {
+    passwordChangeRequired: isPasswordExpired(user, settings.passwordPolicy),
+    twoFactorSetupRequired: Boolean(settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled),
+  }
+}
+
+async function completeLogin(req, res, user, settings, method) {
+  const rememberMe = req.body.rememberMe !== false
+  const refreshToken = generateRefreshToken(user, rememberMe)
+  const session = createRefreshSession(req, user._id, refreshToken)
+  const maxSessions = settings.sessionConfig.maxConcurrentSessions
+
+  user.failedLoginAttempts = 0
+  user.lockedUntil = null
+  user.lastFailedLoginAt = null
+  user.lastLogin = new Date()
+
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $set: { failedLoginAttempts: 0, lockedUntil: null, lastFailedLoginAt: null, lastLogin: user.lastLogin },
+      $push: {
+        refreshTokens: {
+          $each: [session],
+          $slice: -maxSessions,
+        },
+      },
+    },
+  )
+
+  const accessToken = generateAccessToken(user, session._id)
+  const requirements = getRequirements(user, settings)
+  const isProduction = config.nodeEnv === 'production'
+
+  res.cookie('token', accessToken, {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    maxAge: (rememberMe ? 7 : 1) * 24 * 60 * 60 * 1000,
+    path: '/',
+  })
+
+  await createAuditLog({
+    user,
+    action: 'LOGIN_SUCCESS',
+    resource: 'AdminAuthentication',
+    details: { method },
+    req,
+  })
+
+  return res.status(200).json({
+    success: true,
+    require2FA: false,
+    user: buildUserPayload(user, requirements),
+    accessToken,
+    refreshToken,
+    message: 'Authentication successful. Welcome back!',
+  })
+}
 
 async function loginStep1(req, res) {
   try {
     const { email, password } = req.body
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
 
-    if (!email || !password) {
+    if (!normalizedEmail || !password) {
+      await logLoginFailure(req, {
+        email: normalizedEmail,
+        method: 'password',
+        reason: 'missing_credentials',
+      })
       return res.status(400).json({
         success: false,
         message: 'Email and password are required.',
       })
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select(
-      '+password +twoFactorEnabled +twoFactorSecret +failedLoginAttempts +lockedUntil',
+    const settings = await getPolicySettings()
+    const user = await User.findOne({ email: normalizedEmail }).select(
+      '+password +twoFactorEnabled +twoFactorSecret +failedLoginAttempts +lockedUntil +lastFailedLoginAt +passwordChangedAt',
     )
     if (!user) {
+      await logLoginFailure(req, {
+        email: normalizedEmail,
+        method: 'password',
+        reason: 'account_not_found',
+      })
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
@@ -53,6 +200,12 @@ async function loginStep1(req, res) {
     }
 
     if (!user.isActive) {
+      await logLoginFailure(req, {
+        user,
+        email: normalizedEmail,
+        method: 'password',
+        reason: 'account_disabled',
+      })
       return res.status(403).json({
         success: false,
         message: 'This account has been disabled. Contact an administrator.',
@@ -61,107 +214,61 @@ async function loginStep1(req, res) {
 
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       const remainingMinutes = Math.ceil((user.lockedUntil - new Date()) / 60000)
+      await logLoginFailure(req, {
+        user,
+        email: normalizedEmail,
+        method: 'password',
+        reason: 'account_locked',
+        details: { remainingMinutes },
+      })
       return res.status(423).json({
         success: false,
         message: `Account is locked. Try again in ${remainingMinutes} minute(s).`,
       })
     }
 
+    if (user.lockedUntil) {
+      user.failedLoginAttempts = 0
+      user.lockedUntil = null
+      await User.updateOne({ _id: user._id }, { $set: { failedLoginAttempts: 0, lockedUntil: null } })
+    }
+
+    const cooldownSeconds = getCooldownSeconds(user, settings.loginSecurity)
+    if (cooldownSeconds > 0) {
+      res.set('Retry-After', String(cooldownSeconds))
+      return res.status(429).json({
+        success: false,
+        message: `Wait ${cooldownSeconds} second(s) before trying again.`,
+      })
+    }
+
     const isMatch = await user.comparePassword(password)
 
     if (!isMatch) {
-      const newFailed = (user.failedLoginAttempts || 0) + 1
-      const shouldLock = newFailed >= MAX_FAILED_ATTEMPTS
-
-      await User.updateOne(
-        { _id: user._id },
-        {
-          $set: {
-            failedLoginAttempts: newFailed,
-            lockedUntil: shouldLock
-              ? new Date(Date.now() + LOCK_DURATION_MINUTES * 60 * 1000)
-              : user.lockedUntil || null,
-          },
-        },
-      )
+      const { newFailed, shouldLock } = await registerFailedAttempt(req, {
+        user,
+        email: normalizedEmail,
+        method: 'password',
+        reason: 'invalid_password',
+        loginSecurity: settings.loginSecurity,
+      })
 
       if (shouldLock) {
         return res.status(423).json({
           success: false,
-          message: `Account locked due to ${MAX_FAILED_ATTEMPTS} failed attempts. Try again in ${LOCK_DURATION_MINUTES} minutes.`,
+          message: `Account locked due to ${settings.loginSecurity.maxFailedAttempts} failed attempts. Try again in ${settings.loginSecurity.lockDurationMinutes} minutes.`,
         })
       }
 
-      const remaining = MAX_FAILED_ATTEMPTS - newFailed
+      const remaining = settings.loginSecurity.maxFailedAttempts - newFailed
       return res.status(401).json({
         success: false,
         message: `Invalid email or password. ${remaining} attempt(s) remaining.`,
       })
     }
 
-    await User.updateOne(
-      { _id: user._id },
-      { $set: { failedLoginAttempts: 0, lockedUntil: null } },
-    )
-
     if (!user.twoFactorEnabled) {
-      const accessToken = generateAccessToken(user)
-      const refreshToken = generateRefreshToken(user)
-
-      const userAgent = req.headers['user-agent'] || ''
-      const parsed = parseUserAgent(userAgent)
-      const ipAddress = req.ip || req.headers['x-forwarded-for'] || ''
-
-      await User.updateOne(
-        { _id: user._id },
-        {
-          $set: { failedLoginAttempts: 0, lockedUntil: null, lastLogin: new Date() },
-          $push: {
-            refreshTokens: {
-              $each: [{
-                token: hashToken(refreshToken),
-                device: parsed.device,
-                browser: parsed.browser,
-                os: parsed.os,
-                ipAddress,
-                createdAt: new Date(),
-              }],
-              $slice: -10,
-            },
-          },
-        },
-      )
-
-      const userPayload = {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        avatar: user.avatar,
-        isActive: user.isActive,
-        lastLogin: user.lastLogin,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      }
-
-      const isProduction = config.nodeEnv === 'production'
-
-      res.cookie('token', accessToken, {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? 'none' : 'lax',
-        maxAge: 24 * 60 * 60 * 1000,
-        path: '/',
-      })
-
-      return res.status(200).json({
-        success: true,
-        require2FA: false,
-        user: userPayload,
-        accessToken,
-        refreshToken,
-        message: 'Authentication successful. Welcome back!',
-      })
+      return completeLogin(req, res, user, settings, 'password')
     }
 
     const tempToken = jwt.sign(
@@ -174,7 +281,7 @@ async function loginStep1(req, res) {
       success: true,
       require2FA: true,
       tempToken,
-      message: 'Password verified. Use tempToken in Authorize header, then call verify-2fa with totpCode.',
+      message: 'Password verified. Enter your authenticator code to continue.',
     })
   } catch (error) {
     console.error('CRITICAL LOGIN ERROR:', error)
@@ -187,65 +294,91 @@ async function loginStep1(req, res) {
 
 async function verify2FA(req, res) {
   try {
-    let email = req.body.email
-    const totpCode = req.body.totpCode
-    const rememberMe = req.body.rememberMe
+    const totpCode = String(req.body.totpCode || '')
+    const authorization = req.headers.authorization || ''
 
-    if (!email && req.headers.authorization) {
-      const header = req.headers.authorization
-      if (header.startsWith('Bearer ')) {
-        const tempToken = header.slice(7)
-        try {
-          const decoded = jwt.verify(tempToken, config.jwtSecret)
-          if (decoded.purpose === '2fa-verify' && decoded.email) {
-            email = decoded.email
-          }
-        } catch (err) {
-          return res.status(401).json({
-            success: false,
-            message: 'Invalid or expired temp token. Please login again.',
-          })
-        }
-      }
-    }
-
-    if (!email || !totpCode) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email (in body or via Bearer token) and totpCode are required.',
-      })
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase() }).select(
-      '+twoFactorSecret +twoFactorEnabled +failedLoginAttempts +lockedUntil',
-    )
-    if (!user) {
+    if (!authorization.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
-        message: 'User not found.',
+        message: 'A valid temporary login token is required. Please login again.',
       })
+    }
+
+    let decoded
+    try {
+      decoded = jwt.verify(authorization.slice(7), config.jwtSecret)
+    } catch {
+      await logLoginFailure(req, { method: '2fa', reason: 'invalid_temp_token' })
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired temp token. Please login again.',
+      })
+    }
+
+    if (decoded.purpose !== '2fa-verify' || !decoded.email) {
+      return res.status(401).json({ success: false, message: 'Invalid temporary login token.' })
+    }
+
+    const normalizedEmail = decoded.email.trim().toLowerCase()
+    if (!/^\d{6}$/.test(totpCode)) {
+      return res.status(400).json({ success: false, message: 'A valid 6-digit 2FA code is required.' })
+    }
+
+    const settings = await getPolicySettings()
+    const user = await User.findOne({ email: normalizedEmail }).select(
+      '+password +twoFactorSecret +twoFactorEnabled +failedLoginAttempts +lockedUntil +lastFailedLoginAt +passwordChangedAt',
+    )
+    if (!user) {
+      await logLoginFailure(req, {
+        email: normalizedEmail,
+        method: '2fa',
+        reason: 'account_not_found',
+      })
+      return res.status(401).json({ success: false, message: 'User not found.' })
     }
 
     if (!user.isActive) {
-      return res.status(403).json({
-        success: false,
-        message: 'This account has been disabled.',
+      await logLoginFailure(req, {
+        user,
+        email: normalizedEmail,
+        method: '2fa',
+        reason: 'account_disabled',
       })
+      return res.status(403).json({ success: false, message: 'This account has been disabled.' })
     }
 
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       const remainingMinutes = Math.ceil((user.lockedUntil - new Date()) / 60000)
+      await logLoginFailure(req, {
+        user,
+        email: normalizedEmail,
+        method: '2fa',
+        reason: 'account_locked',
+        details: { remainingMinutes },
+      })
       return res.status(423).json({
         success: false,
         message: `Account is locked. Try again in ${remainingMinutes} minute(s).`,
       })
     }
 
-    if (!user.twoFactorSecret) {
-      return res.status(400).json({
+    const cooldownSeconds = getCooldownSeconds(user, settings.loginSecurity)
+    if (cooldownSeconds > 0) {
+      res.set('Retry-After', String(cooldownSeconds))
+      return res.status(429).json({
         success: false,
-        message: '2FA is not configured for this account. Contact an administrator.',
+        message: `Wait ${cooldownSeconds} second(s) before trying again.`,
       })
+    }
+
+    if (!user.twoFactorEnabled || !user.twoFactorSecret) {
+      await logLoginFailure(req, {
+        user,
+        email: normalizedEmail,
+        method: '2fa',
+        reason: '2fa_not_configured',
+      })
+      return res.status(400).json({ success: false, message: '2FA is not configured for this account.' })
     }
 
     const isVerified = speakeasy.totp.verify({
@@ -256,117 +389,49 @@ async function verify2FA(req, res) {
     })
 
     if (!isVerified) {
-      const newFailed = (user.failedLoginAttempts || 0) + 1
-      const shouldLock = newFailed >= MAX_FAILED_ATTEMPTS
-
-      await User.updateOne(
-        { _id: user._id },
-        {
-          $set: {
-            failedLoginAttempts: newFailed,
-            lockedUntil: shouldLock
-              ? new Date(Date.now() + LOCK_DURATION_MINUTES * 60 * 1000)
-              : user.lockedUntil || null,
-          },
-        },
-      )
+      const { shouldLock } = await registerFailedAttempt(req, {
+        user,
+        email: normalizedEmail,
+        method: '2fa',
+        reason: 'invalid_code',
+        loginSecurity: settings.loginSecurity,
+      })
 
       if (shouldLock) {
         return res.status(423).json({
           success: false,
-          message: `Account locked due to ${MAX_FAILED_ATTEMPTS} failed attempts. Try again in ${LOCK_DURATION_MINUTES} minutes.`,
+          message: `Account locked due to ${settings.loginSecurity.maxFailedAttempts} failed attempts. Try again in ${settings.loginSecurity.lockDurationMinutes} minutes.`,
         })
       }
 
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid or expired 2FA code. Please try again.',
-      })
+      return res.status(400).json({ success: false, message: 'Invalid or expired 2FA code. Please try again.' })
     }
 
-    const accessToken = generateAccessToken(user)
-    const refreshToken = generateRefreshToken(user)
-
-    const userAgent = req.headers['user-agent'] || ''
-    const parsed = parseUserAgent(userAgent)
-    const ipAddress = req.ip || req.headers['x-forwarded-for'] || ''
-
-    await User.updateOne(
-      { _id: user._id },
-      {
-        $set: {
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-          lastLogin: new Date(),
-        },
-        $push: {
-          refreshTokens: {
-            $each: [{
-              token: hashToken(refreshToken),
-              device: parsed.device,
-              browser: parsed.browser,
-              os: parsed.os,
-              ipAddress,
-              createdAt: new Date(),
-            }],
-            $slice: -10,
-          },
-        },
-      },
-    )
-
-    const userPayload = {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      avatar: user.avatar,
-      isActive: user.isActive,
-      lastLogin: user.lastLogin,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    }
-
-    const isProduction = config.nodeEnv === 'production'
-
-    res.cookie('token', accessToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      maxAge: rememberMe ? 7 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000,
-      path: '/',
-    })
-
-    return res.status(200).json({
-      success: true,
-      user: userPayload,
-      accessToken,
-      refreshToken,
-      message: 'Authentication successful. Welcome back!',
-    })
+    return completeLogin(req, res, user, settings, decoded.method || '2fa')
   } catch (error) {
     console.error('CRITICAL 2FA VERIFICATION ERROR:', error)
-    return res.status(500).json({
-      success: false,
-      message: 'Server error during 2FA verification.',
-    })
+    return res.status(500).json({ success: false, message: 'Server error during 2FA verification.' })
   }
 }
 
 async function logout(req, res) {
   try {
-    if (req.body.refreshToken && req.user) {
+    const currentSessionId = req.tokenPayload?.sessionId
+    if (currentSessionId) {
+      req.user.refreshTokens = (req.user.refreshTokens || []).filter((session) => {
+        return String(session._id) !== String(currentSessionId)
+      })
+    } else if (req.body.refreshToken) {
       const hashed = hashToken(req.body.refreshToken)
-      req.user.refreshTokens = (req.user.refreshTokens || []).filter(
-        (rt) => rt.token !== hashed && rt.token !== req.body.refreshToken,
-      )
-      await req.user.save()
+      req.user.refreshTokens = (req.user.refreshTokens || []).filter((session) => {
+        return session.token !== hashed && session.token !== req.body.refreshToken
+      })
     }
+    await req.user.save()
 
-    await createAuditLog({ user: req.user?._id, action: 'LOGOUT', details: {}, req })
+    await createAuditLog({ user: req.user, action: 'LOGOUT', resource: 'AdminAuthentication', details: {}, req })
 
     const isProduction = config.nodeEnv === 'production'
-
     res.cookie('token', '', {
       httpOnly: true,
       secure: isProduction,
@@ -400,46 +465,80 @@ async function refresh(req, res) {
       return res.status(401).json({ success: false, message: 'Invalid token type.' })
     }
 
-    const user = await User.findById(decoded.id).select('+password +failedLoginAttempts +lockedUntil +refreshTokens')
+    const user = await User.findById(decoded.id).select(
+      '+password +twoFactorEnabled +passwordChangedAt +failedLoginAttempts +lockedUntil +refreshTokens',
+    )
     if (!user || !user.isActive) {
       return res.status(401).json({ success: false, message: 'User not found or disabled.' })
     }
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      return res.status(401).json({ success: false, message: 'Account is temporarily locked.', code: 'ACCOUNT_LOCKED' })
+    }
+
+    const settings = await getPolicySettings()
+    if (isPasswordExpired(user, settings.passwordPolicy)) {
+      return res.status(403).json({
+        success: false,
+        code: 'PASSWORD_EXPIRED',
+        message: 'Your password has expired. Login to change it.',
+      })
+    }
+    if (settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled) {
+      return res.status(403).json({
+        success: false,
+        code: '2FA_SETUP_REQUIRED',
+        message: 'Two-factor authentication is required. Enable it in Security to continue.',
+      })
+    }
 
     const hashed = hashToken(refreshToken)
-    const storedToken = (user.refreshTokens || []).find((rt) => rt.token === hashed || rt.token === refreshToken)
+    const storedToken = (user.refreshTokens || []).find((session) => session.token === hashed)
     if (!storedToken) {
       return res.status(401).json({ success: false, message: 'Refresh token not recognized.' })
     }
 
-    user.refreshTokens = (user.refreshTokens || []).filter((rt) => rt.token !== hashed && rt.token !== refreshToken)
-
-    const newAccessToken = generateAccessToken(user)
-    const newRefreshToken = generateRefreshToken(user)
-
-    const userAgent = req.headers['user-agent'] || ''
-    const parsed = parseUserAgent(userAgent)
-    const ipAddress = req.ip || req.headers['x-forwarded-for'] || ''
-
-    user.refreshTokens.push({
-      token: hashToken(newRefreshToken),
-      device: parsed.device,
-      browser: parsed.browser,
-      os: parsed.os,
-      ipAddress,
-    })
-    if (user.refreshTokens.length > 10) {
-      user.refreshTokens = user.refreshTokens.slice(-10)
+    if (isSessionIdle(storedToken, settings.sessionConfig)) {
+      await User.updateOne({ _id: user._id }, { $pull: { refreshTokens: { token: hashed } } })
+      return res.status(401).json({ success: false, code: 'SESSION_EXPIRED', message: 'Session expired due to inactivity.' })
     }
 
-    await user.save()
+    const rememberMe = decoded.rememberMe !== false
+    const newRefreshToken = generateRefreshToken(user, rememberMe)
+    const parsed = parseUserAgent(req.headers?.['user-agent'] || '')
+    const rotated = await User.findOneAndUpdate(
+      { _id: user._id, isActive: true, 'refreshTokens.token': hashed },
+      {
+        $set: {
+          'refreshTokens.$[session].token': hashToken(newRefreshToken),
+          'refreshTokens.$[session].device': parsed.device,
+          'refreshTokens.$[session].browser': parsed.browser,
+          'refreshTokens.$[session].os': parsed.os,
+          'refreshTokens.$[session].ipAddress': req.ip || req.headers?.['x-forwarded-for'] || '',
+          'refreshTokens.$[session].lastActiveAt': new Date(),
+        },
+      },
+      {
+        arrayFilters: [{ 'session.token': hashed }],
+        new: true,
+      },
+    )
+    if (!rotated) {
+      return res.status(401).json({ success: false, message: 'Refresh token is no longer active.', code: 'SESSION_REVOKED' })
+    }
 
-    await createAuditLog({ user: user._id, action: 'TOKEN_REFRESH', details: {}, req })
-
-    res.json({
-      success: true,
-      token: newAccessToken,
-      refreshToken: newRefreshToken,
+    const accessToken = generateAccessToken(user, storedToken._id)
+    const isProduction = config.nodeEnv === 'production'
+    res.cookie('token', accessToken, {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      maxAge: (rememberMe ? 7 : 1) * 24 * 60 * 60 * 1000,
+      path: '/',
     })
+
+    await createAuditLog({ user, action: 'TOKEN_REFRESH', details: {}, req })
+
+    res.json({ success: true, token: accessToken, refreshToken: newRefreshToken, rememberMe })
   } catch (error) {
     console.error('[auth] refresh error:', error)
     res.status(500).json({ success: false, message: 'Server error during token refresh.' })
@@ -448,11 +547,16 @@ async function refresh(req, res) {
 
 async function getMe(req, res) {
   try {
-    const user = await User.findById(req.user._id)
+    const user = await User.findById(req.user._id).select('+password +twoFactorEnabled')
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' })
     }
-    res.json({ success: true, user: user.toJSON() })
+    const json = user.toJSON()
+    json.hasPassword = Boolean(user.password)
+    json.twoFactorEnabled = Boolean(user.twoFactorEnabled)
+    json.passwordChangeRequired = req.accessRequirements?.passwordChangeRequired || false
+    json.twoFactorSetupRequired = req.accessRequirements?.twoFactorSetupRequired || false
+    res.json({ success: true, user: json })
   } catch (error) {
     console.error('[auth] getMe error:', error)
     res.status(500).json({ success: false, message: 'Server error.' })
@@ -465,20 +569,23 @@ async function setup2FA(req, res) {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' })
     }
+    if (user.twoFactorEnabled) {
+      return res.status(409).json({ success: false, message: 'Two-factor authentication is already enabled.' })
+    }
 
     const { base32, otpauthUrl } = generate2FASecret(user.email)
-    const qrCodeDataURL = await generateQRCodeDataURL(otpauthUrl)
-
     user.twoFactorSecret = base32
     user.twoFactorEnabled = false
     await user.save()
+
+    await createAuditLog({ user, action: 'UPDATE', resource: '2FA', details: { action: 'setup_started' }, req })
 
     res.json({
       success: true,
       secret: base32,
       otpauthUrl,
-      qrCode: qrCodeDataURL,
-      message: 'Scan the QR code with your authenticator app, then verify with /auth/verify-2fa-setup.',
+      qrCode: await generateQRCodeDataURL(otpauthUrl),
+      message: 'Scan the QR code with your authenticator app, then verify the code.',
     })
   } catch (error) {
     console.error('[auth] setup2FA error:', error)
@@ -488,14 +595,14 @@ async function setup2FA(req, res) {
 
 async function verify2FASetup(req, res) {
   try {
-    const { totpCode } = req.body
-    if (!totpCode) {
-      return res.status(400).json({ success: false, message: 'TOTP code is required.' })
+    const totpCode = String(req.body.totpCode || '')
+    if (!/^\d{6}$/.test(totpCode)) {
+      return res.status(400).json({ success: false, message: 'A valid 6-digit TOTP code is required.' })
     }
 
-    const user = await User.findById(req.user._id).select('+twoFactorSecret +twoFactorEnabled')
+    const user = await User.findById(req.user._id).select('+password +twoFactorSecret +twoFactorEnabled +refreshTokens')
     if (!user || !user.twoFactorSecret) {
-      return res.status(400).json({ success: false, message: '2FA not initialized. Call /auth/setup-2fa first.' })
+      return res.status(400).json({ success: false, message: '2FA not initialized. Start setup first.' })
     }
 
     const tokenValid = speakeasy.totp.verify({
@@ -506,15 +613,24 @@ async function verify2FASetup(req, res) {
     })
 
     if (!tokenValid) {
-      return res.status(400).json({ success: false, message: 'Invalid TOTP code. Make sure your authenticator app is configured correctly.' })
+      return res.status(400).json({ success: false, message: 'Invalid TOTP code. Check your authenticator app and try again.' })
     }
 
     user.twoFactorEnabled = true
+    revokeOtherSessions(user, req.tokenPayload?.sessionId)
     await user.save()
 
-    await createAuditLog({ user: user._id, action: 'UPDATE', resource: '2FA', details: { action: 'enabled' }, req })
+    await createAuditLog({ user, action: 'UPDATE', resource: '2FA', details: { action: 'enabled' }, req })
 
-    res.json({ success: true, message: '2FA has been enabled successfully.' })
+    const settings = await getPolicySettings()
+    res.json({
+      success: true,
+      message: '2FA has been enabled successfully.',
+      user: buildUserPayload(user, {
+        passwordChangeRequired: isPasswordExpired(user, settings.passwordPolicy),
+        twoFactorSetupRequired: false,
+      }),
+    })
   } catch (error) {
     console.error('[auth] verify2FASetup error:', error)
     res.status(500).json({ success: false, message: 'Server error during 2FA verification.' })
@@ -523,16 +639,50 @@ async function verify2FASetup(req, res) {
 
 async function disable2FA(req, res) {
   try {
-    const user = await User.findById(req.user._id).select('+twoFactorSecret +twoFactorEnabled')
+    const settings = await getPolicySettings()
+    if (settings.twoFactorConfig.enforceForAll) {
+      return res.status(403).json({ success: false, message: 'Two-factor authentication is required by the current security policy.' })
+    }
+
+    const totpCode = String(req.body.totpCode || '')
+    if (!/^\d{6}$/.test(totpCode)) {
+      return res.status(400).json({ success: false, message: 'Enter the 6-digit code from your authenticator app.' })
+    }
+
+    const user = await User.findById(req.user._id).select('+password +twoFactorSecret +twoFactorEnabled +refreshTokens')
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' })
+    }
+    if (!user.twoFactorEnabled || !user.twoFactorSecret) {
+      return res.status(400).json({ success: false, message: 'Two-factor authentication is not enabled.' })
+    }
+
+    const tokenValid = speakeasy.totp.verify({
+      secret: user.twoFactorSecret,
+      encoding: 'base32',
+      token: totpCode,
+      window: 2,
+    })
+    if (!tokenValid) {
+      return res.status(400).json({ success: false, message: 'Invalid authenticator code.' })
+    }
+
+    if (user.password) {
+      if (!req.body.currentPassword) {
+        return res.status(400).json({ success: false, message: 'Current password is required to disable 2FA.' })
+      }
+      const isMatch = await user.comparePassword(req.body.currentPassword)
+      if (!isMatch) {
+        return res.status(400).json({ success: false, message: 'Current password is incorrect.' })
+      }
     }
 
     user.twoFactorSecret = ''
     user.twoFactorEnabled = false
+    revokeOtherSessions(user, req.tokenPayload?.sessionId)
     await user.save()
 
-    await createAuditLog({ user: user._id, action: 'UPDATE', resource: '2FA', details: { action: 'disabled' }, req })
+    await createAuditLog({ user, action: 'UPDATE', resource: '2FA', details: { action: 'disabled' }, req })
 
     res.json({ success: true, message: '2FA has been disabled.' })
   } catch (error) {

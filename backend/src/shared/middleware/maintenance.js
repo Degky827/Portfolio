@@ -76,15 +76,16 @@ async function maintenanceMiddleware(req, res, next) {
 
   // If caller is authenticated admin or super_admin, permit access
   const authHeader = req.headers.authorization
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.split(' ')[1]
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : ''
+  const tokens = [bearerToken, req.cookies?.token].filter(Boolean)
+  for (const token of tokens) {
     try {
       const decoded = jwt.verify(token, config.jwtSecret)
-      if (decoded && (decoded.role === 'admin' || decoded.role === 'super_admin')) {
+      if (decoded.type === 'access' && decoded.sessionId && ['admin', 'super_admin'].includes(decoded.role)) {
         return next()
       }
     } catch {
-      // Invalid or expired token; fall through to 503
+      // Try the next credential source before returning maintenance mode.
     }
   }
 

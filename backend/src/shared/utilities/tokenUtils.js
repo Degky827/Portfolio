@@ -7,19 +7,25 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(String(token)).digest('hex')
 }
 
-function generateAccessToken(user) {
+function generateAccessToken(user, sessionId) {
   return jwt.sign(
-    { id: user._id, email: user.email, role: user.role },
+    {
+      id: user._id,
+      email: user.email,
+      role: user.role,
+      type: 'access',
+      ...(sessionId ? { sessionId: String(sessionId) } : {}),
+    },
     config.jwtSecret,
     { expiresIn: '24h' },
   )
 }
 
-function generateRefreshToken(user) {
+function generateRefreshToken(user, rememberMe = true) {
   return jwt.sign(
-    { id: user._id, type: 'refresh' },
+    { id: user._id, type: 'refresh', rememberMe: Boolean(rememberMe) },
     config.jwtSecret,
-    { expiresIn: '7d' },
+    { expiresIn: rememberMe ? '7d' : '1d', jwtid: crypto.randomUUID() },
   )
 }
 

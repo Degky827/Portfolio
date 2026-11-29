@@ -1,4 +1,10 @@
 const jwt = require('jsonwebtoken')
+
+jest.mock('../../../infrastructure/config', () => ({
+  jwtSecret: 'test-secret-key-12345678901234567890',
+  nodeEnv: 'test',
+}))
+
 const { maintenanceMiddleware, setMaintenanceCache } = require('../maintenance')
 
 function createMockReq(method = 'GET', path = '/api/projects', headers = {}) {
@@ -77,7 +83,7 @@ describe('Maintenance Middleware', () => {
 
   it('allows admin requests with valid token during maintenance', async () => {
     setMaintenanceCache(true, 'Under maintenance')
-    const adminToken = jwt.sign({ userId: '123', role: 'admin' }, JWT_SECRET)
+    const adminToken = jwt.sign({ id: '123', role: 'admin', type: 'access', sessionId: 'session-1' }, JWT_SECRET)
     const req = createMockReq('GET', '/api/projects', {
       authorization: `Bearer ${adminToken}`,
     })
@@ -90,9 +96,37 @@ describe('Maintenance Middleware', () => {
     expect(res.statusCode).toBeNull()
   })
 
+  it('allows cookie-authenticated admin requests during maintenance', async () => {
+    setMaintenanceCache(true, 'Under maintenance')
+    const adminToken = jwt.sign({ id: '123', role: 'super_admin', type: 'access', sessionId: 'session-1' }, JWT_SECRET)
+    const req = createMockReq('GET', '/api/projects')
+    req.cookies = { token: adminToken }
+    const res = createMockRes()
+    const next = jest.fn()
+
+    await maintenanceMiddleware(req, res, next)
+
+    expect(next).toHaveBeenCalled()
+  })
+
+  it('rejects temporary 2FA tokens during maintenance', async () => {
+    setMaintenanceCache(true, 'Under maintenance')
+    const tempToken = jwt.sign({ id: '123', role: 'super_admin', purpose: '2fa-verify' }, JWT_SECRET)
+    const req = createMockReq('GET', '/api/projects', {
+      authorization: `Bearer ${tempToken}`,
+    })
+    const res = createMockRes()
+    const next = jest.fn()
+
+    await maintenanceMiddleware(req, res, next)
+
+    expect(next).not.toHaveBeenCalled()
+    expect(res.statusCode).toBe(503)
+  })
+
   it('allows super_admin requests during maintenance', async () => {
     setMaintenanceCache(true, 'Under maintenance')
-    const superAdminToken = jwt.sign({ userId: '123', role: 'super_admin' }, JWT_SECRET)
+    const superAdminToken = jwt.sign({ id: '123', role: 'super_admin', type: 'access', sessionId: 'session-1' }, JWT_SECRET)
     const req = createMockReq('GET', '/api/projects', {
       authorization: `Bearer ${superAdminToken}`,
     })

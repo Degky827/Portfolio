@@ -1,26 +1,33 @@
-const { hashToken } = require('../tokenUtils')
+const jwt = require('jsonwebtoken')
 
-describe('Token Utilities', () => {
-  it('hashes tokens into a consistent 64-character SHA-256 hex string', () => {
-    const rawToken = 'my-sample-refresh-token-xyz'
-    const hash1 = hashToken(rawToken)
-    const hash2 = hashToken(rawToken)
+jest.mock('../../../infrastructure/config', () => ({
+  jwtSecret: 'test-secret-key-12345678901234567890',
+}))
 
-    expect(hash1).toBeDefined()
-    expect(hash1.length).toBe(64)
-    expect(hash1).toBe(hash2)
+const { generateAccessToken, generateRefreshToken } = require('../tokenUtils')
+
+describe('tokenUtils', () => {
+  it('marks access tokens and binds them to a session', () => {
+    const token = generateAccessToken({ _id: 'user-1', email: 'admin@example.com', role: 'super_admin' }, 'session-1')
+    const decoded = jwt.verify(token, 'test-secret-key-12345678901234567890')
+
+    expect(decoded.type).toBe('access')
+    expect(decoded.sessionId).toBe('session-1')
   })
 
-  it('produces different hashes for different tokens', () => {
-    const hashA = hashToken('token-a')
-    const hashB = hashToken('token-b')
+  it('creates unique refresh tokens with the requested lifetime', () => {
+    const user = { _id: 'user-1' }
+    const remembered = generateRefreshToken(user, true)
+    const temporary = generateRefreshToken(user, false)
+    const rememberedDecoded = jwt.verify(remembered, 'test-secret-key-12345678901234567890')
+    const temporaryDecoded = jwt.verify(temporary, 'test-secret-key-12345678901234567890')
 
-    expect(hashA).not.toBe(hashB)
-  })
-
-  it('handles null, undefined or empty strings safely', () => {
-    expect(hashToken('')).toBe('')
-    expect(hashToken(null)).toBe('')
-    expect(hashToken(undefined)).toBe('')
+    expect(rememberedDecoded.type).toBe('refresh')
+    expect(rememberedDecoded.rememberMe).toBe(true)
+    expect(temporaryDecoded.rememberMe).toBe(false)
+    expect(rememberedDecoded.jti).toBeDefined()
+    expect(temporaryDecoded.jti).not.toBe(rememberedDecoded.jti)
+    expect(rememberedDecoded.exp - rememberedDecoded.iat).toBe(7 * 24 * 60 * 60)
+    expect(temporaryDecoded.exp - temporaryDecoded.iat).toBe(24 * 60 * 60)
   })
 })

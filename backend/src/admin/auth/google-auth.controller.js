@@ -1,17 +1,30 @@
-const jwt = require('jsonwebtoken')
 const { OAuth2Client } = require('google-auth-library')
 const User = require('../../shared/models/User')
-const AuditLog = require('../../shared/models/AuditLog')
 const config = require('../../infrastructure/config')
-const { generateAccessToken, generateRefreshToken, hashToken } = require('../../shared/utilities/tokenUtils')
+const { generateAccessToken, generateRefreshToken } = require('../../shared/utilities/tokenUtils')
+const { auditLog } = require('../../shared/utilities/auditLogger')
+const { getPolicySettings, isPasswordExpired, buildUserPayload } = require('../../shared/services/securityPolicyService')
+const { createRefreshSession } = require('../../shared/services/sessionService')
 
 const googleClient = new OAuth2Client(
   config.googleClientId,
   config.googleClientSecret,
 )
 
-const { auditLog } = require('../../shared/utilities/auditLogger')
 const createAuditLog = auditLog
+
+async function logGoogleFailure(req, { user, email = '', name = '', reason }) {
+  await createAuditLog({
+    user,
+    actorEmail: email || user?.email || '',
+    actorName: name || user?.displayName || user?.name || '',
+    action: 'LOGIN_FAILED',
+    resource: 'GoogleAuthentication',
+    details: { method: 'google', reason },
+    req,
+    success: false,
+  })
+}
 
 async function googleLogin(req, res) {
   try {
@@ -19,14 +32,16 @@ async function googleLogin(req, res) {
 
     if (!idToken) {
       console.warn('[google-auth] Missing idToken in request body')
+      await logGoogleFailure(req, { reason: 'missing_token' })
       return res.status(400).json({
         success: false,
         message: 'Missing Google ID token.',
       })
     }
 
-    if (!config.googleClientId) {
-      console.error('[google-auth] GOOGLE_CLIENT_ID not configured on server')
+    if (!config.googleClientId || !config.adminEmail) {
+      console.error('[google-auth] GOOGLE_CLIENT_ID or ADMIN_EMAIL not configured on server')
+      await logGoogleFailure(req, { reason: 'provider_not_configured' })
       return res.status(500).json({
         success: false,
         message: 'Google authentication is not configured on the server.',
@@ -44,6 +59,13 @@ async function googleLogin(req, res) {
       if (!payload) {
         throw new Error('Token payload was empty after verification')
       }
+      if (payload.email_verified !== true) {
+        await logGoogleFailure(req, { email: payload.email || '', name: payload.name || '', reason: 'email_not_verified' })
+        return res.status(403).json({
+          success: false,
+          message: 'A verified Google email address is required.',
+        })
+      }
     } catch (verifyError) {
       console.error('[google-auth] Token verification failed:', {
         message: verifyError.message,
@@ -58,6 +80,7 @@ async function googleLogin(req, res) {
         ? 'Google token verification failed: audience or key mismatch. Check that GOOGLE_CLIENT_ID matches between frontend and backend.'
         : 'Invalid Google ID token. Signature verification failed.'
 
+      await logGoogleFailure(req, { reason: 'token_verification_failed' })
       return res.status(401).json({
         success: false,
         message: errorMessage,
@@ -67,6 +90,7 @@ async function googleLogin(req, res) {
     const incomingGoogleEmail = (payload.email || '').trim().toLowerCase()
 
     if (!incomingGoogleEmail) {
+      await logGoogleFailure(req, { name: payload.name || '', reason: 'missing_email' })
       return res.status(400).json({
         success: false,
         message: 'Google account has no email address.',
@@ -74,6 +98,11 @@ async function googleLogin(req, res) {
     }
 
     if (config.adminEmail && incomingGoogleEmail !== config.adminEmail) {
+      await logGoogleFailure(req, {
+        email: incomingGoogleEmail,
+        name: payload.name || '',
+        reason: 'unauthorized_account',
+      })
       return res.status(403).json({
         success: false,
         message: 'This Google account is not authorized. Contact an administrator.',
@@ -82,9 +111,14 @@ async function googleLogin(req, res) {
 
     let user = await User.findOne({
       email: { $regex: new RegExp(`^${incomingGoogleEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
-    })
+    }).select('+password +twoFactorEnabled +passwordChangedAt +refreshTokens')
 
     if (!user) {
+      await logGoogleFailure(req, {
+        email: incomingGoogleEmail,
+        name: payload.name || '',
+        reason: 'account_not_found',
+      })
       return res.status(403).json({
         success: false,
         message: 'No account found with this email. Contact an administrator.',
@@ -92,6 +126,12 @@ async function googleLogin(req, res) {
     }
 
     if (!user.isActive) {
+      await logGoogleFailure(req, {
+        user,
+        email: incomingGoogleEmail,
+        name: payload.name || '',
+        reason: 'account_disabled',
+      })
       return res.status(403).json({
         success: false,
         message: 'Your account has been disabled.',
@@ -99,6 +139,12 @@ async function googleLogin(req, res) {
     }
 
     if (user.lockedUntil && user.lockedUntil > new Date()) {
+      await logGoogleFailure(req, {
+        user,
+        email: incomingGoogleEmail,
+        name: payload.name || '',
+        reason: 'account_locked',
+      })
       return res.status(423).json({
         success: false,
         message: 'Account is temporarily locked. Try again later.',
@@ -113,17 +159,38 @@ async function googleLogin(req, res) {
     user.lastLogin = new Date()
     user.failedLoginAttempts = 0
     user.lockedUntil = null
+    user.lastFailedLoginAt = null
 
-    const refreshToken = generateRefreshToken(user)
+    if (user.twoFactorEnabled) {
+      const tempToken = require('jsonwebtoken').sign(
+        { id: user._id, email: user.email, purpose: '2fa-verify', method: 'google' },
+        config.jwtSecret,
+        { expiresIn: '15m' },
+      )
+      return res.status(200).json({
+        success: true,
+        require2FA: true,
+        tempToken,
+        message: 'Google account verified. Enter your authenticator code to continue.',
+      })
+    }
+
+    const settings = await getPolicySettings()
+    const refreshToken = generateRefreshToken(user, true)
+    const session = createRefreshSession(req, user._id, refreshToken)
     user.refreshTokens = user.refreshTokens || []
-    user.refreshTokens.push({ token: hashToken(refreshToken) })
-    if (user.refreshTokens.length > 5) {
-      user.refreshTokens = user.refreshTokens.slice(-5)
+    user.refreshTokens.push(session)
+    if (user.refreshTokens.length > settings.sessionConfig.maxConcurrentSessions) {
+      user.refreshTokens = user.refreshTokens.slice(-settings.sessionConfig.maxConcurrentSessions)
     }
 
     await user.save()
 
-    const accessToken = generateAccessToken(user)
+    const accessToken = generateAccessToken(user, session._id)
+    const requirements = {
+      passwordChangeRequired: isPasswordExpired(user, settings.passwordPolicy),
+      twoFactorSetupRequired: Boolean(settings.twoFactorConfig.enforceForAll),
+    }
 
     const isProduction = config.nodeEnv === 'production'
 
@@ -135,22 +202,12 @@ async function googleLogin(req, res) {
       path: '/',
     })
 
-    const userPayload = {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      avatar: user.avatar,
-      displayName: user.displayName,
-      isActive: user.isActive,
-      lastLogin: user.lastLogin,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    }
+    const userPayload = buildUserPayload(user, requirements)
 
     await createAuditLog({
       user,
       action: 'GOOGLE_LOGIN',
+      resource: 'GoogleAuthentication',
       details: { provider: 'google', email: incomingGoogleEmail },
       req,
       success: true,
@@ -159,6 +216,8 @@ async function googleLogin(req, res) {
     return res.status(200).json({
       success: true,
       user: userPayload,
+      accessToken,
+      refreshToken,
       message: 'Google authentication successful.',
     })
   } catch (error) {
