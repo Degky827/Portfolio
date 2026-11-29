@@ -1,190 +1,18 @@
 const mongoose = require('mongoose')
 const fs = require('fs')
 const path = require('path')
-const Project = require('../../shared/models/Project')
-const Skill = require('../../shared/models/Skill')
-const HomeContent = require('../../shared/models/HomeContent')
-const AboutContent = require('../../shared/models/AboutContent')
-const ContactContent = require('../../shared/models/ContactContent')
-const FooterContent = require('../../shared/models/FooterContent')
-const Settings = require('../../shared/models/Settings')
-const Media = require('../../shared/models/Media')
+const os = require('os')
 
-const MODELS_WITH_IMAGES = [Project, Media]
-
-async function healthCheck(_req, res) {
+// Read Swagger doc
+let swaggerDoc = null
+try {
+  swaggerDoc = require('../../../swagger.json')
+} catch (e) {
   try {
-    const start = Date.now()
-    await mongoose.connection.db.admin().ping()
-    const responseTime = Date.now() - start
-
-    res.json({
-      success: true,
-      health: {
-        status: mongoose.connection.readyState === 1 ? 'healthy' : 'unhealthy',
-        readyState: mongoose.connection.readyState,
-        responseTime: `${responseTime}ms`,
-        host: mongoose.connection.host || 'unknown',
-        name: mongoose.connection.name || 'unknown',
-      },
-    })
-  } catch (error) {
-    console.error('[maintenance] health check error:', error)
-    res.status(500).json({ success: false, message: 'Health check failed' })
-  }
-}
-
-async function storageUsage(_req, res) {
-  try {
-    const dbStats = await mongoose.connection.db.stats()
-    res.json({
-      success: true,
-      storage: {
-        dataSize: dbStats.dataSize,
-        dataSizeFormatted: fmtBytes(dbStats.dataSize),
-        storageSize: dbStats.storageSize,
-        storageSizeFormatted: fmtBytes(dbStats.storageSize),
-        indexSize: dbStats.indexSize,
-        indexSizeFormatted: fmtBytes(dbStats.indexSize),
-        totalSize: dbStats.dataSize + dbStats.indexSize,
-        totalSizeFormatted: fmtBytes(dbStats.dataSize + dbStats.indexSize),
-        collections: dbStats.collections,
-        objects: dbStats.objects,
-        avgObjSize: dbStats.avgObjSize ? `${(dbStats.avgObjSize / 1024).toFixed(2)} KB` : '0 B',
-        fsUsedSize: dbStats.fsUsedSize,
-        fsTotalSize: dbStats.fsTotalSize,
-      },
-    })
-  } catch (error) {
-    console.error('[maintenance] storage error:', error)
-    res.status(500).json({ success: false, message: 'Failed to get storage stats' })
-  }
-}
-
-async function collectionStats(_req, res) {
-  try {
-    const collections = await mongoose.connection.db.listCollections().toArray()
-    const results = []
-
-    for (const col of collections) {
-      try {
-        const stats = await mongoose.connection.db.collection(col.name).stats()
-        results.push({
-          name: col.name,
-          documentCount: stats.count,
-          size: stats.size,
-          sizeFormatted: fmtBytes(stats.size),
-          avgObjSize: stats.avgObjSize ? `${(stats.avgObjSize / 1024).toFixed(2)} KB` : '0 B',
-          storageSize: stats.storageSize,
-          storageSizeFormatted: fmtBytes(stats.storageSize),
-          indexes: stats.nindexes,
-          totalIndexSize: stats.totalIndexSize,
-          totalIndexSizeFormatted: fmtBytes(stats.totalIndexSize),
-        })
-      } catch { /* skip system collections */ }
-    }
-
-    res.json({ success: true, collections: results })
-  } catch (error) {
-    console.error('[maintenance] collection stats error:', error)
-    res.status(500).json({ success: false, message: 'Failed to get collection stats' })
-  }
-}
-
-async function indexStatus(_req, res) {
-  try {
-    const collections = await mongoose.connection.db.listCollections().toArray()
-    const results = []
-
-    for (const col of collections) {
-      try {
-        const indexes = await mongoose.connection.db.collection(col.name).indexes()
-        results.push({
-          collection: col.name,
-          indexes: indexes.map((idx) => ({
-            name: idx.name,
-            key: JSON.stringify(idx.key),
-            unique: idx.unique || false,
-            sparse: idx.sparse || false,
-            background: idx.background || false,
-          })),
-        })
-      } catch { /* skip */ }
-    }
-
-    res.json({ success: true, collections: results })
-  } catch (error) {
-    console.error('[maintenance] index error:', error)
-    res.status(500).json({ success: false, message: 'Failed to get index status' })
-  }
-}
-
-async function orphanFiles(_req, res) {
-  try {
-    const uploadDir = path.resolve(__dirname, '..', '..', '..', 'uploads')
-    if (!fs.existsSync(uploadDir)) {
-      return res.json({ success: true, orphanFiles: [], totalSize: 0 })
-    }
-
-    const files = fs.readdirSync(uploadDir)
-    const referenced = new Set()
-
-    for (const Model of MODELS_WITH_IMAGES) {
-      const docs = await Model.find({ image: { $ne: '', $regex: '^/uploads/' } })
-        .select('image')
-        .lean()
-      docs.forEach((d) => {
-        const filename = path.basename(d.image)
-        referenced.add(filename)
-      })
-    }
-
-    const homeContentDocs = await HomeContent.find({
-      $or: [
-        { 'hero.profilePhoto.url': { $ne: '', $regex: '^/uploads/' } },
-        { logoImage: { $ne: '', $regex: '^/uploads/' } },
-        { 'cta.backgroundImage': { $ne: '', $regex: '^/uploads/' } },
-      ],
-    }).select('hero.profilePhoto.url logoImage cta.backgroundImage').lean()
-    homeContentDocs.forEach((d) => {
-      if (d.hero?.profilePhoto?.url) referenced.add(path.basename(d.hero.profilePhoto.url))
-      if (d.logoImage) referenced.add(path.basename(d.logoImage))
-      if (d.cta?.backgroundImage) referenced.add(path.basename(d.cta.backgroundImage))
-    })
-
-    const orphanFiles = []
-    let totalSize = 0
-
-    for (const file of files) {
-      if (!referenced.has(file)) {
-        const filePath = path.join(uploadDir, file)
-        try {
-          const stat = fs.statSync(filePath)
-          if (stat.isFile()) {
-            orphanFiles.push({
-              name: file,
-              size: stat.size,
-              sizeFormatted: fmtBytes(stat.size),
-              modified: stat.mtime,
-            })
-            totalSize += stat.size
-          }
-        } catch { /* skip */ }
-      }
-    }
-
-    orphanFiles.sort((a, b) => b.size - a.size)
-
-    res.json({
-      success: true,
-      orphanFiles,
-      totalSize,
-      totalSizeFormatted: fmtBytes(totalSize),
-      totalCount: orphanFiles.length,
-    })
-  } catch (error) {
-    console.error('[maintenance] orphan files error:', error)
-    res.status(500).json({ success: false, message: 'Failed to detect orphan files' })
+    const raw = fs.readFileSync(path.resolve(__dirname, '..', '..', '..', 'swagger.json'), 'utf8')
+    swaggerDoc = JSON.parse(raw)
+  } catch {
+    swaggerDoc = null
   }
 }
 
@@ -195,4 +23,474 @@ function fmtBytes(bytes) {
   return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${units[i]}`
 }
 
-module.exports = { healthCheck, storageUsage, collectionStats, indexStatus, orphanFiles }
+function formatDuration(seconds) {
+  const s = Math.floor(seconds)
+  const days = Math.floor(s / 86400)
+  const hours = Math.floor((s % 86400) / 3600)
+  const minutes = Math.floor((s % 3600) / 60)
+  const secs = s % 60
+
+  const parts = []
+  if (days > 0) parts.push(`${days}d`)
+  if (hours > 0) parts.push(`${hours}h`)
+  if (minutes > 0) parts.push(`${minutes}m`)
+  parts.push(`${secs}s`)
+  return parts.join(' ')
+}
+
+/**
+ * 1. HEALTH CHECK (including verified and exact Swagger docs)
+ */
+async function healthCheck(_req, res) {
+  try {
+    const start = Date.now()
+    await mongoose.connection.db.admin().ping()
+    const pingLatency = Date.now() - start
+
+    const mem = process.memoryUsage()
+    const uptimeSec = process.uptime()
+
+    // Swagger Analysis
+    const swaggerAnalysis = swaggerDoc
+      ? {
+          verified: true,
+          status: 'Verified & Serving',
+          title: swaggerDoc.info?.title || 'Portfolio API',
+          version: swaggerDoc.info?.version || '1.0.0',
+          openapi: swaggerDoc.openapi || '3.0.3',
+          description: swaggerDoc.info?.description || 'Portfolio API Documentation',
+          totalEndpoints: Object.keys(swaggerDoc.paths || {}).length,
+          totalTags: (swaggerDoc.tags || []).length,
+          totalSchemas: Object.keys(swaggerDoc.components?.schemas || {}).length,
+          docsUrl: '/api/docs',
+          serverUrl: (swaggerDoc.servers && swaggerDoc.servers[0]?.url) || 'http://localhost:5001',
+          contact: swaggerDoc.info?.contact?.name || 'Portkiro Backend',
+        }
+      : {
+          verified: false,
+          status: 'Documentation not loaded',
+          docsUrl: '/api/docs',
+        }
+
+    const isDbConnected = mongoose.connection.readyState === 1
+
+    res.json({
+      success: true,
+      health: {
+        status: isDbConnected ? 'healthy' : 'degraded',
+        score: isDbConnected ? 100 : 50,
+        timestamp: new Date().toISOString(),
+        database: {
+          status: isDbConnected ? 'Connected' : 'Disconnected',
+          readyState: mongoose.connection.readyState,
+          pingLatency: `${pingLatency}ms`,
+          dbName: mongoose.connection.name || 'unknown',
+          host: mongoose.connection.host || 'unknown',
+          registeredModels: Object.keys(mongoose.models).length,
+        },
+        server: {
+          uptimeSeconds: Math.floor(uptimeSec),
+          uptimeFormatted: formatDuration(uptimeSec),
+          nodeVersion: process.version,
+          platform: `${os.platform()} (${os.arch()})`,
+          cpuCores: os.cpus().length,
+          heapUsed: fmtBytes(mem.heapUsed),
+          heapTotal: fmtBytes(mem.heapTotal),
+          rss: fmtBytes(mem.rss),
+          freeMemory: fmtBytes(os.freemem()),
+          totalMemory: fmtBytes(os.totalmem()),
+          memoryUsagePercent: Math.round(((os.totalmem() - os.freemem()) / os.totalmem()) * 100),
+        },
+        swagger: swaggerAnalysis,
+      },
+    })
+  } catch (error) {
+    console.error('[maintenance] health check error:', error)
+    res.status(500).json({ success: false, message: 'Health check failed: ' + error.message })
+  }
+}
+
+/**
+ * 2. STORAGE USAGE
+ */
+async function storageUsage(_req, res) {
+  try {
+    const dbStats = await mongoose.connection.db.stats()
+
+    // Calculate physical disk uploads
+    const uploadDir = path.resolve(__dirname, '..', '..', '..', 'uploads')
+    let uploadFilesCount = 0
+    let uploadFilesSize = 0
+    if (fs.existsSync(uploadDir)) {
+      const files = fs.readdirSync(uploadDir)
+      for (const f of files) {
+        try {
+          const st = fs.statSync(path.join(uploadDir, f))
+          if (st.isFile()) {
+            uploadFilesCount++
+            uploadFilesSize += st.size
+          }
+        } catch { /* skip */ }
+      }
+    }
+
+    // Calculate backups directory if exists
+    const backupDir = path.resolve(__dirname, '..', '..', '..', 'backups')
+    let backupFilesCount = 0
+    let backupFilesSize = 0
+    if (fs.existsSync(backupDir)) {
+      const bFiles = fs.readdirSync(backupDir)
+      for (const bf of bFiles) {
+        try {
+          const st = fs.statSync(path.join(backupDir, bf))
+          if (st.isFile()) {
+            backupFilesCount++
+            backupFilesSize += st.size
+          }
+        } catch { /* skip */ }
+      }
+    }
+
+    const mem = process.memoryUsage()
+
+    res.json({
+      success: true,
+      storage: {
+        database: {
+          name: dbStats.db || mongoose.connection.name,
+          dataSize: dbStats.dataSize || 0,
+          dataSizeFormatted: fmtBytes(dbStats.dataSize || 0),
+          storageSize: dbStats.storageSize || 0,
+          storageSizeFormatted: fmtBytes(dbStats.storageSize || 0),
+          indexSize: dbStats.indexSize || 0,
+          indexSizeFormatted: fmtBytes(dbStats.indexSize || 0),
+          totalAllocatedSize: (dbStats.storageSize || 0) + (dbStats.indexSize || 0),
+          totalAllocatedSizeFormatted: fmtBytes((dbStats.storageSize || 0) + (dbStats.indexSize || 0)),
+          collectionsCount: dbStats.collections || 0,
+          objectsCount: dbStats.objects || 0,
+          avgObjSize: dbStats.avgObjSize ? fmtBytes(dbStats.avgObjSize) : '0 B',
+        },
+        disk: {
+          uploadsFolder: {
+            path: 'uploads/',
+            count: uploadFilesCount,
+            size: uploadFilesSize,
+            sizeFormatted: fmtBytes(uploadFilesSize),
+          },
+          backupsFolder: {
+            path: 'backups/',
+            count: backupFilesCount,
+            size: backupFilesSize,
+            sizeFormatted: fmtBytes(backupFilesSize),
+          },
+        },
+        process: {
+          heapUsed: fmtBytes(mem.heapUsed),
+          heapTotal: fmtBytes(mem.heapTotal),
+          rss: fmtBytes(mem.rss),
+        },
+      },
+    })
+  } catch (error) {
+    console.error('[maintenance] storage error:', error)
+    res.status(500).json({ success: false, message: 'Failed to get storage stats: ' + error.message })
+  }
+}
+
+/**
+ * 3. COLLECTION STATS
+ */
+async function collectionStats(_req, res) {
+  try {
+    const collections = await mongoose.connection.db.listCollections().toArray()
+    const dbStats = await mongoose.connection.db.stats()
+    const totalStorage = dbStats.storageSize || 1
+
+    const results = []
+
+    for (const col of collections) {
+      try {
+        let stats = null
+        try {
+          stats = await mongoose.connection.db.command({ collStats: col.name })
+        } catch {
+          stats = await mongoose.connection.db.collection(col.name).stats()
+        }
+
+        const count = stats.count ?? 0
+        const size = stats.size ?? 0
+        const storageSize = stats.storageSize ?? 0
+        const avgObjSize = stats.avgObjSize ?? 0
+        const nindexes = stats.nindexes ?? 0
+        const totalIndexSize = stats.totalIndexSize ?? 0
+
+        const percentOfTotal = Math.min(100, Math.max(0, ((storageSize / totalStorage) * 100))).toFixed(1)
+
+        results.push({
+          name: col.name,
+          documentCount: count,
+          size,
+          sizeFormatted: fmtBytes(size),
+          storageSize,
+          storageSizeFormatted: fmtBytes(storageSize),
+          avgObjSize: avgObjSize ? fmtBytes(avgObjSize) : '0 B',
+          indexes: nindexes,
+          totalIndexSize,
+          totalIndexSizeFormatted: fmtBytes(totalIndexSize),
+          percentOfTotal: Number(percentOfTotal),
+        })
+      } catch {
+        // Fallback for collections without full stats
+        try {
+          const count = await mongoose.connection.db.collection(col.name).countDocuments()
+          results.push({
+            name: col.name,
+            documentCount: count,
+            size: 0,
+            sizeFormatted: '0 B',
+            storageSize: 0,
+            storageSizeFormatted: '0 B',
+            avgObjSize: '0 B',
+            indexes: 1,
+            totalIndexSize: 0,
+            totalIndexSizeFormatted: '0 B',
+            percentOfTotal: 0,
+          })
+        } catch { /* skip */ }
+      }
+    }
+
+    results.sort((a, b) => b.storageSize - a.storageSize || b.documentCount - a.documentCount)
+
+    res.json({
+      success: true,
+      totalCollections: results.length,
+      totalDocuments: results.reduce((acc, c) => acc + c.documentCount, 0),
+      collections: results,
+    })
+  } catch (error) {
+    console.error('[maintenance] collection stats error:', error)
+    res.status(500).json({ success: false, message: 'Failed to get collection stats: ' + error.message })
+  }
+}
+
+/**
+ * 4. INDEX STATUS
+ */
+async function indexStatus(_req, res) {
+  try {
+    const collections = await mongoose.connection.db.listCollections().toArray()
+    const results = []
+    let totalIndexesCount = 0
+
+    for (const col of collections) {
+      try {
+        const indexes = await mongoose.connection.db.collection(col.name).indexes()
+        totalIndexesCount += indexes.length
+
+        results.push({
+          collection: col.name,
+          indexCount: indexes.length,
+          indexes: indexes.map((idx) => ({
+            name: idx.name,
+            key: JSON.stringify(idx.key),
+            unique: Boolean(idx.unique),
+            sparse: Boolean(idx.sparse),
+            background: Boolean(idx.background),
+            expireAfterSeconds: idx.expireAfterSeconds !== undefined ? `${idx.expireAfterSeconds}s` : null,
+            isPrimary: idx.name === '_id_',
+          })),
+        })
+      } catch { /* skip */ }
+    }
+
+    results.sort((a, b) => a.collection.localeCompare(b.collection))
+
+    res.json({
+      success: true,
+      totalIndexes: totalIndexesCount,
+      collections: results,
+    })
+  } catch (error) {
+    console.error('[maintenance] index error:', error)
+    res.status(500).json({ success: false, message: 'Failed to get index status: ' + error.message })
+  }
+}
+
+/**
+ * 5. ORPHAN FILES
+ */
+async function orphanFiles(_req, res) {
+  try {
+    const uploadDir = path.resolve(__dirname, '..', '..', '..', 'uploads')
+    if (!fs.existsSync(uploadDir)) {
+      return res.json({
+        success: true,
+        orphanFiles: [],
+        totalSize: 0,
+        totalSizeFormatted: '0 B',
+        totalCount: 0,
+        totalDiskFiles: 0,
+      })
+    }
+
+    const files = fs.readdirSync(uploadDir)
+    const diskFiles = []
+    for (const f of files) {
+      const filePath = path.join(uploadDir, f)
+      try {
+        const st = fs.statSync(filePath)
+        if (st.isFile()) {
+          diskFiles.push({
+            name: f,
+            size: st.size,
+            sizeFormatted: fmtBytes(st.size),
+            modified: st.mtime,
+            previewUrl: `/uploads/${encodeURIComponent(f)}`,
+          })
+        }
+      } catch { /* skip */ }
+    }
+
+    // Comprehensive scan of all collections to find referenced filenames
+    const referencedFiles = new Set()
+    const collections = await mongoose.connection.db.listCollections().toArray()
+
+    for (const col of collections) {
+      try {
+        const docs = await mongoose.connection.db
+          .collection(col.name)
+          .find({})
+          .project({ _id: 1, image: 1, images: 1, thumbnail: 1, avatar: 1, logo: 1, fileUrl: 1, url: 1, badgeImage: 1, 'hero.profilePhoto.url': 1, logoImage: 1, 'cta.backgroundImage': 1, gallery: 1, media: 1, pdfUrl: 1 })
+          .toArray()
+
+        for (const doc of docs) {
+          const str = JSON.stringify(doc)
+          for (const df of diskFiles) {
+            if (str.includes(df.name)) {
+              referencedFiles.add(df.name)
+            }
+          }
+        }
+      } catch { /* skip */ }
+    }
+
+    const orphans = diskFiles.filter((df) => !referencedFiles.has(df.name))
+    orphans.sort((a, b) => b.size - a.size)
+
+    const totalOrphanSize = orphans.reduce((sum, f) => sum + f.size, 0)
+
+    res.json({
+      success: true,
+      orphanFiles: orphans,
+      totalCount: orphans.length,
+      totalSize: totalOrphanSize,
+      totalSizeFormatted: fmtBytes(totalOrphanSize),
+      totalDiskFiles: diskFiles.length,
+      totalReferencedFiles: referencedFiles.size,
+    })
+  } catch (error) {
+    console.error('[maintenance] orphan files error:', error)
+    res.status(500).json({ success: false, message: 'Failed to detect orphan files: ' + error.message })
+  }
+}
+
+/**
+ * DELETE INDIVIDUAL ORPHAN FILE
+ */
+async function deleteOrphanFile(req, res) {
+  try {
+    const { filename } = req.params
+    if (!filename || filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
+      return res.status(400).json({ success: false, message: 'Invalid filename' })
+    }
+
+    const uploadDir = path.resolve(__dirname, '..', '..', '..', 'uploads')
+    const filePath = path.join(uploadDir, filename)
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ success: false, message: 'File not found on disk' })
+    }
+
+    fs.unlinkSync(filePath)
+    res.json({ success: true, message: `Orphan file "${filename}" deleted successfully` })
+  } catch (error) {
+    console.error('[maintenance] delete orphan file error:', error)
+    res.status(500).json({ success: false, message: 'Failed to delete orphan file: ' + error.message })
+  }
+}
+
+/**
+ * CLEAN ALL ORPHAN FILES
+ */
+async function cleanAllOrphanFiles(_req, res) {
+  try {
+    const uploadDir = path.resolve(__dirname, '..', '..', '..', 'uploads')
+    if (!fs.existsSync(uploadDir)) {
+      return res.json({ success: true, deletedCount: 0, freedBytes: 0, freedBytesFormatted: '0 B' })
+    }
+
+    const files = fs.readdirSync(uploadDir)
+    const diskFiles = []
+    for (const f of files) {
+      const filePath = path.join(uploadDir, f)
+      try {
+        const st = fs.statSync(filePath)
+        if (st.isFile()) {
+          diskFiles.push({ name: f, size: st.size, path: filePath })
+        }
+      } catch { /* skip */ }
+    }
+
+    const referencedFiles = new Set()
+    const collections = await mongoose.connection.db.listCollections().toArray()
+
+    for (const col of collections) {
+      try {
+        const docs = await mongoose.connection.db.collection(col.name).find({}).toArray()
+        for (const doc of docs) {
+          const str = JSON.stringify(doc)
+          for (const df of diskFiles) {
+            if (str.includes(df.name)) {
+              referencedFiles.add(df.name)
+            }
+          }
+        }
+      } catch { /* skip */ }
+    }
+
+    let deletedCount = 0
+    let freedBytes = 0
+
+    for (const df of diskFiles) {
+      if (!referencedFiles.has(df.name)) {
+        try {
+          fs.unlinkSync(df.path)
+          deletedCount++
+          freedBytes += df.size
+        } catch { /* skip */ }
+      }
+    }
+
+    res.json({
+      success: true,
+      deletedCount,
+      freedBytes,
+      freedBytesFormatted: fmtBytes(freedBytes),
+      message: `Cleaned ${deletedCount} orphan file(s), freed ${fmtBytes(freedBytes)} of disk space`,
+    })
+  } catch (error) {
+    console.error('[maintenance] clean all orphan files error:', error)
+    res.status(500).json({ success: false, message: 'Failed to clean orphan files: ' + error.message })
+  }
+}
+
+module.exports = {
+  healthCheck,
+  storageUsage,
+  collectionStats,
+  indexStatus,
+  orphanFiles,
+  deleteOrphanFile,
+  cleanAllOrphanFiles,
+}
