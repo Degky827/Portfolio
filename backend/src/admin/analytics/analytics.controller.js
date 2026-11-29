@@ -3,6 +3,7 @@ const Project = require('../../shared/models/Project')
 const { extractIP, lookupLocation } = require('../../shared/utilities/ipLookup')
 const { parseUserAgent } = require('../../shared/utilities/parseUserAgent')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
+const { auditLog } = require('../../shared/utilities/auditLogger')
 
 const BOT_KEYWORDS = ['headlesschrome', 'lighthouse', 'bot', 'crawl', 'spider', 'prerender', 'wget', 'curl', 'python-requests', 'go-http-client', 'bingpreview', 'facebookexternalhit', 'twitterbot', 'linkedinbot']
 
@@ -431,9 +432,16 @@ async function getAnalyticsDashboard(req, res) {
   }
 }
 
-async function clearAnalytics(_req, res) {
+async function clearAnalytics(req, res) {
   try {
     const result = await Visit.deleteMany({})
+    await auditLog({
+      user: req.user,
+      action: 'CLEANUP',
+      resource: 'Analytics',
+      details: { deletedCount: result.deletedCount },
+      req,
+    })
     console.log(`[Analytics] Cleared ${result.deletedCount} visit records`)
     res.json({ success: true, deletedCount: result.deletedCount })
   } catch (error) {

@@ -1,4 +1,5 @@
 const Notification = require('../../shared/models/Notification')
+const { auditLog } = require('../../shared/utilities/auditLogger')
 
 async function createNotification({ type, title, message, link, metadata }) {
   try {
@@ -68,6 +69,14 @@ async function markRead(req, res) {
     if (!notification) {
       return res.status(404).json({ success: false, message: 'Notification not found' })
     }
+    await auditLog({
+      user: req.user,
+      action: 'UPDATE',
+      resource: 'Notification',
+      resourceId: notification._id,
+      details: { title: notification.title, read: true },
+      req,
+    })
     res.json({ success: true, notification })
   } catch (error) {
     console.error('[notifications] mark read error:', error)
@@ -75,9 +84,17 @@ async function markRead(req, res) {
   }
 }
 
-async function markAllRead(_req, res) {
+async function markAllRead(req, res) {
   try {
     const result = await Notification.updateMany({ read: false }, { read: true })
+    await auditLog({
+      user: req.user,
+      action: 'UPDATE',
+      resource: 'Notification',
+      resourceId: 'bulk',
+      details: { read: true, modifiedCount: result.modifiedCount },
+      req,
+    })
     res.json({ success: true, modifiedCount: result.modifiedCount })
   } catch (error) {
     console.error('[notifications] mark all read error:', error)
@@ -91,6 +108,14 @@ async function deleteNotification(req, res) {
     if (!notification) {
       return res.status(404).json({ success: false, message: 'Notification not found' })
     }
+    await auditLog({
+      user: req.user,
+      action: 'DELETE',
+      resource: 'Notification',
+      resourceId: notification._id,
+      details: { title: notification.title, type: notification.type },
+      req,
+    })
     res.json({ success: true, message: 'Notification deleted' })
   } catch (error) {
     console.error('[notifications] delete error:', error)

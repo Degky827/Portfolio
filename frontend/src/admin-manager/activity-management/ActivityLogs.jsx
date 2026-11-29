@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Search, X, Download, RefreshCw, Filter, Activity, Trash2,
+  Search, X, Download, RefreshCw, Activity, Trash2,
+  UserCircle, ShieldCheck, CheckCircle2, XCircle,
 } from 'lucide-react'
 import PageHeader from '../shared/PageHeader'
 import Toast from '../shared/Toast'
+import { useSocket } from '../../shared/context/SocketContext'
 import { listLogs, exportLogs, getActions, clearLogs } from '../../shared/services/activityLogService'
 
 const actionStyles = {
@@ -20,9 +22,20 @@ const actionStyles = {
   ROLE_CHANGE: 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400',
   ACCOUNT_DISABLED: 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400',
   ACCOUNT_ENABLED: 'bg-teal-50 dark:bg-teal-900/20 text-teal-700 dark:text-teal-400',
+  GOOGLE_LOGIN: 'bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400',
+  PUBLISH: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400',
+  UNPUBLISH: 'bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400',
+  ARCHIVE: 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
+  RESTORE: 'bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400',
+  BACKUP: 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400',
+  IMPORT: 'bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400',
+  EXPORT: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400',
+  CLEANUP: 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400',
+  SETTINGS_UPDATE: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400',
 }
 
 export default function ActivityLogs() {
+  const { on } = useSocket()
   const [logs, setLogs] = useState([])
   const [totalCount, setTotalCount] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -33,6 +46,7 @@ export default function ActivityLogs() {
   const [searchInput, setSearchInput] = useState('')
   const [actionFilter, setActionFilter] = useState('')
   const [resourceFilter, setResourceFilter] = useState('')
+  const [successFilter, setSuccessFilter] = useState('')
   const [availableActions, setAvailableActions] = useState([])
   const [toast, setToast] = useState(null)
   const [exporting, setExporting] = useState(false)
@@ -46,6 +60,7 @@ export default function ActivityLogs() {
         page, limit, search,
         action: actionFilter,
         resource: resourceFilter,
+        success: successFilter,
       })
       setLogs(data.logs || [])
       setTotalCount(data.totalCount || 0)
@@ -55,9 +70,16 @@ export default function ActivityLogs() {
     } finally {
       setLoading(false)
     }
-  }, [page, limit, search, actionFilter, resourceFilter])
+  }, [page, limit, search, actionFilter, resourceFilter, successFilter])
 
   useEffect(() => { fetchLogs() }, [fetchLogs])
+
+  useEffect(() => on('activity:updated', () => {
+    fetchLogs()
+    getActions().then((res) => {
+      if (res.success) setAvailableActions(res.actions || [])
+    }).catch(() => {})
+  }), [on, fetchLogs])
 
   useEffect(() => {
     getActions().then((res) => {
@@ -76,6 +98,7 @@ export default function ActivityLogs() {
     setSearch('')
     setActionFilter('')
     setResourceFilter('')
+    setSuccessFilter('')
     setPage(1)
   }
 
@@ -83,7 +106,10 @@ export default function ActivityLogs() {
     setExporting(true)
     try {
       const blob = await exportLogs({
-        action: actionFilter, resource: resourceFilter,
+        search,
+        action: actionFilter,
+        resource: resourceFilter,
+        success: successFilter,
       })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -99,7 +125,7 @@ export default function ActivityLogs() {
     }
   }
 
-  const hasFilters = search || actionFilter || resourceFilter
+  const hasFilters = search || actionFilter || resourceFilter || successFilter
 
   const handleClearAll = async () => {
     setClearing(true)
@@ -122,6 +148,14 @@ export default function ActivityLogs() {
         subtitle={`${totalCount} event${totalCount !== 1 ? 's' : ''} recorded`}
         actions={
           <div className="flex items-center gap-2">
+            <button
+              onClick={fetchLogs}
+              disabled={loading}
+              className="flex items-center gap-2 px-4 py-2.5 border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
+              title="Refresh activity logs"
+            >
+              <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+            </button>
             <button
               onClick={handleExport}
               disabled={exporting}
@@ -178,6 +212,16 @@ export default function ActivityLogs() {
             ))}
           </select>
 
+          <select
+            value={successFilter}
+            onChange={(e) => { setSuccessFilter(e.target.value); setPage(1) }}
+            className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+          >
+            <option value="">All Results</option>
+            <option value="true">Successful</option>
+            <option value="false">Failed</option>
+          </select>
+
           <input
             type="text"
             value={resourceFilter}
@@ -219,6 +263,7 @@ export default function ActivityLogs() {
                   <th className="text-left px-5 py-3.5 font-semibold text-gray-600 dark:text-gray-400">User</th>
                   <th className="text-left px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Action</th>
                   <th className="text-left px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Module</th>
+                  <th className="text-left px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Details</th>
                   <th className="text-left px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">IP Address</th>
                   <th className="text-right px-5 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Timestamp</th>
                 </tr>
@@ -227,22 +272,48 @@ export default function ActivityLogs() {
                 {logs.map((log) => (
                   <tr key={log._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="px-5 py-3.5">
-                      <span className="font-medium text-gray-900 dark:text-white">
-                        {log.user?.name || log.user?.email || 'System'}
-                      </span>
-                      {log.user?.email && log.user?.name && (
-                        <span className="text-xs text-gray-400 ml-2">{log.user.email}</span>
-                      )}
+                      <div className="flex items-center gap-3 min-w-48">
+                        <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                          <UserCircle size={17} />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block font-medium text-gray-900 dark:text-white truncate max-w-52">
+                            {log.actorName || log.user?.displayName || log.user?.name || log.user?.email || 'System'}
+                          </span>
+                          {(log.actorEmail || log.user?.email) && (
+                            <span className="block text-xs text-gray-400 truncate max-w-52">{log.actorEmail || log.user?.email}</span>
+                          )}
+                          {(log.actorRole || log.user?.role) && (
+                            <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                              <ShieldCheck size={11} />
+                              {log.actorRole || log.user?.role}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${actionStyles[log.action] || 'bg-gray-50 dark:bg-slate-800 text-gray-600 dark:text-gray-400'}`}>
                         {log.action}
                       </span>
+                      <span className={`flex items-center gap-1 mt-1.5 text-[10px] font-semibold ${log.success ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                        {log.success ? <CheckCircle2 size={11} /> : <XCircle size={11} />}
+                        {log.success ? 'Success' : 'Failed'}
+                      </span>
                     </td>
                     <td className="px-4 py-3.5 text-gray-600 dark:text-gray-400">
-                      {log.resource || '-'}
+                      <span className="block font-medium text-gray-800 dark:text-gray-200">{log.resource || '-'}</span>
+                      {log.resourceId && <span className="block font-mono text-[10px] text-gray-400 mt-0.5 max-w-40 truncate">{log.resourceId}</span>}
                     </td>
-                    <td className="px-4 py-3.5 text-gray-500 dark:text-gray-400 font-mono text-xs">
+                    <td className="px-4 py-3.5 text-gray-600 dark:text-gray-400">
+                      {log.details?.reason && <span className="block text-xs text-red-600 dark:text-red-400">{log.details.reason}</span>}
+                      {log.details?.method && <span className="block text-[10px] text-gray-400 mt-0.5">via {log.details.method}</span>}
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-xs font-medium text-indigo-600 dark:text-indigo-400">View event data</summary>
+                        <pre className="mt-2 p-2 rounded-lg bg-gray-50 dark:bg-slate-800 text-[10px] whitespace-pre-wrap break-all max-w-80 max-h-40 overflow-auto">{JSON.stringify(log.details || {}, null, 2)}</pre>
+                      </details>
+                    </td>
+                    <td className="px-4 py-3.5 text-gray-500 dark:text-gray-400 font-mono text-xs" title={log.userAgent || ''}>
                       {log.ipAddress || '-'}
                     </td>
                     <td className="px-5 py-3.5 text-right text-gray-500 dark:text-gray-400 whitespace-nowrap">

@@ -7,6 +7,18 @@ const auditLogSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    actorName: {
+      type: String,
+      default: '',
+    },
+    actorEmail: {
+      type: String,
+      default: '',
+    },
+    actorRole: {
+      type: String,
+      default: '',
+    },
     action: {
       type: String,
       required: [true, 'Action is required'],
@@ -24,6 +36,15 @@ const auditLogSchema = new mongoose.Schema(
         'ACCOUNT_DISABLED',
         'ACCOUNT_ENABLED',
         'GOOGLE_LOGIN',
+        'PUBLISH',
+        'UNPUBLISH',
+        'ARCHIVE',
+        'RESTORE',
+        'BACKUP',
+        'IMPORT',
+        'EXPORT',
+        'CLEANUP',
+        'SETTINGS_UPDATE',
       ],
     },
     resource: {

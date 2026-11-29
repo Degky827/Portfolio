@@ -1,25 +1,9 @@
 const Project = require('../../shared/models/Project')
-const AuditLog = require('../../shared/models/AuditLog')
 const { createNotification } = require('../../admin/notifications/notifications.controller')
 const { slugify, ensureUniqueSlug } = require('../../shared/utilities/slugify')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
+const { auditLog } = require('../../shared/utilities/auditLogger')
 const { emitToAll } = require('../../infrastructure/socket')
-
-async function logActivity({ userId, action, resource, resourceId, details, req }) {
-  try {
-    await AuditLog.create({
-      user: userId,
-      action,
-      resource,
-      resourceId: String(resourceId),
-      details,
-      ipAddress: req?.ip || req?.connection?.remoteAddress || '',
-      userAgent: req?.headers?.['user-agent'] || '',
-    })
-  } catch (err) {
-    console.error('[activityLog] Failed to log:', err.message)
-  }
-}
 
 async function createProject(req, res) {
   try {
@@ -58,8 +42,8 @@ async function createProject(req, res) {
 
     const project = await Project.create(projectData)
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'CREATE',
       resource: 'Project',
       resourceId: project._id,
@@ -257,8 +241,8 @@ async function updateProject(req, res) {
 
     await project.save()
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'UPDATE',
       resource: 'Project',
       resourceId: project._id,
@@ -296,8 +280,8 @@ async function deleteProject(req, res) {
       return res.status(404).json({ success: false, message: 'Project not found' })
     }
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'DELETE',
       resource: 'Project',
       resourceId: req.params.id,
@@ -352,8 +336,8 @@ async function duplicateProject(req, res) {
       keywords: source.keywords,
     })
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'CREATE',
       resource: 'Project',
       resourceId: duplicate._id,
@@ -386,8 +370,8 @@ async function toggleFeatured(req, res) {
     project.featured = !project.featured
     await project.save()
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'UPDATE',
       resource: 'Project',
       resourceId: project._id,
@@ -412,8 +396,8 @@ async function togglePublish(req, res) {
     project.published = !project.published
     await project.save()
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'UPDATE',
       resource: 'Project',
       resourceId: project._id,
@@ -446,8 +430,8 @@ async function toggleArchive(req, res) {
     project.archived = !project.archived
     await project.save()
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'UPDATE',
       resource: 'Project',
       resourceId: project._id,
@@ -487,8 +471,8 @@ async function reorderProjects(req, res) {
 
     await Project.bulkWrite(operations)
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'UPDATE',
       resource: 'Project',
       resourceId: 'bulk',
@@ -522,8 +506,8 @@ async function updateImages(req, res) {
 
     await project.save()
 
-    await logActivity({
-      userId: req.user?._id,
+    await auditLog({
+      user: req.user,
       action: 'UPDATE',
       resource: 'Project',
       resourceId: project._id,
