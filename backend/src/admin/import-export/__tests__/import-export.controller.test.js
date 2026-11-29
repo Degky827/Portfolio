@@ -1,5 +1,6 @@
 jest.mock('../../../infrastructure/socket', () => ({ emitToAll: jest.fn() }))
 jest.mock('../../../shared/utilities/auditLogger', () => ({ auditLog: jest.fn() }))
+jest.mock('../../../shared/services/cvSyncService', () => ({ syncCVContent: jest.fn(async () => null) }))
 
 const Project = require('../../../shared/models/Project')
 const Skill = require('../../../shared/models/Skill')
@@ -20,6 +21,7 @@ const Testimonial = require('../../../shared/models/Testimonial')
 const Backup = require('../../../shared/models/Backup')
 const { Certificate, CertificateSetting } = require('../../../shared/models/Certificate')
 const { auditLog } = require('../../../shared/utilities/auditLogger')
+const { syncCVContent } = require('../../../shared/services/cvSyncService')
 const {
   executeImport,
   restoreFromUPSSnapshot,
@@ -116,6 +118,7 @@ describe('server-side import execution', () => {
     ], { ordered: true })
     expect(insert.mock.calls[0][0][0]._id).toBeUndefined()
     expect(res.body.count).toBe(1)
+    expect(syncCVContent).toHaveBeenCalledWith(['projects'])
     expect(auditLog).toHaveBeenCalledWith(expect.objectContaining({ action: 'IMPORT', resource: 'Project' }))
   })
 
@@ -180,5 +183,26 @@ describe('UPS snapshots', () => {
     expect(skillInsert).not.toHaveBeenCalled()
     expect(restored.restorePoint._id).toBe('restore-point-1')
     expect(restored.summary).toEqual({ projects: 1, skills: 0 })
+    expect(syncCVContent).toHaveBeenCalledWith(expect.arrayContaining(['projects', 'skills', 'certifications']))
+  })
+
+  it('preserves an explicitly restored CV instead of regenerating it', async () => {
+    const models = [
+      Project, Skill, Settings, SiteSettings, Category, CustomPage, Navigation,
+      NavbarSettings, HomeContent, AboutContent, ContactContent, FooterContent,
+      Media, CVContent, Experience, Testimonial, Certificate, CertificateSetting,
+    ]
+    models.forEach((model) => jest.spyOn(model, 'find').mockReturnValue(leanQuery([])))
+    models.forEach((model) => jest.spyOn(model.collection, 'deleteMany').mockResolvedValue({ deletedCount: 0 }))
+    jest.spyOn(Project.collection, 'insertMany').mockResolvedValue({ insertedCount: 1 })
+    jest.spyOn(Backup, 'create').mockResolvedValue({ _id: 'restore-point-2' })
+
+    await restoreFromUPSSnapshot({
+      format: 'ups',
+      version: '1.0.0',
+      data: { projects: [project], cvContent: [] },
+    })
+
+    expect(syncCVContent).not.toHaveBeenCalled()
   })
 })

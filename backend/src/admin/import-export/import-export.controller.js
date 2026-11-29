@@ -19,6 +19,7 @@ const { Certificate, CertificateSetting } = require('../../shared/models/Certifi
 const Backup = require('../../shared/models/Backup')
 const { slugify } = require('../../shared/utilities/slugify')
 const { auditLog } = require('../../shared/utilities/auditLogger')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 const { emitToAll } = require('../../infrastructure/socket')
 const {
   booleanValue,
@@ -170,6 +171,31 @@ const UPS_COLLECTIONS = [
   { model: Certificate, key: 'certificates', eventType: 'certificates' },
   { model: CertificateSetting, key: 'certificateSettings', eventType: 'certificates' },
 ]
+
+const CV_SYNC_BY_COLLECTION = {
+  settings: ['personal', 'summary'],
+  siteSettings: ['personal', 'summary'],
+  skills: ['skills', 'certifications'],
+  projects: ['projects'],
+  homeContent: ['personal', 'summary', 'achievements'],
+  aboutContent: ['personal', 'summary', 'education', 'experience', 'certifications', 'achievements'],
+  contactContent: ['personal'],
+  experiences: ['experience'],
+  certificates: ['certifications'],
+  certificateSettings: ['certifications'],
+}
+
+function syncRestoredCV(preparedData) {
+  if (Object.prototype.hasOwnProperty.call(preparedData, 'cvContent')) return Promise.resolve(null)
+
+  const sections = new Set()
+  Object.keys(preparedData).forEach((key) => {
+    const collectionSections = CV_SYNC_BY_COLLECTION[key] || []
+    collectionSections.forEach((section) => sections.add(section))
+  })
+
+  return sections.size ? syncCVContent([...sections]) : Promise.resolve(null)
+}
 
 function validationMessages(error) {
   return Object.values(error.errors || {}).map((item) => `${item.path}: ${item.message}`)
@@ -422,6 +448,7 @@ async function restoreFromUPSSnapshot(snapshot) {
       const restorePoint = await createAutoRestorePoint(session)
       const results = await restoreCollections(validated.preparedData, session)
       await session.commitTransaction()
+      await syncRestoredCV(validated.preparedData)
       return { ...validated, results, restorePoint }
     } catch (error) {
       await session.abortTransaction()
@@ -434,6 +461,7 @@ async function restoreFromUPSSnapshot(snapshot) {
   const restorePoint = await createAutoRestorePoint()
   try {
     const results = await restoreCollections(validated.preparedData)
+    await syncRestoredCV(validated.preparedData)
     return { ...validated, results, restorePoint }
   } catch (error) {
     error.restorePointId = restorePoint._id
@@ -696,6 +724,7 @@ async function executeImport(req, res) {
       { ordered: true },
     )
     emitContentUpdates([type])
+    await syncCVContent(type === 'projects' ? ['projects'] : ['skills', 'certifications'])
     await auditLog({
       user: req.user,
       action: 'IMPORT',
