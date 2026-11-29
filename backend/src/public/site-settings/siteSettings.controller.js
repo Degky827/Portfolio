@@ -4,6 +4,7 @@ const ContactContent = require('../../shared/models/ContactContent')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { syncHomeSocial } = require('../../shared/utilities/socialSync')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 async function getSiteSettings(_req, res) {
   try {
@@ -93,6 +94,7 @@ async function updateSiteSettings(req, res) {
 
     emitToAll('site-settings:updated')
     emitToAll('content:updated', { type: 'site-settings' })
+    await syncCVContent(['personal', 'summary'])
   } catch (error) {
     console.error('[site-settings] update error:', error)
     res.status(500).json({ success: false, message: 'Failed to update site settings' })

@@ -2,6 +2,7 @@ const AboutContent = require('../../shared/models/AboutContent')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { deleteFile } = require('../../infrastructure/storage/storage.service')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 async function getAboutContent(_req, res) {
   try {
@@ -49,6 +50,7 @@ async function publishAboutContent(req, res) {
     await auditLog({ userId: req.user?._id, action: 'PUBLISH', resource: 'AboutContent', resourceId: content._id, details: { publishedAt: content.lastPublishedAt }, req })
     emitToAll('content:updated', { type: 'about' })
     emitToAll('about:updated')
+    await syncCVContent(['personal', 'summary', 'education', 'experience', 'certifications', 'achievements'])
   } catch (error) {
     console.error('[about] publish error:', error)
     res.status(500).json({ success: false, message: 'Failed to publish about content' })

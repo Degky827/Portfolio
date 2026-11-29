@@ -4,6 +4,7 @@ const { createNotification } = require('../../admin/notifications/notifications.
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 const VALID_CATEGORIES = [
   'Frontend Development',
@@ -103,6 +104,7 @@ async function createSkill(req, res) {
     res.status(201).json({ success: true, skill })
     await auditLog({ userId: req.user?._id, action: 'CREATE', resource: 'Skill', resourceId: skill._id, details: { name: skill.name, category: skill.category }, req })
     emitToAll('content:updated', { type: 'skills' })
+    await syncCVContent(['skills', 'certifications'])
   } catch (error) {
     console.error('[skills] createSkill error:', error)
     if (error.name === 'ValidationError') {
@@ -228,6 +230,7 @@ async function updateSkill(req, res) {
     res.json({ success: true, skill })
     await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'Skill', resourceId: skill._id, details: { name: skill.name, category: skill.category }, req })
     emitToAll('content:updated', { type: 'skills' })
+    await syncCVContent(['skills', 'certifications'])
   } catch (error) {
     console.error('[skills] updateSkill error:', error)
     if (error.name === 'ValidationError') {
@@ -261,6 +264,7 @@ async function deleteSkill(req, res) {
 
     res.json({ success: true, message: 'Skill deleted successfully' })
     emitToAll('content:updated', { type: 'skills' })
+    await syncCVContent(['skills', 'certifications'])
   } catch (error) {
     console.error('[skills] deleteSkill error:', error)
     res.status(500).json({ success: false, message: 'Failed to delete skill' })

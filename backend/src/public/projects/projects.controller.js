@@ -4,6 +4,7 @@ const { slugify, ensureUniqueSlug } = require('../../shared/utilities/slugify')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 async function createProject(req, res) {
   try {
@@ -61,6 +62,7 @@ async function createProject(req, res) {
 
     res.status(201).json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((e) => e.message)
@@ -260,6 +262,7 @@ async function updateProject(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     console.error('[projects] updateProject error:', error)
     if (error.name === 'ValidationError') {
@@ -298,6 +301,7 @@ async function deleteProject(req, res) {
 
     res.json({ success: true, message: 'Project deleted successfully' })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     console.error('[projects] deleteProject error:', error)
     res.status(500).json({ success: false, message: 'Failed to delete project' })
@@ -355,6 +359,7 @@ async function duplicateProject(req, res) {
 
     res.status(201).json({ success: true, project: duplicate })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     console.error('[projects] duplicateProject error:', error)
     res.status(500).json({ success: false, message: 'Failed to duplicate project' })
@@ -381,6 +386,7 @@ async function toggleFeatured(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     console.error('[projects] toggleFeatured error:', error)
     res.status(500).json({ success: false, message: 'Failed to toggle featured' })
@@ -415,6 +421,7 @@ async function togglePublish(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     console.error('[projects] togglePublish error:', error)
     res.status(500).json({ success: false, message: 'Failed to toggle publish status' })
@@ -449,6 +456,7 @@ async function toggleArchive(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     console.error('[projects] toggleArchive error:', error)
     res.status(500).json({ success: false, message: 'Failed to toggle archive status' })
@@ -482,6 +490,7 @@ async function reorderProjects(req, res) {
 
     res.json({ success: true, message: 'Projects reordered successfully' })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     console.error('[projects] reorderProjects error:', error)
     res.status(500).json({ success: false, message: 'Failed to reorder projects' })
@@ -517,6 +526,7 @@ async function updateImages(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
+    await syncCVContent(['projects'])
   } catch (error) {
     console.error('[projects] updateImages error:', error)
     res.status(500).json({ success: false, message: 'Failed to update images' })

@@ -6,6 +6,7 @@ const SiteSettings = require('../../shared/models/SiteSettings')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { syncHomeSocial } = require('../../shared/utilities/socialSync')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 const socialKeys = [
   'github', 'linkedin', 'telegram', 'twitter',
@@ -58,6 +59,7 @@ async function publishHomeContent(req, res) {
     await auditLog({ userId: req.user?._id, action: 'PUBLISH', resource: 'HomeContent', resourceId: content._id, details: { publishedAt: content.lastPublishedAt }, req })
     emitToAll('content:updated', { type: 'homepage' })
     emitToAll('home-content:updated')
+    await syncCVContent(['personal', 'summary', 'achievements'])
   } catch (error) {
     console.error('[homepage] publish error:', error)
     res.status(500).json({ success: false, message: 'Failed to publish content' })

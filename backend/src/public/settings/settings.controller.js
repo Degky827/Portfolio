@@ -2,6 +2,7 @@ const Settings = require('../../shared/models/Settings')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { deleteFile } = require('../../infrastructure/storage/storage.service')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 async function getSettings(_req, res) {
   try {
@@ -142,6 +143,7 @@ async function updateSettings(req, res) {
     res.json({ success: true, settings })
     emitToAll('settings:updated', { type: 'portfolio', settings: { projectsPerPage: settings.projectsPerPage, certificatesPerPage: settings.certificatesPerPage, enableAnalytics: settings.enableAnalytics, enableContactForm: settings.enableContactForm } })
     emitToAll('content:updated', { type: 'settings' })
+    await syncCVContent(['personal', 'summary'])
   } catch (error) {
     console.error('[settings] update error:', error)
     res.status(500).json({ success: false, message: 'Failed to update settings' })

@@ -45,6 +45,7 @@ jest.mock('../../../shared/services/healthMonitor', () => ({
   getMonitorStatus: jest.fn(),
   performHealthCheck: jest.fn(),
 }))
+jest.mock('../../../shared/services/cvSyncService', () => ({ syncCVContent: jest.fn(async () => null) }))
 jest.mock('../../../shared/middleware/maintenance', () => ({ setMaintenanceCache: jest.fn() }))
 
 const Visit = require('../../../shared/models/Visit')

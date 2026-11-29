@@ -3,6 +3,7 @@ const { createNotification } = require('../../admin/notifications/notifications.
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 const DEFAULT_CREDENTIALS = [
   {
@@ -208,6 +209,7 @@ async function createCertificate(req, res) {
       req,
     })
     emitToAll('content:updated', { type: 'certificates' })
+    await syncCVContent(['certifications'])
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] createCertificate error:', error)
@@ -264,6 +266,7 @@ async function updateCertificate(req, res) {
       req,
     })
     emitToAll('content:updated', { type: 'certificates' })
+    await syncCVContent(['certifications'])
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] updateCertificate error:', error)
@@ -292,6 +295,7 @@ async function deleteCertificate(req, res) {
       req,
     })
     emitToAll('content:updated', { type: 'certificates' })
+    await syncCVContent(['certifications'])
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] deleteCertificate error:', error)
@@ -320,6 +324,7 @@ async function reorderCertificates(req, res) {
 
     res.json({ success: true, message: 'Certificates reordered successfully' })
     emitToAll('content:updated', { type: 'certificates' })
+    await syncCVContent(['certifications'])
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] reorder error:', error)
@@ -424,6 +429,7 @@ async function updateCertificateSettings(req, res) {
       req,
     })
     emitToAll('content:updated', { type: 'certificates' })
+    await syncCVContent(['certifications'])
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] updateSettings error:', error)
