@@ -106,6 +106,7 @@ app.use(express.json({ strict: true, limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
 app.use(sanitizeMongo)
+// Rate limiter: 1000 requests per 15 minutes per IP
 app.use(globalLimiter)
 app.use(csrfProtection)
 app.use(maintenanceMiddleware)
