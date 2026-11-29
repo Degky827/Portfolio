@@ -16,18 +16,49 @@ export async function getMediaItem(id) {
   return data
 }
 
-export async function uploadMedia(formData, onProgress) {
-  const { data } = await api.post('/media/upload', formData, {
+function buildFormData(dataOrFile, optionsOrProgress, onProgress) {
+  let fd
+  let progressFn = onProgress
+
+  if (dataOrFile instanceof FormData) {
+    fd = dataOrFile
+    if (typeof optionsOrProgress === 'function') {
+      progressFn = optionsOrProgress
+    }
+  } else {
+    // Wrap raw File/Blob into a standard multipart FormData
+    fd = new FormData()
+    fd.append('file', dataOrFile)
+
+    if (optionsOrProgress && typeof optionsOrProgress === 'object') {
+      if (optionsOrProgress.folder) {
+        fd.append('folder', optionsOrProgress.folder)
+      }
+      if (typeof optionsOrProgress.onProgress === 'function') {
+        progressFn = optionsOrProgress.onProgress
+      }
+    } else if (typeof optionsOrProgress === 'function') {
+      progressFn = optionsOrProgress
+    }
+  }
+
+  return { fd, progressFn }
+}
+
+export async function uploadMedia(formDataOrFile, optionsOrProgress, onProgress) {
+  const { fd, progressFn } = buildFormData(formDataOrFile, optionsOrProgress, onProgress)
+  const { data } = await api.post('/media/upload', fd, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    onUploadProgress: onProgress,
+    onUploadProgress: progressFn,
   })
   return data
 }
 
-export async function uploadDocument(formData, onProgress) {
-  const { data } = await api.post('/media/upload-document', formData, {
+export async function uploadDocument(formDataOrFile, optionsOrProgress, onProgress) {
+  const { fd, progressFn } = buildFormData(formDataOrFile, optionsOrProgress, onProgress)
+  const { data } = await api.post('/media/upload-document', fd, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    onUploadProgress: onProgress,
+    onUploadProgress: progressFn,
   })
   return data
 }

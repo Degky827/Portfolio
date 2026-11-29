@@ -15,13 +15,34 @@ const isCloudinaryConfigured = Boolean(
 
 const portfolioStorage = new CloudinaryStorage({
   cloudinary,
-  params: {
-    folder: 'portfolio_assets',
-    resource_type: 'auto',
-    transformation: [
-      { width: 1000, height: 1000, crop: 'limit', quality: 'auto', format: 'auto' },
-    ],
+  params: async (req, file) => {
+    const isVideo = (file.mimetype && file.mimetype.startsWith('video/')) || /\.(mp4|webm|ogg|mov|m4v|mkv|avi)$/i.test(file.originalname)
+    const isDocument = (file.mimetype && file.mimetype === 'application/pdf') || /\.(pdf|doc|docx|xls|xlsx|txt)$/i.test(file.originalname)
+    const folder = req.body?.folder || (isVideo ? 'portfolio_assets/videos' : isDocument ? 'portfolio_assets/documents' : 'portfolio_assets/images')
+
+    if (isVideo) {
+      return {
+        folder,
+        resource_type: 'video',
+      }
+    }
+
+    if (isDocument) {
+      return {
+        folder,
+        resource_type: 'raw',
+      }
+    }
+
+    return {
+      folder,
+      resource_type: 'image',
+      transformation: [
+        { width: 2560, height: 2560, crop: 'limit', quality: 'auto' },
+      ],
+    }
   },
 })
 
 module.exports = { cloudinary, isCloudinaryConfigured, portfolioStorage }
+

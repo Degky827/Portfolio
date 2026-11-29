@@ -12,15 +12,18 @@ async function uploadMedia(req, res) {
     const file = req.file
     const url = file.path
     const publicId = file.filename
+    const isVideo = (file.mimetype && file.mimetype.startsWith('video/')) || /\.(mp4|webm|ogg|mov|m4v|mkv|avi|wmv)$/i.test(file.originalname)
+    const isImage = (file.mimetype && file.mimetype.startsWith('image/')) || /\.(jpg|jpeg|png|gif|webp|svg|avif|bmp|ico)$/i.test(file.originalname)
+    const fileType = isVideo ? 'video' : isImage ? 'image' : 'document'
 
     const media = await Media.create({
       filename: publicId || file.filename,
       originalName: file.originalname,
       publicId,
       url,
-      fileType: file.mimetype.startsWith('video/') ? 'video' : file.mimetype.startsWith('image/') ? 'image' : 'document',
-      mimeType: file.mimetype,
-      fileSize: file.size,
+      fileType,
+      mimeType: file.mimetype || (isVideo ? 'video/mp4' : isImage ? 'image/jpeg' : 'application/octet-stream'),
+      fileSize: file.size || 0,
       folder: req.body.folder || 'general',
       uploadedBy: req.user?._id || null,
     })

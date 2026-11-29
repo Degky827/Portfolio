@@ -3,6 +3,7 @@ import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion'
 import { ExternalLink, Info } from 'lucide-react'
 import ProjectDetailsModal from './ProjectDetailsModal'
 import WindowsOSScreen from './WindowsOSScreen'
+import ProjectTechPill from './ProjectTechPill'
 
 const SPRING = { stiffness: 300, damping: 25, mass: 0.5 }
 
@@ -119,11 +120,11 @@ export default function ProjectMonitorCard({ project, index, shouldReduceMotion,
               <div className="w-[88%] h-2 bg-black/15 dark:bg-black/50 blur-[3px] rounded-full mx-auto -mt-0.5 pointer-events-none" />
             </div>
 
-            {/* Bottom: Card Content with Name, Status, and Action Buttons */}
+            {/* Bottom: Card Content with Name, Status, Description, Tech Icons, and Action Buttons */}
             <div className="px-1 text-left flex-1 flex flex-col justify-between pt-1">
               <div>
                 {/* Headline & Status Badge */}
-                <div className="flex items-start justify-between gap-2 mb-2">
+                <div className="flex items-start justify-between gap-2 mb-1.5">
                   <h3
                     className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight select-none line-clamp-1 leading-snug flex-1"
                     title={title}
@@ -137,6 +138,20 @@ export default function ProjectMonitorCard({ project, index, shouldReduceMotion,
                     <span>{project?.status || 'Online'}</span>
                   </span>
                 </div>
+
+                {/* Technologies / Languages with Auto Brand Icons */}
+                {techs && techs.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                    {techs.slice(0, 5).map((tech, i) => (
+                      <ProjectTechPill key={i} name={tech} size="sm" />
+                    ))}
+                    {techs.length > 5 && (
+                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">
+                        +{techs.length - 5}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Bottom Actions Section */}

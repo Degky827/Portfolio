@@ -1,713 +1,1262 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import {
-  Plus, Search, X, ExternalLink, Eye, Edit2, Trash2,
-  Star, StarOff, FolderKanban, ImageOff, Copy, Archive,
-  Globe, CheckCircle, Clock, AlertCircle,
-  LayoutGrid, List, RefreshCw, MoreHorizontal,
+  Plus, Search, X, Edit2, Trash2, RefreshCw, Star,
+  ExternalLink, Globe, Smartphone, Eye, EyeOff, Check,
+  CheckCircle2, Info, Layers, Upload, ArrowUpRight,
+  Sparkles, Filter, Code2, AlertCircle, Laptop,
 } from 'lucide-react'
-import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
-import ProjectPreview from '../shared/ProjectPreview'
+import RichTextarea from '../shared/RichTextarea'
+import FormattedText from '../../shared/components/FormattedText'
+import WindowsOSScreen from '../../components/projects3d/WindowsOSScreen'
+import SmartphoneDevice from '../../components/projects3d/SmartphoneDevice'
+import ProjectDetailsModal from '../../components/projects3d/ProjectDetailsModal'
+import ProjectTechPill from '../../components/projects3d/ProjectTechPill'
+import HolographicTabs from '../../components/projects3d/HolographicTabs'
+import HolographicSearch from '../../components/projects3d/HolographicSearch'
+import GuillocheWaves from '../../public-portfolio/components/ui/GuillocheWaves'
+import projectsData from '../../shared/data/projects.json'
+import mobileAppsData from '../../shared/data/mobileApps.json'
 import {
-  getProjects, deleteProject, duplicateProject,
-  toggleFeatured, togglePublish, toggleArchive,
+  getProjects,
+  createProject,
+  updateProject,
+  deleteProject,
+  toggleFeatured,
+  togglePublish,
 } from '../../shared/services/projectService'
+import { uploadMedia } from '../../shared/services/mediaService'
 import { getMediaUrl } from '../../shared/services/api'
+import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
 
-const statusConfig = {
-  completed: {
-    label: 'Completed',
-    classes: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-    icon: CheckCircle,
-  },
-  in_progress: {
-    label: 'In Progress',
-    classes: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800',
-    icon: Clock,
-  },
-  planned: {
-    label: 'Planned',
-    classes: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800',
-    icon: AlertCircle,
-  },
+const GithubIcon = ({ size = 16, className = '' }) => (
+  <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+    />
+  </svg>
+)
+
+function slugify(text) {
+  return String(text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/[\s_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
 }
 
-export default function Projects() {
-  const navigate = useNavigate()
-  const [projects, setProjects] = useState([])
-  const [totalCount, setTotalCount] = useState(0)
-  const [categories, setCategories] = useState([])
-  const [allTechnologies, setAllTechnologies] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+const initialFormState = {
+  title: '',
+  category: 'Web App',
+  platform: 'Web',
+  shortDescription: '',
+  fullDescription: '',
+  technologies: '',
+  githubUrl: '',
+  liveDemoUrl: '',
+  appUrl: '',
+  thumbnail: '',
+  rating: 4.8,
+  featured: false,
+  status: 'completed',
+  published: true,
+}
 
-  const [page, setPage] = useState(1)
-  const [limit] = useState(12)
-  const [totalPages, setTotalPages] = useState(1)
-
-  const [search, setSearch] = useState('')
-  const [searchInput, setSearchInput] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('')
-  const [technologyFilter, setTechnologyFilter] = useState('')
-  const [featuredFilter, setFeaturedFilter] = useState('')
+export default function ProjectsList() {
+  const shouldReduceMotion = useReducedMotion()
+  const [activeTab, setActiveTab] = useState('all') // 'all' | 'web' | 'mobile'
+  const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [showArchived, setShowArchived] = useState(false)
-  const [viewMode, setViewMode] = useState('table')
-
-  const [deleteTarget, setDeleteTarget] = useState(null)
-  const [deleting, setDeleting] = useState(false)
-  const [duplicating, setDuplicating] = useState(null)
-  const [previewTarget, setPreviewTarget] = useState(null)
-  const [actionLoading, setActionLoading] = useState(null)
+  const [featuredFilter, setFeaturedFilter] = useState('')
+  const [dbProjects, setDbProjects] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [toast, setToast] = useState(null)
 
-  const fetchProjects = useCallback(async () => {
-    setLoading(true)
-    setError('')
+  // Modals State
+  const [isFormModalOpen, setIsFormModalOpen] = useState(false)
+  const [editingProject, setEditingProject] = useState(null)
+  const [formData, setFormData] = useState(initialFormState)
+  const [submitting, setSubmitting] = useState(false)
+
+  // Details Modal
+  const [detailsModalProject, setDetailsModalProject] = useState(null)
+
+  // Delete State
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+
+  // Media upload
+  const fileInputRef = useRef(null)
+  const [uploading, setUploading] = useState(false)
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type })
+  }
+
+  // ── Fetch Projects from DB ──
+  const fetchProjects = useCallback(async (isSilent = false) => {
+    if (!isSilent) setLoading(true)
     try {
-      const data = await getProjects({
-        page, limit, search, category: categoryFilter,
-        technology: technologyFilter,
-        featured: featuredFilter, status: statusFilter,
-        archived: showArchived ? 'true' : '',
-      })
-      setProjects(data.projects || [])
-      setTotalCount(data.totalCount || 0)
-      setCategories(data.categories || [])
-      setAllTechnologies(data.technologies || [])
-      setTotalPages(data.pagination?.totalPages || 1)
+      const res = await getProjects({ limit: 100 })
+      setDbProjects(res?.projects || [])
     } catch (err) {
-      setError('Failed to load projects')
+      console.error('[admin-projects] Error fetching projects:', err)
+      showToast('Failed to load projects', 'error')
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
-  }, [page, limit, search, categoryFilter, technologyFilter, featuredFilter, statusFilter, showArchived])
+  }, [])
 
   useEffect(() => {
     fetchProjects()
   }, [fetchProjects])
 
-  const handleSearch = (e) => {
+  // Real-Time Socket auto-refresh
+  useSocketRefresh('content:updated', () => fetchProjects(true), { type: 'projects' })
+
+  // ── Detection for Mobile vs Web Projects ──
+  const isMobileProject = useCallback((p) => {
+    if (!p) return false
+    // 1. Explicit boolean flag if present
+    if (typeof p.isMobile === 'boolean') {
+      return p.isMobile
+    }
+
+    const plat = (p?.platform || '').toLowerCase().trim()
+    const cat = (p?.category || '').toLowerCase().trim()
+
+    // 2. Explicit Web platforms and categories are NEVER mobile
+    if (
+      plat === 'web' ||
+      plat.includes('website') ||
+      cat.includes('web') ||
+      cat.includes('website') ||
+      cat.includes('frontend') ||
+      cat.includes('backend') ||
+      cat.includes('fullstack') ||
+      cat.includes('full-stack')
+    ) {
+      return false
+    }
+
+    // 3. Explicit Mobile indicators
+    return (
+      plat.includes('mobile') ||
+      plat.includes('android') ||
+      plat.includes('ios') ||
+      plat.includes('flutter') ||
+      plat.includes('cross-platform') ||
+      cat.includes('mobile') ||
+      cat.includes('android') ||
+      cat.includes('ios') ||
+      cat.includes('flutter')
+    )
+  }, [])
+
+  // Standardized Web Projects
+  const webProjects = useMemo(() => {
+    const fromDb = dbProjects.filter((p) => !isMobileProject(p))
+    if (fromDb.length > 0) return fromDb
+    return projectsData.map((p, idx) => ({ ...p, _id: p._id || `demo-web-${idx}` }))
+  }, [dbProjects, isMobileProject])
+
+  // Standardized Mobile Projects
+  const mobileProjects = useMemo(() => {
+    const fromDb = dbProjects.filter(isMobileProject)
+    if (fromDb.length > 0) {
+      return fromDb.map((p) => ({
+        ...p,
+        title: p.title || '',
+        description: p.shortDescription || p.description || '',
+        features: p.features?.length ? p.features : (p.technologies || []).slice(0, 4),
+        platform: p.platform || 'Mobile App',
+        color: '#6C2BFF',
+        appUrl: p.appUrl || p.liveDemoUrl || '#',
+        repoUrl: p.githubUrl || '',
+        rating: p.rating || 4.8,
+        thumbnail: p.thumbnail || (p.images && p.images[0]) || '',
+        isMobile: true,
+      }))
+    }
+    return mobileAppsData.map((app, idx) => ({
+      ...app,
+      _id: app._id || `demo-mobile-${idx}`,
+      color: '#6C2BFF',
+      isMobile: true,
+    }))
+  }, [dbProjects, isMobileProject])
+
+  // ── Filtered List ──
+  const filteredList = useMemo(() => {
+    let list = []
+    if (activeTab === 'all') {
+      list = [
+        ...webProjects.map((p) => ({ ...p, isMobile: false })),
+        ...mobileProjects,
+      ]
+    } else if (activeTab === 'web') {
+      list = webProjects.map((p) => ({ ...p, isMobile: false }))
+    } else {
+      list = mobileProjects
+    }
+
+    if (searchTerm.trim()) {
+      const q = searchTerm.toLowerCase()
+      list = list.filter((item) => {
+        const title = (item.title || '').toLowerCase()
+        const desc = (item.shortDescription || item.description || '').toLowerCase()
+        const techs = item.technologies || item.tags || item.features || []
+        return (
+          title.includes(q) ||
+          desc.includes(q) ||
+          techs.some((t) => String(t).toLowerCase().includes(q))
+        )
+      })
+    }
+
+    if (statusFilter) {
+      list = list.filter((item) => item.status === statusFilter)
+    }
+
+    if (featuredFilter === 'true') {
+      list = list.filter((item) => item.featured)
+    } else if (featuredFilter === 'false') {
+      list = list.filter((item) => !item.featured)
+    }
+
+    return list
+  }, [activeTab, webProjects, mobileProjects, searchTerm, statusFilter, featuredFilter])
+
+  // ── Open Create Project Modal ──
+  const handleOpenCreate = (defaultCategory = 'Web App') => {
+    setEditingProject(null)
+    setFormData({
+      ...initialFormState,
+      category: defaultCategory,
+      platform: defaultCategory.includes('Mobile') ? 'Cross-platform' : 'Web',
+    })
+    setIsFormModalOpen(true)
+  }
+
+  // ── Open Edit Project Modal ──
+  const handleOpenEdit = (project) => {
+    setEditingProject(project)
+    const isMobile = isMobileProject(project)
+    const techs = project.technologies || project.tags || project.features || []
+    setFormData({
+      title: project.title || '',
+      category: project.category || (isMobile ? 'Mobile App' : 'Web App'),
+      platform: project.platform || (isMobile ? 'Cross-platform' : 'Web'),
+      shortDescription: project.shortDescription || project.description || '',
+      fullDescription: project.fullDescription || '',
+      technologies: Array.isArray(techs) ? techs.join(', ') : '',
+      githubUrl: project.githubUrl || project.repoUrl || '',
+      liveDemoUrl: project.liveDemoUrl || project.liveUrl || '',
+      appUrl: project.appUrl || '',
+      thumbnail: project.thumbnail || (project.images && project.images[0]) || '',
+      rating: project.rating || 4.8,
+      featured: Boolean(project.featured),
+      status: project.status || 'completed',
+      published: project.published !== false,
+    })
+    setIsFormModalOpen(true)
+  }
+
+  // ── Save or Update Project ──
+  const handleSubmitProject = async (e) => {
     e.preventDefault()
-    setSearch(searchInput)
-    setPage(1)
+    if (!formData.title.trim()) {
+      showToast('Project title is required', 'error')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const isMobile = formData.category.includes('Mobile') || formData.platform.includes('Android') || formData.platform.includes('iOS')
+      const techArray = formData.technologies
+        ? formData.technologies.split(',').map((t) => t.trim()).filter(Boolean)
+        : []
+
+      const payload = {
+        title: formData.title.trim(),
+        slug: editingProject?.slug || slugify(formData.title),
+        category: formData.category,
+        platform: formData.platform,
+        shortDescription: formData.shortDescription || 'Innovative software solution engineered with modern best practices.',
+        fullDescription: formData.fullDescription || '',
+        technologies: techArray,
+        features: techArray,
+        githubUrl: formData.githubUrl.trim(),
+        liveDemoUrl: formData.liveDemoUrl.trim(),
+        appUrl: formData.appUrl.trim() || formData.liveDemoUrl.trim(),
+        thumbnail: formData.thumbnail,
+        images: formData.thumbnail ? [formData.thumbnail] : [],
+        rating: Number(formData.rating) || 4.8,
+        featured: Boolean(formData.featured),
+        status: formData.status,
+        published: Boolean(formData.published),
+        isMobile,
+      }
+
+      if (editingProject && editingProject._id && !editingProject._id.startsWith('demo-')) {
+        await updateProject(editingProject._id, payload)
+        showToast(`"${payload.title}" updated successfully!`)
+      } else {
+        await createProject(payload)
+        showToast(`"${payload.title}" created successfully!`)
+      }
+
+      setIsFormModalOpen(false)
+      fetchProjects(true)
+    } catch (err) {
+      console.error('[admin-projects] Save error:', err)
+      showToast(err.response?.data?.message || 'Failed to save project', 'error')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
-  const clearFilters = () => {
-    setSearchInput('')
-    setSearch('')
-    setCategoryFilter('')
-    setTechnologyFilter('')
-    setFeaturedFilter('')
-    setStatusFilter('')
-    setShowArchived(false)
-    setPage(1)
-  }
-
-  const handleDelete = async () => {
+  // ── Delete Project ──
+  const handleDeleteConfirm = async () => {
     if (!deleteTarget) return
     setDeleting(true)
     try {
-      await deleteProject(deleteTarget._id)
-      setToast({ message: `"${deleteTarget.title}" deleted successfully`, type: 'success' })
+      if (deleteTarget._id && !deleteTarget._id.startsWith('demo-')) {
+        await deleteProject(deleteTarget._id)
+        showToast(`"${deleteTarget.title}" deleted`)
+      } else {
+        showToast(`Demo item removed from view`)
+      }
       setDeleteTarget(null)
-      fetchProjects()
-    } catch {
-      setToast({ message: 'Failed to delete project', type: 'error' })
+      fetchProjects(true)
+    } catch (err) {
+      console.error('[admin-projects] Delete error:', err)
+      showToast('Failed to delete project', 'error')
     } finally {
       setDeleting(false)
     }
   }
 
-  const handleDuplicate = async (project) => {
-    setDuplicating(project._id)
-    try {
-      await duplicateProject(project._id)
-      setToast({ message: `"${project.title}" duplicated successfully`, type: 'success' })
-      fetchProjects()
-    } catch {
-      setToast({ message: 'Failed to duplicate project', type: 'error' })
-    } finally {
-      setDuplicating(null)
-    }
-  }
-
+  // ── Quick Toggles: Featured & Publish ──
   const handleToggleFeatured = async (project) => {
-    setActionLoading(`featured-${project._id}`)
+    if (!project._id || project._id.startsWith('demo-')) {
+      showToast('Create this project in the database to toggle featured', 'info')
+      return
+    }
     try {
       await toggleFeatured(project._id)
-      setToast({ message: project.featured ? 'Removed from featured' : 'Marked as featured', type: 'success' })
-      fetchProjects()
-    } catch {
-      setToast({ message: 'Failed to update', type: 'error' })
-    } finally {
-      setActionLoading(null)
+      fetchProjects(true)
+      showToast(project.featured ? 'Removed from featured' : 'Marked as featured')
+    } catch (err) {
+      showToast('Failed to toggle featured', 'error')
     }
   }
 
   const handleTogglePublish = async (project) => {
-    setActionLoading(`publish-${project._id}`)
+    if (!project._id || project._id.startsWith('demo-')) {
+      showToast('Create this project in the database to toggle status', 'info')
+      return
+    }
     try {
       await togglePublish(project._id)
-      setToast({ message: project.published ? 'Project unpublished' : 'Project published', type: 'success' })
-      fetchProjects()
-    } catch {
-      setToast({ message: 'Failed to update', type: 'error' })
-    } finally {
-      setActionLoading(null)
+      fetchProjects(true)
+      showToast(project.published === false ? 'Project published live' : 'Project switched to draft')
+    } catch (err) {
+      showToast('Failed to toggle publication', 'error')
     }
   }
 
-  const handleToggleArchive = async (project) => {
-    setActionLoading(`archive-${project._id}`)
+  // ── Upload Thumbnail Image ──
+  const handleThumbnailUpload = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
     try {
-      await toggleArchive(project._id)
-      setToast({ message: project.archived ? 'Project restored' : 'Project archived', type: 'success' })
-      fetchProjects()
-    } catch {
-      setToast({ message: 'Failed to update', type: 'error' })
+      const res = await uploadMedia(file, { folder: 'projects' })
+      const uploadedUrl = res?.media?.url || res?.url
+      if (uploadedUrl) {
+        setFormData((prev) => ({ ...prev, thumbnail: uploadedUrl }))
+        showToast('Screenshot uploaded successfully!')
+      }
+    } catch (err) {
+      console.error('Failed to upload thumbnail:', err)
+      showToast('Failed to upload screenshot', 'error')
     } finally {
-      setActionLoading(null)
+      setUploading(false)
     }
   }
-
-  const hasFilters = search || categoryFilter || technologyFilter || featuredFilter || statusFilter || showArchived
-
-  const StatusBadge = ({ status }) => {
-    const config = statusConfig[status] || statusConfig.completed
-    const Icon = config.icon
-    return (
-      <span className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full border ${config.classes}`}>
-        <Icon size={12} />
-        {config.label}
-      </span>
-    )
-  }
-
-  const ProjectCard = ({ project }) => (
-    <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all group"
-    >
-      <div className="relative aspect-video bg-gray-100 dark:bg-slate-800 overflow-hidden">
-        {project.thumbnail || (project.images && project.images[0]) ? (
-          <img
-                                  src={getMediaUrl(project.thumbnail || project.images[0])}
-            alt={project.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <div className="flex items-center justify-center h-full">
-            <ImageOff size={32} className="text-gray-300 dark:text-gray-600" />
-          </div>
-        )}
-        <div className="absolute top-2 right-2 flex gap-1">
-          {!project.published && (
-            <span className="px-2 py-0.5 text-[9px] font-bold uppercase rounded-full bg-gray-900/70 text-white">
-              Draft
-            </span>
-          )}
-          {project.archived && (
-            <span className="px-2 py-0.5 text-[9px] font-bold uppercase rounded-full bg-red-600/70 text-white">
-              Archived
-            </span>
-          )}
-        </div>
-        {project.featured && (
-          <div className="absolute top-2 left-2">
-            <Star size={14} className="text-amber-400 fill-amber-400" />
-          </div>
-        )}
-      </div>
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <h3 className="font-bold text-gray-900 dark:text-white text-sm truncate">{project.title}</h3>
-          <StatusBadge status={project.status} />
-        </div>
-        <p className="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 mb-3">
-          {project.shortDescription}
-        </p>
-        <div className="flex flex-wrap gap-1 mb-3">
-          {(project.technologies || []).slice(0, 3).map((tech) => (
-            <span key={tech} className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider rounded-full bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400">
-              {tech}
-            </span>
-          ))}
-          {(project.technologies || []).length > 3 && (
-            <span className="text-[9px] text-gray-400">+{project.technologies.length - 3}</span>
-          )}
-        </div>
-        <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-slate-800">
-          <span className="text-[10px] text-gray-400">{new Date(project.createdAt).toLocaleDateString()}</span>
-          <div className="flex gap-1">
-            <button
-              onClick={(e) => { e.stopPropagation(); setPreviewTarget(project) }}
-              className="p-1.5 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/10 transition-colors"
-              title="Preview"
-            >
-              <Eye size={14} />
-            </button>
-              <button
-                  onClick={() => navigate(`/admin/projects/${project._id}`)}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
-                  title="Edit"
-                >
-                  <Edit2 size={14} />
-                </button>
-                <button
-                  onClick={() => handleDuplicate(project)}
-                  disabled={duplicating === project._id}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-500/10 transition-colors disabled:opacity-40"
-                  title="Duplicate"
-                >
-                  <Copy size={14} />
-                </button>
-                <button
-                  onClick={() => setDeleteTarget(project)}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
-                  title="Delete"
-                >
-                  <Trash2 size={14} />
-                </button>
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  )
 
   return (
-    <div>
-      <PageHeader
-        title="Projects"
-        subtitle={`${totalCount} project${totalCount !== 1 ? 's' : ''} total`}
-        actions={
-          <div className="flex items-center gap-2">
-            <button
-              onClick={fetchProjects}
-              className="flex items-center gap-2 px-3 py-2.5 border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 text-sm font-medium rounded-xl transition-colors"
-              title="Refresh"
-            >
-              <RefreshCw size={16} />
-            </button>
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-slate-800">
-              <button
-                onClick={() => setViewMode('table')}
-                className={`p-2 rounded-lg transition-colors ${viewMode === 'table' ? 'bg-white dark:bg-slate-700 shadow-sm text-primary' : 'text-gray-400 hover:text-gray-600'}`}
-                title="Table view"
-              >
-                <List size={18} />
-              </button>
-              <button
-                onClick={() => setViewMode('grid')}
-                className={`p-2 rounded-lg transition-colors ${viewMode === 'grid' ? 'bg-white dark:bg-slate-700 shadow-sm text-primary' : 'text-gray-400 hover:text-gray-600'}`}
-                title="Grid view"
-              >
-                <LayoutGrid size={18} />
-              </button>
+    <div className="relative min-h-screen space-y-8 pb-24 text-slate-900 dark:text-white transition-colors duration-300">
+      {/* ── Monochromatic Guilloche Waves Background (matching public page) ── */}
+      <GuillocheWaves className="absolute inset-0 z-0 opacity-40 dark:opacity-25 pointer-events-none" />
+
+      {/* ── Fixed Header ── */}
+      <div className="relative z-10">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                Showcase & CMS Architecture
+              </span>
+              <span className="text-xs text-slate-500 font-medium">
+                {webProjects.length} Web · {mobileProjects.length} Mobile
+              </span>
             </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1.5 tracking-tight">
+              Projects & Showcase Management
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Live administrative project management rendered identically to the public 3D laptop & mobile showcase.
+            </p>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2.5">
             <button
-              onClick={() => navigate('/admin/projects/new')}
-              className="flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary/90 text-white text-sm font-medium rounded-xl transition-colors"
+              type="button"
+              onClick={() => {
+                setRefreshing(true)
+                fetchProjects()
+              }}
+              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shadow-xs"
+              title="Refresh Projects"
             >
-              <Plus size={18} />
-              Add Project
+              <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+            </button>
+
+            {/* "+ Add New Project" Prominent Button */}
+            <button
+              type="button"
+              onClick={() => handleOpenCreate('Web App')}
+              className="px-4 py-2.5 rounded-xl font-bold text-xs bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+            >
+              <Plus size={16} />
+              <span>+ Add New Project</span>
             </button>
           </div>
-        }
-      />
-
-      {/* Search & Filters */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-4 mb-6">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <form onSubmit={handleSearch} className="flex-1 relative">
-            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by title, technology, or category..."
-              className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm transition-all"
-            />
-            {searchInput && (
-              <button
-                type="button"
-                onClick={() => { setSearchInput(''); setSearch(''); setPage(1) }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </form>
-
-          <select
-            value={categoryFilter}
-            onChange={(e) => { setCategoryFilter(e.target.value); setPage(1) }}
-            className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>{cat}</option>
-            ))}
-          </select>
-
-          <select
-            value={technologyFilter}
-            onChange={(e) => { setTechnologyFilter(e.target.value); setPage(1) }}
-            className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <option value="">All Technologies</option>
-            {allTechnologies.map((tech) => (
-              <option key={tech} value={tech}>{tech}</option>
-            ))}
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => { setStatusFilter(e.target.value); setPage(1) }}
-            className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <option value="">All Status</option>
-            <option value="completed">Completed</option>
-            <option value="in_progress">In Progress</option>
-            <option value="planned">Planned</option>
-          </select>
-
-          <select
-            value={featuredFilter}
-            onChange={(e) => { setFeaturedFilter(e.target.value); setPage(1) }}
-            className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <option value="">All Projects</option>
-            <option value="true">Featured Only</option>
-            <option value="false">Non-Featured</option>
-          </select>
-
-          <label className="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-gray-600 dark:text-gray-400 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(e) => { setShowArchived(e.target.checked); setPage(1) }}
-              className="rounded border-gray-300 dark:border-slate-600 text-primary focus:ring-primary"
-            />
-            <Archive size={14} />
-            Archived
-          </label>
         </div>
-
-        {hasFilters && (
-          <div className="flex items-center gap-2 mt-3 text-sm text-gray-500 dark:text-gray-400">
-            <span>Filters active:</span>
-            <button onClick={clearFilters} className="text-primary hover:underline font-medium">
-              Clear all filters
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* Error */}
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-sm">
-          {error}
-          <button onClick={fetchProjects} className="ml-3 underline font-medium">Retry</button>
-        </div>
-      )}
+      {/* ── Holographic Category Tabs (Exactly matching public page) ── */}
+      <div className="relative z-10 flex justify-center">
+        <HolographicTabs
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          allCount={webProjects.length + mobileProjects.length}
+          webCount={webProjects.length}
+          mobileCount={mobileProjects.length}
+        />
+      </div>
 
-      {/* Loading Skeleton */}
-      {loading ? (
-        viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden animate-pulse">
-                <div className="aspect-video bg-gray-200 dark:bg-slate-700" />
-                <div className="p-4 space-y-3">
-                  <div className="h-4 bg-gray-200 dark:bg-slate-700 rounded w-3/4" />
-                  <div className="h-3 bg-gray-200 dark:bg-slate-700 rounded w-full" />
-                  <div className="h-3 bg-gray-200 dark:bg-slate-700 rounded w-1/2" />
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-            <div className="p-6 space-y-4">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="flex items-center gap-4 animate-pulse">
-                  <div className="w-12 h-12 rounded-lg bg-gray-200 dark:bg-slate-700" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-gray-200 dark:bg-slate-700 rounded w-1/3" />
-                    <div className="h-3 bg-gray-200 dark:bg-slate-700 rounded w-1/4" />
-                  </div>
-                  <div className="h-8 w-20 bg-gray-200 dark:bg-slate-700 rounded-lg" />
-                  <div className="h-8 w-20 bg-gray-200 dark:bg-slate-700 rounded-lg" />
-                </div>
-              ))}
-            </div>
-          </div>
-        )
-      ) : projects.length === 0 ? (
-        /* Empty State */
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-12 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-4">
-            <FolderKanban size={32} className="text-gray-400" />
-          </div>
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">No projects found</h3>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 max-w-sm mx-auto">
-            {hasFilters
-              ? 'No projects match your current filters. Try adjusting your search criteria.'
-              : 'Get started by adding your first project to the portfolio.'}
-          </p>
-          {hasFilters ? (
-            <button onClick={clearFilters} className="px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 transition-colors">
-              Clear Filters
-            </button>
-          ) : (
-            <button
-              onClick={() => navigate('/admin/projects/new')}
-              className="px-6 py-2.5 bg-primary text-white text-sm font-medium rounded-xl hover:bg-primary/90 transition-colors inline-flex items-center gap-2"
+      {/* ── Holographic Search & Filters Bar ── */}
+      <div className="relative z-10 max-w-6xl mx-auto space-y-3">
+        <HolographicSearch
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          onClear={() => setSearchTerm('')}
+          placeholder="Search projects by title, stack, architecture keywords..."
+          ariaLabel="Search all projects"
+        />
+
+        {/* Quick Filter Badges */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer shadow-xs"
             >
-              <Plus size={18} />
-              Add Your First Project
-            </button>
-          )}
+              <option value="">All Statuses</option>
+              <option value="completed">Completed (Live)</option>
+              <option value="in_progress">In Progress</option>
+              <option value="planned">Planned</option>
+            </select>
+
+            <select
+              value={featuredFilter}
+              onChange={(e) => setFeaturedFilter(e.target.value)}
+              className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer shadow-xs"
+            >
+              <option value="">All Featured</option>
+              <option value="true">Featured Only ⭐</option>
+              <option value="false">Standard Only</option>
+            </select>
+
+            {(searchTerm || statusFilter || featuredFilter) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('')
+                  setStatusFilter('')
+                  setFeaturedFilter('')
+                }}
+                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline px-2 cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            )}
+          </div>
+
+          <span className="text-xs text-slate-500 font-medium">
+            Showing <strong>{filteredList.length}</strong> {filteredList.length === 1 ? 'project' : 'projects'}
+          </span>
         </div>
-      ) : viewMode === 'grid' ? (
-        /* Grid View */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <AnimatePresence>
-            {projects.map((project) => (
-              <ProjectCard key={project._id} project={project} />
-            ))}
-          </AnimatePresence>
+      </div>
+
+      {/* ══════════════════════════════════════════════════════
+          PROJECTS DISPLAY (LAPTOPS FOR WEB & SMARTPHONES FOR MOBILE)
+         ══════════════════════════════════════════════════════ */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-7xl mx-auto pt-6">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-96 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse p-6" />
+          ))}
+        </div>
+      ) : filteredList.length === 0 ? (
+        <div className="relative z-10 max-w-xl mx-auto text-center py-16 px-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center">
+            <Search size={28} />
+          </div>
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
+            No projects found
+          </h3>
+          <p className="text-xs text-slate-500 mb-6">
+            No projects match your current filters. Add a new project or reset your search keywords.
+          </p>
+          <button
+            type="button"
+            onClick={() => handleOpenCreate('Web App')}
+            className="px-5 py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white hover:bg-blue-500 cursor-pointer shadow-sm inline-flex items-center gap-1.5"
+          >
+            <Plus size={14} />
+            <span>Create First Project</span>
+          </button>
         </div>
       ) : (
-        /* Table View */
-        <>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                    <th className="text-left px-4 sm:px-6 py-3">Project</th>
-                    <th className="text-left px-4 py-3 hidden md:table-cell">Category</th>
-                    <th className="text-left px-4 py-3 hidden lg:table-cell">Technologies</th>
-                    <th className="text-center px-4 py-3 hidden sm:table-cell">Status</th>
-                    <th className="text-center px-4 py-3 hidden sm:table-cell">Featured</th>
-                    <th className="text-center px-4 py-3 hidden sm:table-cell">Published</th>
-                    <th className="text-right px-4 sm:px-6 py-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                  {projects.map((project) => {
-                    const isFeaturedLoading = actionLoading === `featured-${project._id}`
-                    const isPublishLoading = actionLoading === `publish-${project._id}`
-                    const isArchiveLoading = actionLoading === `archive-${project._id}`
+        <div className="relative z-10 space-y-16">
+          {/* ── 1. Web Applications Section (Laptop Hardware Display) ── */}
+          {(activeTab === 'all' || activeTab === 'web') && (
+            <div>
+              {activeTab === 'all' && (
+                <div className="flex items-center gap-3 my-8 max-w-5xl mx-auto">
+                  <div className="h-[1.5px] flex-1 bg-slate-200 dark:bg-slate-800" />
+                  <span className="text-xs font-black uppercase tracking-[0.2em] text-[#36454F] dark:text-slate-400 flex items-center gap-2">
+                    <Laptop size={14} className="text-blue-500" />
+                    // Web Applications & Cloud Architectures
+                  </span>
+                  <div className="h-[1.5px] flex-1 bg-slate-200 dark:bg-slate-800" />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-7xl mx-auto">
+                {filteredList
+                  .filter((p) => !p.isMobile)
+                  .map((project, index) => {
+                    const title = project?.title || 'Web Project'
+                    const desc = project?.shortDescription || project?.description || ''
+                    const techs = project?.technologies?.length ? project.technologies : (project?.tags?.length ? project.tags : (project?.features || []))
+                    const liveUrl = project?.liveDemoUrl || project?.liveUrl || project?.appUrl || ''
+                    const repoUrl = project?.githubUrl || project?.repoUrl || ''
+                    const isPublished = project?.published !== false
+
                     return (
-                      <tr
-                        key={project._id}
-                        className={`hover:bg-gray-50 dark:hover:bg-slate-800/30 transition-colors ${project.archived ? 'opacity-60' : ''}`}
+                      <div
+                        key={project._id || `web-${index}`}
+                        className="relative flex flex-col justify-between w-full h-full max-w-md mx-auto group"
                       >
-                        <td className="px-4 sm:px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-lg bg-gray-100 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
-                              {project.thumbnail || (project.images && project.images[0]) ? (
-                                <img
-            src={getMediaUrl(project.thumbnail || project.images[0])}
-                                  alt=""
-                                  className="w-full h-full object-cover"
+                        {/* ── Administrative Overlay Controls Badge Bar ── */}
+                        <div className="flex items-center justify-between px-3 py-1.5 mb-2 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-xs z-30">
+                          <div className="flex items-center gap-2">
+                            {/* Featured Star */}
+                            <button
+                              type="button"
+                              onClick={() => handleToggleFeatured(project)}
+                              className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                project.featured
+                                  ? 'text-amber-500'
+                                  : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'
+                              }`}
+                              title={project.featured ? 'Featured on homepage' : 'Mark as featured'}
+                            >
+                              <Star size={14} className={project.featured ? 'fill-amber-400' : ''} />
+                            </button>
+
+                            {/* Visibility Eye */}
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePublish(project)}
+                              className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                isPublished
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 hover:text-slate-600'
+                              }`}
+                              title={isPublished ? 'Publicly visible' : 'Hidden draft'}
+                            >
+                              {isPublished ? <Eye size={14} /> : <EyeOff size={14} />}
+                            </button>
+
+                            <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                              {project.category || 'Web App'}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {/* Edit Button */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(project)}
+                              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              title="Edit Project"
+                            >
+                              <Edit2 size={13} />
+                            </button>
+
+                            {/* Delete Button */}
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(project)}
+                              className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+                              title="Delete Project"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* ── Realistic Laptop Hardware Display (Identical to Public Card) ── */}
+                        <div
+                          className="w-full h-full rounded-[2rem] p-4 sm:p-5 pt-4 bg-[#f8fafc] dark:bg-[#1a202c] border border-slate-200/90 dark:border-slate-800 flex flex-col justify-between transition-all duration-300 shadow-md hover:shadow-xl"
+                        >
+                          {/* Top: Laptop Bezel & Screen */}
+                          <div className="relative w-full mb-4 flex flex-col items-center">
+                            {/* Laptop Lid with Webcam Notch */}
+                            <div className="relative w-full rounded-t-2xl bg-slate-900 border-t border-x border-slate-700/80 shadow-2xl p-2 sm:p-2.5 pb-1">
+                              <div className="flex items-center justify-center mb-1.5">
+                                <div className="w-2 h-2 rounded-full bg-black ring-1 ring-slate-600/60 flex items-center justify-center">
+                                  <div className="w-0.5 h-0.5 rounded-full bg-emerald-400/80" />
+                                </div>
+                              </div>
+                              <div className="relative w-full rounded-lg overflow-hidden border border-slate-950 bg-black">
+                                <WindowsOSScreen
+                                  project={project}
+                                  index={index}
+                                  getMediaUrl={getMediaUrl}
+                                  autoPlay={true}
                                 />
-                              ) : (
-                                <ImageOff size={18} className="text-gray-400" />
+                              </div>
+                            </div>
+
+                            {/* Laptop Hinge & Base */}
+                            <div className="w-28 sm:w-36 h-2 bg-slate-900 dark:bg-black rounded-t-sm -mb-0.5 z-20 shadow-inner" />
+                            <div className="relative w-[104%] h-3.5 sm:h-4 rounded-b-xl bg-slate-300 dark:bg-slate-800 border-b border-slate-400 dark:border-slate-950 shadow-md flex items-center justify-center z-10">
+                              <div className="w-14 sm:w-16 h-1.5 rounded-b-md bg-slate-400 dark:bg-slate-950" />
+                            </div>
+                            <div className="w-[88%] h-2 bg-black/15 dark:bg-black/50 blur-[3px] rounded-full mx-auto -mt-0.5 pointer-events-none" />
+                          </div>
+
+                          {/* Middle: Title & Status */}
+                          <div className="px-1 text-left flex-1 flex flex-col justify-between pt-1">
+                            <div>
+                              <div className="flex items-start justify-between gap-2 mb-2">
+                                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight line-clamp-1 leading-snug flex-1">
+                                  {title}
+                                </h3>
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 shrink-0">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                  <span>{project?.status || 'Online'}</span>
+                                </span>
+                              </div>
+
+                              {/* Technologies / Languages with Auto Brand Icons */}
+                              {techs && techs.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                                  {techs.slice(0, 5).map((tech, i) => (
+                                    <ProjectTechPill key={i} name={tech} size="sm" />
+                                  ))}
+                                  {techs.length > 5 && (
+                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">
+                                      +{techs.length - 5}
+                                    </span>
+                                  )}
+                                </div>
                               )}
                             </div>
-                            <div className="min-w-0">
-                              <p className="font-medium text-gray-900 dark:text-white truncate max-w-[200px]">
-                                {project.title}
-                                {!project.published && (
-                                  <span className="ml-2 text-[10px] text-gray-400 font-normal">(Draft)</span>
+
+                            {/* Bottom Actions Section */}
+                            <div className="mt-3">
+                              <div className="h-[1px] w-full bg-slate-200 dark:bg-slate-700/80 mb-3" />
+                              <div className="flex items-center gap-2">
+                                {liveUrl && liveUrl !== '#' && (
+                                  <a
+                                    href={liveUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex-1 py-2 px-3 rounded-2xl bg-[#1e293b] hover:bg-[#0f172a] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-all select-none cursor-pointer shadow-sm"
+                                  >
+                                    <ExternalLink size={13} />
+                                    <span>Live Demo</span>
+                                  </a>
                                 )}
-                              </p>
-                              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                                {new Date(project.createdAt).toLocaleDateString()}
-                              </p>
+
+                                {repoUrl && (
+                                  <a
+                                    href={repoUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-9 h-9 rounded-full bg-white dark:bg-[#1e293b] text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center active:translate-y-0.5 transition-all cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700 shadow-xs"
+                                    title="View GitHub Repository"
+                                  >
+                                    <GithubIcon size={15} />
+                                  </a>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailsModalProject(project)}
+                                  className="py-2 px-3 rounded-2xl bg-white dark:bg-[#1e293b] text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1 active:translate-y-0.5 transition-all cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700 shadow-xs"
+                                  title="View Full Public Details"
+                                >
+                                  <Info size={13} />
+                                  <span>Details</span>
+                                </button>
+                              </div>
                             </div>
                           </div>
-                        </td>
-                        <td className="px-4 py-4 hidden md:table-cell">
-                          <span className="text-gray-600 dark:text-gray-400">{project.category}</span>
-                        </td>
-                        <td className="px-4 py-4 hidden lg:table-cell">
-                          <div className="flex flex-wrap gap-1">
-                            {(project.technologies || []).slice(0, 3).map((tech) => (
-                              <span
-                                key={tech}
-                                className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-gray-100 dark:bg-slate-800 text-gray-600 dark:text-gray-400"
-                              >
-                                {tech}
-                              </span>
-                            ))}
-                            {(project.technologies || []).length > 3 && (
-                              <span className="text-[10px] text-gray-400">+{project.technologies.length - 3}</span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-4 py-4 text-center hidden sm:table-cell">
-                          <StatusBadge status={project.status} />
-                        </td>
-                        <td className="px-4 py-4 text-center hidden sm:table-cell">
-                          <button
-                            onClick={() => handleToggleFeatured(project)}
-                            disabled={isFeaturedLoading}
-                            className="transition-colors disabled:opacity-40"
-                            title={project.featured ? 'Remove from featured' : 'Mark as featured'}
-                          >
-                            {project.featured ? (
-                              <Star size={16} className="text-amber-500 fill-amber-500" />
-                            ) : (
-                              <StarOff size={16} className="text-gray-300 dark:text-gray-600 hover:text-amber-400" />
-                            )}
-                          </button>
-                        </td>
-                        <td className="px-4 py-4 text-center hidden sm:table-cell">
-                          <button
-                            onClick={() => handleTogglePublish(project)}
-                            disabled={isPublishLoading}
-                            className={`p-1.5 rounded-lg transition-colors disabled:opacity-40 ${
-                              project.published
-                                ? 'text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-500/10'
-                                : 'text-gray-300 dark:text-gray-600 hover:text-emerald-400'
-                            }`}
-                            title={project.published ? 'Unpublish' : 'Publish'}
-                          >
-                            <Globe size={16} />
-                          </button>
-                        </td>
-                        <td className="px-4 sm:px-6 py-4">
-                          <div className="flex items-center justify-end gap-1">
-                            <button
-                              onClick={() => setPreviewTarget(project)}
-                              className="p-2 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/10 transition-colors"
-                              title="Preview"
-                            >
-                              <Eye size={16} />
-                            </button>
-                            {project.liveDemoUrl && (
-                              <a
-                                href={project.liveDemoUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-2 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/10 transition-colors"
-                                title="View live demo"
-                              >
-                                <ExternalLink size={16} />
-                              </a>
-                            )}
-                                <button
-                                  onClick={() => navigate(`/admin/projects/${project._id}`)}
-                                  className="p-2 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors"
-                                  title="Edit project"
-                                >
-                                  <Edit2 size={16} />
-                                </button>
-                                <button
-                                  onClick={() => handleDuplicate(project)}
-                                  disabled={duplicating === project._id}
-                                  className="p-2 rounded-lg text-gray-400 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-500/10 transition-colors disabled:opacity-40"
-                                  title="Duplicate"
-                                >
-                                  <Copy size={16} />
-                                </button>
-                                <button
-                                  onClick={() => handleToggleArchive(project)}
-                                  disabled={isArchiveLoading}
-                                  className="p-2 rounded-lg text-gray-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors disabled:opacity-40"
-                                  title={project.archived ? 'Restore' : 'Archive'}
-                                >
-                                  <Archive size={16} />
-                                </button>
-                                <button
-                                  onClick={() => setDeleteTarget(project)}
-                                  className="p-2 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
-                                  title="Delete project"
-                                >
-                                  <Trash2 size={16} />
-                                </button>
-                          </div>
-                        </td>
-                      </tr>
+                        </div>
+                      </div>
                     )
                   })}
-                </tbody>
-              </table>
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Pagination */}
-          <div className="flex items-center justify-between mt-4 text-sm">
-            <p className="text-gray-500 dark:text-gray-400">
-              Showing {Math.min((page - 1) * limit + 1, totalCount)}-{Math.min(page * limit, totalCount)} of {totalCount}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition-colors"
-              >
-                Previous
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-                .map((p, idx, arr) => (
-                  <span key={p}>
-                    {idx > 0 && arr[idx - 1] !== p - 1 && (
-                      <span className="px-1 text-gray-400">...</span>
-                    )}
-                    <button
-                      onClick={() => setPage(p)}
-                      className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
-                        p === page
-                          ? 'bg-primary text-white'
-                          : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {p}
-                    </button>
+          {/* ── 2. Mobile Applications Section (Smartphone Showcase Display) ── */}
+          {(activeTab === 'all' || activeTab === 'mobile') && (
+            <div>
+              {activeTab === 'all' && (
+                <div className="flex items-center gap-3 my-8 max-w-5xl mx-auto">
+                  <div className="h-[1.5px] flex-1 bg-slate-200 dark:bg-slate-800" />
+                  <span className="text-xs font-black uppercase tracking-[0.2em] text-[#36454F] dark:text-slate-400 flex items-center gap-2">
+                    <Smartphone size={14} className="text-purple-500" />
+                    // Mobile Applications & Device Ecosystem
                   </span>
-                ))}
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-medium transition-colors"
-              >
-                Next
-              </button>
+                  <div className="h-[1.5px] flex-1 bg-slate-200 dark:bg-slate-800" />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 max-w-7xl mx-auto">
+                {filteredList
+                  .filter((p) => p.isMobile)
+                  .map((app, index) => {
+                    const title = app?.title || 'Mobile App'
+                    const desc = app?.shortDescription || app?.description || ''
+                    const techs = app?.technologies?.length ? app.technologies : (app?.tags?.length ? app.tags : (app?.features || []))
+                    const liveUrl = app?.appUrl || app?.liveDemoUrl || app?.liveUrl || ''
+                    const repoUrl = app?.githubUrl || app?.repoUrl || ''
+                    const rating = app?.rating || 4.8
+                    const isPublished = app?.published !== false
+
+                    return (
+                      <div
+                        key={app._id || `mobile-${index}`}
+                        className="relative flex flex-col justify-between w-full h-full max-w-md mx-auto group"
+                      >
+                        {/* ── Administrative Overlay Controls Badge Bar ── */}
+                        <div className="flex items-center justify-between px-3 py-1.5 mb-2 rounded-xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-xs z-30">
+                          <div className="flex items-center gap-2">
+                            {/* Featured Star */}
+                            <button
+                              type="button"
+                              onClick={() => handleToggleFeatured(app)}
+                              className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                app.featured
+                                  ? 'text-amber-500'
+                                  : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'
+                              }`}
+                              title={app.featured ? 'Featured on homepage' : 'Mark as featured'}
+                            >
+                              <Star size={14} className={app.featured ? 'fill-amber-400' : ''} />
+                            </button>
+
+                            {/* Visibility Eye */}
+                            <button
+                              type="button"
+                              onClick={() => handleTogglePublish(app)}
+                              className={`p-1 rounded-md transition-colors cursor-pointer ${
+                                isPublished
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-slate-400 hover:text-slate-600'
+                              }`}
+                              title={isPublished ? 'Publicly visible' : 'Hidden draft'}
+                            >
+                              {isPublished ? <Eye size={14} /> : <EyeOff size={14} />}
+                            </button>
+
+                            <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
+                              {app.platform || 'Flutter'}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            {/* Edit Button */}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(app)}
+                              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                              title="Edit Mobile App"
+                            >
+                              <Edit2 size={13} />
+                            </button>
+
+                            {/* Delete Button */}
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(app)}
+                              className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+                              title="Delete Mobile App"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* ── Realistic Smartphone Display (Identical to Public Card) ── */}
+                        <div
+                          className="w-full h-full rounded-[2rem] p-4 sm:p-5 pt-4 bg-[#f8fafc] dark:bg-[#1a202c] border border-slate-200/90 dark:border-slate-800 flex flex-col justify-between transition-all duration-300 shadow-md hover:shadow-xl"
+                        >
+                          {/* Smartphone Device Screen */}
+                          <div className="relative w-full mb-4 flex items-center justify-center">
+                            <SmartphoneDevice
+                              app={app}
+                              index={index}
+                              getMediaUrl={getMediaUrl}
+                            />
+                          </div>
+
+                          {/* App Info & Rating */}
+                          <div className="px-1 text-left flex-1 flex flex-col justify-between pt-1">
+                            <div>
+                              <div className="flex items-start justify-between gap-2 mb-2">
+                                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight line-clamp-1 leading-snug flex-1">
+                                  {title}
+                                </h3>
+
+                                {/* Rating Pill ⭐ */}
+                                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-[11px] font-black text-amber-600 dark:text-amber-400 shrink-0">
+                                  <Star size={11} className="fill-amber-400 text-amber-400" />
+                                  <span>{rating}</span>
+                                </div>
+                              </div>
+
+                              {/* Technologies / Languages with Auto Brand Icons */}
+                              {techs && techs.length > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                                  {techs.slice(0, 5).map((tech, i) => (
+                                    <ProjectTechPill key={i} name={tech} size="sm" />
+                                  ))}
+                                  {techs.length > 5 && (
+                                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">
+                                      +{techs.length - 5}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Bottom Actions */}
+                            <div className="mt-3">
+                              <div className="h-[1px] w-full bg-slate-200 dark:bg-slate-700/80 mb-3" />
+                              <div className="flex items-center gap-2">
+                                {liveUrl && liveUrl !== '#' && (
+                                  <a
+                                    href={liveUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex-1 py-2 px-3 rounded-2xl bg-[#6C2BFF] hover:bg-[#581c87] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-all select-none cursor-pointer shadow-sm"
+                                  >
+                                    <ExternalLink size={13} />
+                                    <span>Get App</span>
+                                  </a>
+                                )}
+
+                                {repoUrl && (
+                                  <a
+                                    href={repoUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-9 h-9 rounded-full bg-white dark:bg-[#1e293b] text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center active:translate-y-0.5 transition-all cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700 shadow-xs"
+                                    title="View Source Code"
+                                  >
+                                    <GithubIcon size={15} />
+                                  </a>
+                                )}
+
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailsModalProject(app)}
+                                  className="py-2 px-3 rounded-2xl bg-white dark:bg-[#1e293b] text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1 active:translate-y-0.5 transition-all cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700 shadow-xs"
+                                  title="View Full Public Details"
+                                >
+                                  <Info size={13} />
+                                  <span>Details</span>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+              </div>
             </div>
-          </div>
-        </>
+          )}
+        </div>
       )}
 
-      {/* Delete Modal */}
+      {/* ══════════════════════════════════════════════════════
+          IN-PAGE PROJECT CREATION & EDIT MODAL
+         ══════════════════════════════════════════════════════ */}
+      <AnimatePresence>
+        {isFormModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 max-h-[92vh] overflow-y-auto custom-scrollbar"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs">
+                    {formData.category.includes('Mobile') ? <Smartphone size={20} /> : <Globe size={20} />}
+                  </div>
+                  <div>
+                    <h3 className="text-base font-black text-slate-900 dark:text-white">
+                      {editingProject ? 'Edit Project Details' : 'Add New Project'}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Configure showcase presentation, hardware card style, links & rich text description.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsFormModalOpen(false)}
+                  className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitProject} className="space-y-4 pt-4">
+                {/* 1. Category / Card Presentation Type */}
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, category: 'Web App', platform: 'Web' })}
+                    className={`p-3 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                      !formData.category.includes('Mobile')
+                        ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20'
+                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-blue-500 text-white flex items-center justify-center shrink-0">
+                      <Laptop size={16} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold leading-tight">Web Application</p>
+                      <p className="text-[10px] text-slate-500">Laptop Hardware Bezel</p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, category: 'Mobile App', platform: 'Cross-platform' })}
+                    className={`p-3 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
+                      formData.category.includes('Mobile')
+                        ? 'border-purple-500 bg-purple-50/60 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20'
+                        : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0">
+                      <Smartphone size={16} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold leading-tight">Mobile Application</p>
+                      <p className="text-[10px] text-slate-500">Smartphone Dynamic Stage</p>
+                    </div>
+                  </button>
+                </div>
+
+                {/* Project Title */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Project Title <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="e.g. SHQMS Patient System, Digital Grade Report Locker..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                {/* Platform / Rating Row */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Platform / Framework
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.platform}
+                      onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
+                      placeholder="e.g. React 19, Flutter 3.24, Next.js, Android..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Rating (0.0 to 5.0)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="5"
+                      value={formData.rating}
+                      onChange={(e) => setFormData({ ...formData, rating: Number(e.target.value) })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Short Description with Word-Style RichTextarea */}
+                <RichTextarea
+                  label="Short Description / Overview"
+                  rows={3}
+                  value={formData.shortDescription || ''}
+                  onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })}
+                  placeholder="Key accomplishments, target users, and architectural features..."
+                  helperText="Word formatting: Bold (Ctrl+B), Underline (Ctrl+U), Italic, Lists, and Live Preview."
+                />
+
+                {/* Tech Stacks / Features (Comma separated) */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Technologies / Programming Languages (Comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.technologies}
+                    onChange={(e) => setFormData({ ...formData, technologies: e.target.value })}
+                    placeholder="React, TypeScript, Node.js, Tailwind CSS, PostgreSQL, Docker"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  {formData.technologies && formData.technologies.trim() && (
+                    <div className="mt-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60">
+                      <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 flex items-center gap-1">
+                        <Sparkles size={11} className="text-amber-500" />
+                        <span>Auto-Detected Public Icons:</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {formData.technologies
+                          .split(',')
+                          .map((t) => t.trim())
+                          .filter(Boolean)
+                          .map((tech, idx) => (
+                            <ProjectTechPill key={idx} name={tech} size="sm" />
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Separate names with commas. Each recognized language/stack will automatically display its official brand icon in the public showcase.
+                  </p>
+                </div>
+
+                {/* URLs: Live Demo & GitHub Repo */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Live Demo / App Store URL
+                    </label>
+                    <input
+                      type="url"
+                      value={formData.liveDemoUrl}
+                      onChange={(e) => setFormData({ ...formData, liveDemoUrl: e.target.value, appUrl: e.target.value })}
+                      placeholder="https://myproject.vercel.app"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      GitHub Source Code URL
+                    </label>
+                    <input
+                      type="url"
+                      value={formData.githubUrl}
+                      onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
+                      placeholder="https://github.com/Degky827/myproject"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                {/* Thumbnail Screenshot Upload */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Project Screenshot / Cover Image
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={formData.thumbnail}
+                      onChange={(e) => setFormData({ ...formData, thumbnail: e.target.value })}
+                      placeholder="https://... or upload local image screenshot"
+                      className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleThumbnailUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      {uploading ? (
+                        <RefreshCw size={12} className="animate-spin text-blue-500" />
+                      ) : (
+                        <Upload size={12} />
+                      )}
+                      <span>Upload</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Status & Toggles */}
+                <div className="grid grid-cols-3 gap-3 pt-2">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Status
+                    </label>
+                    <select
+                      value={formData.status}
+                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                    >
+                      <option value="completed">Completed (Live)</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="planned">Planned</option>
+                    </select>
+                  </div>
+
+                  <div className="flex items-center pt-5">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={formData.published}
+                        onChange={(e) => setFormData({ ...formData, published: e.target.checked })}
+                        className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                      />
+                      <span>Published (Live)</span>
+                    </label>
+                  </div>
+
+                  <div className="flex items-center pt-5">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={formData.featured}
+                        onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
+                        className="w-4 h-4 rounded text-amber-500 focus:ring-amber-500 cursor-pointer"
+                      />
+                      <span>Featured (Top)</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
+                  {editingProject ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = editingProject
+                        setIsFormModalOpen(false)
+                        setDeleteTarget(target)
+                      }}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/40 flex items-center gap-1.5 cursor-pointer transition-colors"
+                      title="Delete this project"
+                    >
+                      <Trash2 size={13} />
+                      <span>Delete Project</span>
+                    </button>
+                  ) : <div />}
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setIsFormModalOpen(false)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer shadow-md"
+                    >
+                      {submitting ? 'Saving...' : editingProject ? 'Update Project' : 'Save Project'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Public Project Details Modal ── */}
+      <ProjectDetailsModal
+        project={detailsModalProject}
+        isOpen={Boolean(detailsModalProject)}
+        onClose={() => setDetailsModalProject(null)}
+        getMediaUrl={getMediaUrl}
+      />
+
+      {/* ── Confirm Delete Modal ── */}
       <ConfirmModal
         open={Boolean(deleteTarget)}
+        isOpen={Boolean(deleteTarget)}
         title="Delete Project"
         message={`Are you sure you want to delete "${deleteTarget?.title}"? This action cannot be undone.`}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
+        confirmText="Delete Project"
+        variant="danger"
+        confirmVariant="danger"
         loading={deleting}
+        onConfirm={handleDeleteConfirm}
+        onCancel={() => setDeleteTarget(null)}
       />
 
-      {/* Preview Modal */}
-      <ProjectPreview
-        project={previewTarget}
-        onClose={() => setPreviewTarget(null)}
-      />
-
-      {/* Toast */}
+      {/* ── Toast Notifications ── */}
       {toast && (
         <Toast
           message={toast.message}

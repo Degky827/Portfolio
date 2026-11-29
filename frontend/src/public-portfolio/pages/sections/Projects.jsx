@@ -40,18 +40,40 @@ export default function Projects() {
   useSocketRefresh('content:updated', fetchProjects, { type: 'projects' })
 
   const isMobileProject = useCallback((p) => {
-    const cat = (p?.category || '').toLowerCase()
-    const plat = (p?.platform || '').toLowerCase()
-    const title = (p?.title || '').toLowerCase()
+    if (!p) return false
+    // 1. Explicit boolean flag if present
+    if (typeof p.isMobile === 'boolean') {
+      return p.isMobile
+    }
+
+    const plat = (p?.platform || '').toLowerCase().trim()
+    const cat = (p?.category || '').toLowerCase().trim()
+
+    // 2. Explicit Web platforms and categories are NEVER mobile
+    if (
+      plat === 'web' ||
+      plat.includes('website') ||
+      cat.includes('web') ||
+      cat.includes('website') ||
+      cat.includes('frontend') ||
+      cat.includes('backend') ||
+      cat.includes('fullstack') ||
+      cat.includes('full-stack')
+    ) {
+      return false
+    }
+
+    // 3. Explicit Mobile indicators
     return (
+      plat.includes('mobile') ||
+      plat.includes('android') ||
+      plat.includes('ios') ||
+      plat.includes('flutter') ||
+      plat.includes('cross-platform') ||
       cat.includes('mobile') ||
-      cat.includes('app') ||
-      cat.includes('flutter') ||
       cat.includes('android') ||
       cat.includes('ios') ||
-      plat.includes('mobile') ||
-      plat.includes('app') ||
-      p?.isMobile === true
+      cat.includes('flutter')
     )
   }, [])
 

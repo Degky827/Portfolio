@@ -2,6 +2,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { X, ExternalLink, Globe, Layers, Tag, CheckCircle2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
+import ProjectTechPill from './ProjectTechPill'
+import FormattedText from '../../shared/components/FormattedText'
 
 const GithubIcon = ({ size = 16, className = '' }) => (
   <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
@@ -95,14 +97,29 @@ export default function ProjectDetailsModal({ project, isOpen, onClose, getMedia
                 {title}
               </h2>
 
-              {/* Description */}
+              {/* Description / Overview */}
               <div className="mb-6">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">
-                  Overview
+                  Project Description & Overview
                 </h3>
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                  {desc}
-                </p>
+                {desc ? (
+                  <FormattedText
+                    text={desc}
+                    as="div"
+                    className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed font-normal"
+                  />
+                ) : (
+                  <p className="text-sm text-slate-400 italic">No description provided for this project.</p>
+                )}
+                {project?.fullDescription && project.fullDescription !== desc && (
+                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                    <FormattedText
+                      text={project.fullDescription}
+                      as="div"
+                      className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed font-normal"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Technologies */}
@@ -113,13 +130,7 @@ export default function ProjectDetailsModal({ project, isOpen, onClose, getMedia
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {techs.map((tag, i) => (
-                      <span
-                        key={i}
-                        className="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5"
-                      >
-                        <Tag size={12} className="text-[var(--accent-projects)]" />
-                        {tag}
-                      </span>
+                      <ProjectTechPill key={i} name={tag} size="md" />
                     ))}
                   </div>
                 </div>

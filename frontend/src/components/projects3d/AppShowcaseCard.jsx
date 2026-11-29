@@ -3,6 +3,7 @@ import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion'
 import { Star, Smartphone, ExternalLink, Info } from 'lucide-react'
 import SmartphoneDevice from './SmartphoneDevice'
 import ProjectDetailsModal from './ProjectDetailsModal'
+import ProjectTechPill from './ProjectTechPill'
 
 const SPRING = { stiffness: 300, damping: 25, mass: 0.5 }
 
@@ -170,7 +171,7 @@ export default function AppShowcaseCard({ app, index = 0, shouldReduceMotion, ge
                 </div>
 
                 {/* Headline & Status Badge */}
-                <div className="flex items-start justify-between gap-1.5 mb-2">
+                <div className="flex items-start justify-between gap-1.5 mb-1.5">
                   <h3
                     className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight select-none line-clamp-1 leading-snug flex-1"
                     title={title}
@@ -184,6 +185,20 @@ export default function AppShowcaseCard({ app, index = 0, shouldReduceMotion, ge
                     <span>{app?.status || 'Active'}</span>
                   </span>
                 </div>
+
+                {/* Technologies / Languages with Auto Brand Icons */}
+                {techs && techs.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 mb-2">
+                    {techs.slice(0, 4).map((tech, i) => (
+                      <ProjectTechPill key={i} name={tech} size="sm" />
+                    ))}
+                    {techs.length > 4 && (
+                      <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
+                        +{techs.length - 4}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Bottom Actions Section */}
