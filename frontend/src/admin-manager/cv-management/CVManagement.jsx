@@ -309,13 +309,13 @@ export default function CVManagement() {
                       <FieldInput label="Email" type="email" value={cv.personal?.email} onChange={(v) => updateField('personal.email', v)} placeholder="email@example.com" />
                       <FieldInput label="Phone" value={cv.personal?.phone} onChange={(v) => updateField('personal.phone', v)} placeholder="+1 (555) 000-0000" />
                       <FieldInput label="Location" value={cv.personal?.location} onChange={(v) => updateField('personal.location', v)} placeholder="City, Country" />
-                      <FieldInput label="Website" value={cv.personal?.website} onChange={(v) => updateField('personal.website', v)} placeholder="https://yoursite.com" />
+                      <FieldInput label="Website" value={cv.personal?.portfolio} onChange={(v) => updateField('personal.portfolio', v)} placeholder="https://yoursite.com" />
                       <FieldInput label="LinkedIn" value={cv.personal?.linkedin} onChange={(v) => updateField('personal.linkedin', v)} placeholder="linkedin.com/in/username" />
                       <FieldInput label="GitHub" value={cv.personal?.github} onChange={(v) => updateField('personal.github', v)} placeholder="github.com/username" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Profile Photo</label>
-                      <ImageUpload value={cv.personal?.avatar} onChange={(v) => updateField('personal.avatar', v)} />
+                      <ImageUpload value={cv.personal?.photo} onChange={(v) => updateField('personal.photo', v)} />
                     </div>
                   </div>
                 )}
@@ -332,7 +332,7 @@ export default function CVManagement() {
 
                 {activeTab === 'skills' && (
                   <div className="space-y-5">
-                    {['technical', 'frameworks', 'tools', 'soft'].map((cat) => (
+                    {['frontend', 'backend', 'mobile', 'databases', 'devops'].map((cat) => (
                       <TagChips
                         key={cat}
                         label={cat.charAt(0).toUpperCase() + cat.slice(1) + ' Skills'}
@@ -347,24 +347,34 @@ export default function CVManagement() {
                 {activeTab === 'experience' && (
                   <div className="space-y-3">
                     {(cv.experience || []).map((exp, i) => (
-                      <ExpandableCard key={i} title={exp.role || 'New Role'} subtitle={exp.company}>
+                      <ExpandableCard key={i} title={exp.title || 'New Role'} subtitle={exp.company}>
                         <div className="grid grid-cols-2 gap-3">
-                          <FieldInput label="Role / Title" value={exp.role} onChange={(v) => updateArrayItem('experience', i, 'role', v)} placeholder="Software Engineer" />
+                          <FieldInput label="Role / Title" value={exp.title} onChange={(v) => updateArrayItem('experience', i, 'title', v)} placeholder="Software Engineer" />
                           <FieldInput label="Company" value={exp.company} onChange={(v) => updateArrayItem('experience', i, 'company', v)} placeholder="Acme Corp" />
-                          <FieldInput label="Start Date" value={exp.startDate} onChange={(v) => updateArrayItem('experience', i, 'startDate', v)} placeholder="Jan 2022" />
-                          <FieldInput label="End Date" value={exp.endDate} onChange={(v) => updateArrayItem('experience', i, 'endDate', v)} placeholder="Present" />
+                          <FieldInput label="Start Date" value={exp.startDate} onChange={(v) => updateArrayItem('experience', i, 'startDate', v)} placeholder="2023-01" />
+                          <FieldInput label="End Date" value={exp.current ? 'Present' : exp.endDate} onChange={(v) => updateArrayItem('experience', i, 'endDate', v)} placeholder="2025-12" />
                           <div className="col-span-2">
                             <FieldInput label="Location" value={exp.location} onChange={(v) => updateArrayItem('experience', i, 'location', v)} placeholder="City, Country" />
                           </div>
-                          <div className="col-span-2">
-                            <FieldTextarea label="Description" value={exp.description} onChange={(v) => updateArrayItem('experience', i, 'description', v)} placeholder="Describe your role and responsibilities..." rows={3} />
-                          </div>
+                          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                            <input
+                              type="checkbox"
+                              checked={exp.current === true}
+                              onChange={(event) => {
+                                const current = event.target.checked
+                                updateArrayItem('experience', i, 'current', current)
+                                updateArrayItem('experience', i, 'endDate', current ? null : '')
+                              }}
+                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            I currently work here
+                          </label>
                           <div className="col-span-2">
                             <TagChips
-                              label="Achievements"
-                              items={exp.achievements || []}
-                              onAdd={(v) => { const updated = [...(cv.experience || [])]; updated[i] = { ...updated[i], achievements: [...(updated[i].achievements || []), v] }; setCV(prev => ({ ...prev, experience: updated })) }}
-                              onRemove={(j) => { const updated = [...(cv.experience || [])]; updated[i] = { ...updated[i], achievements: (updated[i].achievements || []).filter((_, k) => k !== j) }; setCV(prev => ({ ...prev, experience: updated })) }}
+                              label="Highlights"
+                              items={exp.bullets || []}
+                              onAdd={(v) => updateArrayItem('experience', i, 'bullets', [...(exp.bullets || []), v])}
+                              onRemove={(j) => updateArrayItem('experience', i, 'bullets', (exp.bullets || []).filter((_, k) => k !== j))}
                             />
                           </div>
                         </div>
@@ -374,7 +384,7 @@ export default function CVManagement() {
                       </ExpandableCard>
                     ))}
                     <button
-                      onClick={() => addArrayItem('experience', { role: '', company: '', startDate: '', endDate: '', location: '', description: '', achievements: [] })}
+                      onClick={() => addArrayItem('experience', { title: '', company: '', startDate: '', endDate: null, current: false, location: '', bullets: [] })}
                       className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors"
                     >
                       <Plus size={15} /> Add Experience
@@ -417,16 +427,25 @@ export default function CVManagement() {
                         <div className="grid grid-cols-2 gap-3">
                           <FieldInput label="Degree / Certificate" value={edu.degree} onChange={(v) => updateArrayItem('education', i, 'degree', v)} placeholder="B.Sc. Computer Science" />
                           <FieldInput label="Institution" value={edu.institution} onChange={(v) => updateArrayItem('education', i, 'institution', v)} placeholder="University Name" />
-                          <FieldInput label="Start Year" value={edu.startYear} onChange={(v) => updateArrayItem('education', i, 'startYear', v)} placeholder="2018" />
-                          <FieldInput label="End Year" value={edu.endYear} onChange={(v) => updateArrayItem('education', i, 'endYear', v)} placeholder="2022" />
+                          <FieldInput label="Start Year" value={edu.startDate} onChange={(v) => updateArrayItem('education', i, 'startDate', v)} placeholder="2018" />
+                          <FieldInput label="End Year" value={edu.endDate} onChange={(v) => updateArrayItem('education', i, 'endDate', v)} placeholder="2022" />
                           <div className="col-span-2">
                             <FieldInput label="Location" value={edu.location} onChange={(v) => updateArrayItem('education', i, 'location', v)} placeholder="City, Country" />
                           </div>
+                          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                            <input
+                              type="checkbox"
+                              checked={edu.expected === true}
+                              onChange={(event) => updateArrayItem('education', i, 'expected', event.target.checked)}
+                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            Expected graduation
+                          </label>
                         </div>
                         <button onClick={() => removeArrayItem('education', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
                       </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('education', { degree: '', institution: '', startYear: '', endYear: '', location: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                    <button onClick={() => addArrayItem('education', { degree: '', institution: '', startDate: '', endDate: '', expected: false, location: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
                       <Plus size={15} /> Add Education
                     </button>
                   </div>
@@ -435,17 +454,20 @@ export default function CVManagement() {
                 {activeTab === 'certifications' && (
                   <div className="space-y-3">
                     {(cv.certifications || []).map((cert, i) => (
-                      <ExpandableCard key={i} title={cert.name || 'New Certification'} subtitle={cert.issuer}>
+                      <ExpandableCard key={i} title={cert.name || 'New Certification'} subtitle={cert.organization}>
                         <div className="grid grid-cols-2 gap-3">
                           <FieldInput label="Certificate Name" value={cert.name} onChange={(v) => updateArrayItem('certifications', i, 'name', v)} placeholder="AWS Certified Developer" />
-                          <FieldInput label="Issuing Organization" value={cert.issuer} onChange={(v) => updateArrayItem('certifications', i, 'issuer', v)} placeholder="Amazon Web Services" />
+                          <FieldInput label="Issuing Organization" value={cert.organization} onChange={(v) => updateArrayItem('certifications', i, 'organization', v)} placeholder="Amazon Web Services" />
                           <FieldInput label="Issue Date" value={cert.date} onChange={(v) => updateArrayItem('certifications', i, 'date', v)} placeholder="2023" />
                           <FieldInput label="Credential URL" value={cert.url} onChange={(v) => updateArrayItem('certifications', i, 'url', v)} placeholder="https://..." />
+                          <div className="col-span-2">
+                            <FieldInput label="Track / Detail" value={cert.track} onChange={(v) => updateArrayItem('certifications', i, 'track', v)} placeholder="Development & Emerging Technologies" />
+                          </div>
                         </div>
                         <button onClick={() => removeArrayItem('certifications', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
                       </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('certifications', { name: '', issuer: '', date: '', url: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                    <button onClick={() => addArrayItem('certifications', { name: '', organization: '', track: '', date: '', url: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
                       <Plus size={15} /> Add Certification
                     </button>
                   </div>
@@ -455,17 +477,16 @@ export default function CVManagement() {
                   <div className="space-y-3">
                     {(cv.achievements || []).map((ach, i) => (
                       <ExpandableCard key={i} title={ach.title || 'New Achievement'}>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 gap-3">
                           <FieldInput label="Title" value={ach.title} onChange={(v) => updateArrayItem('achievements', i, 'title', v)} placeholder="Best Innovator Award" />
-                          <FieldInput label="Year" value={ach.year} onChange={(v) => updateArrayItem('achievements', i, 'year', v)} placeholder="2023" />
-                          <div className="col-span-2">
+                          <div>
                             <FieldTextarea label="Description" value={ach.description} onChange={(v) => updateArrayItem('achievements', i, 'description', v)} placeholder="Describe the achievement..." rows={2} />
                           </div>
                         </div>
                         <button onClick={() => removeArrayItem('achievements', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
                       </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('achievements', { title: '', year: '', description: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                    <button onClick={() => addArrayItem('achievements', { title: '', description: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
                       <Plus size={15} /> Add Achievement
                     </button>
                   </div>
