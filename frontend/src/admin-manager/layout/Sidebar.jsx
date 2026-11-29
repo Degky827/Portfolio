@@ -69,7 +69,7 @@ const navGroups = [
       { path: '/admin/certificates', label: 'Certificates', icon: Award },
       { path: '/admin/projects', label: 'Projects', icon: FolderKanban },
       { path: '/admin/media', label: 'Media Library', icon: Image },
-      { path: '/admin/footer', label: 'Footer', icon: FileText },
+      { path: '/admin/footer', label: 'Footer & Contact', icon: FileText },
       { path: '/admin/messages', label: 'Messages', icon: MessageSquare },
       { path: '/admin/custom-pages', label: 'Custom Pages', icon: Globe },
       { path: '/admin/testimonials', label: 'Testimonials', icon: BadgeCheck },
@@ -241,19 +241,17 @@ export default function Sidebar() {
               aria-label="Mobile navigation"
             >
               <div className="flex items-center justify-between h-16 px-4 border-b border-white/10 shrink-0">
-                  <div className="flex items-center gap-3">
-                  <UserAvatar user={user} size="sm" className="rounded-lg" />
-                  <motion.span
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    className="font-bold text-white"
-                  >
-                    {user?.displayName || user?.name || 'Portfolio'}
-                  </motion.span>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-extrabold text-white text-base tracking-wider uppercase leading-tight select-none">
+                    Portfolio
+                  </span>
+                  <span className="text-[10px] font-bold text-indigo-400 tracking-widest uppercase select-none">
+                    Admin Console
+                  </span>
                 </div>
                 <button
                   onClick={closeMobile}
-                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                  className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
                   aria-label="Close menu"
                 >
                   <X size={18} />
@@ -493,49 +491,61 @@ function NavItem({ item, collapsed, onItemClick, badge }) {
 
   if (collapsed) {
     return (
-      <NavLink
-        to={item.path}
-        onClick={onItemClick}
-        className="block"
-        aria-label={item.label}
-      >
-        <motion.div
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          className={`relative flex items-center justify-center w-full h-10 rounded-xl text-sm font-medium transition-colors duration-200 ${
-            isActive
-              ? 'bg-indigo-500/20 text-indigo-400'
-              : 'text-gray-400 hover:bg-white/10 hover:text-white'
-          }`}
+      <div className="relative group/nav flex items-center justify-center">
+        <NavLink
+          to={item.path}
+          onClick={onItemClick}
+          className="block w-full"
+          aria-label={item.label}
         >
-          {isActive && (
-            <motion.div
-              layoutId="activeIndicator"
-              className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full bg-indigo-500"
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            />
-          )}
-          <item.icon size={20} />
+          <motion.div
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.92 }}
+            className={`relative flex items-center justify-center w-full h-10 rounded-xl text-sm font-medium transition-all duration-200 ${
+              isActive
+                ? 'bg-indigo-500/25 text-indigo-400 shadow-sm shadow-indigo-500/20'
+                : 'text-gray-400 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            {isActive && (
+              <motion.div
+                layoutId="activeIndicator"
+                className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full bg-indigo-500"
+                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+              />
+            )}
+            <item.icon size={20} className="transition-transform duration-200 group-hover/nav:scale-110" />
+            {badge != null && (
+              <span
+                className="absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[8px] font-bold shadow-sm"
+                style={{ minWidth: 16, height: 16 }}
+              >
+                {badge > 9 ? '9+' : badge}
+              </span>
+            )}
+          </motion.div>
+        </NavLink>
+        {/* Floating tooltip revealing hoverable text label when collapsed */}
+        <div className="pointer-events-none fixed left-[86px] z-50 hidden group-hover/nav:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/95 text-white text-xs font-semibold shadow-2xl border border-white/20 whitespace-nowrap backdrop-blur-md">
+          <span>{item.label}</span>
           {badge != null && (
-            <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[8px] font-bold shadow-sm"
-              style={{ minWidth: 16, height: 16 }}
-            >
-              {badge > 9 ? '9+' : badge}
+            <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold">
+              {badge}
             </span>
           )}
-        </motion.div>
-      </NavLink>
+        </div>
+      </div>
     )
   }
 
   return (
-    <NavLink to={item.path} onClick={onItemClick} className="block">
+    <NavLink to={item.path} onClick={onItemClick} className="block group/nav">
       <motion.div
-        whileHover={{ x: 4 }}
+        whileHover={{ x: 5 }}
         whileTap={{ scale: 0.97 }}
-        className={`relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors duration-200 ${
+        className={`relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
           isActive
-            ? 'bg-indigo-500/20 text-indigo-400'
+            ? 'bg-indigo-500/20 text-indigo-300 font-semibold shadow-sm'
             : 'text-gray-400 hover:bg-white/10 hover:text-white'
         }`}
       >
@@ -547,15 +557,16 @@ function NavItem({ item, collapsed, onItemClick, badge }) {
           />
         )}
         <motion.span
-          className="shrink-0 flex items-center justify-center"
-          whileHover={{ scale: 1.1 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 10 }}
+          className="shrink-0 flex items-center justify-center transition-transform duration-200 group-hover/nav:scale-110 group-hover/nav:text-indigo-400"
         >
           <item.icon size={18} />
         </motion.span>
-        <span className="truncate">{item.label}</span>
+        <span className="truncate transition-all duration-200 group-hover/nav:text-white group-hover/nav:font-semibold group-hover/nav:translate-x-0.5">
+          {item.label}
+        </span>
         {badge != null && (
-          <span className="ml-auto flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold px-1.5 shadow-sm"
+          <span
+            className="ml-auto flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold px-1.5 shadow-sm"
             style={{ minWidth: 20, height: 18 }}
           >
             {badge > 99 ? '99+' : badge}
@@ -566,7 +577,7 @@ function NavItem({ item, collapsed, onItemClick, badge }) {
   )
 }
 
-function DesktopHeader({ collapsed, onToggle, user }) {
+function DesktopHeader({ collapsed, onToggle }) {
   return (
     <motion.div
       layout
@@ -574,24 +585,31 @@ function DesktopHeader({ collapsed, onToggle, user }) {
     >
       {collapsed ? (
         <div className="flex items-center justify-center w-full">
-          <UserAvatar user={user} size="sm" className="rounded-lg" />
+          <button
+            type="button"
+            onClick={onToggle}
+            className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-600/30 hover:text-white flex items-center justify-center font-black text-sm tracking-widest transition-all cursor-pointer"
+            title="Expand sidebar"
+            aria-label="Expand sidebar"
+          >
+            P
+          </button>
         </div>
       ) : (
         <div className="flex items-center justify-between w-full">
-          <motion.div layout className="flex items-center gap-3 overflow-hidden">
-            <UserAvatar user={user} size="sm" className="rounded-lg" />
-            <motion.span
-              layout
-              className="font-bold text-white whitespace-nowrap text-base"
-            >
-              {user?.displayName || user?.name || 'Portfolio'}
-            </motion.span>
+          <motion.div layout className="flex flex-col min-w-0 pr-2">
+            <span className="font-extrabold text-white text-base tracking-wider uppercase leading-tight select-none">
+              Portfolio
+            </span>
+            <span className="text-[10px] font-bold text-indigo-400 tracking-widest uppercase select-none">
+              Admin Console
+            </span>
           </motion.div>
           <motion.button
             whileHover={{ scale: 1.05, rotate: -5 }}
             whileTap={{ scale: 0.95 }}
             onClick={onToggle}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             title="Collapse sidebar"
             aria-label="Collapse sidebar"
           >
@@ -606,7 +624,7 @@ function DesktopHeader({ collapsed, onToggle, user }) {
           whileHover={{ scale: 1.1 }}
           whileTap={{ scale: 0.9 }}
           onClick={onToggle}
-          className="absolute -right-3 top-14 p-1 rounded-full bg-slate-800 border border-white/10 text-gray-400 hover:text-white shadow-lg"
+          className="absolute -right-3 top-14 p-1 rounded-full bg-slate-800 border border-white/10 text-gray-400 hover:text-white shadow-lg cursor-pointer"
           title="Expand sidebar"
           aria-label="Expand sidebar"
         >

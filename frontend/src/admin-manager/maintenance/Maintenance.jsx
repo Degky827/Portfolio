@@ -1,11 +1,16 @@
-import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   HeartPulse, HardDrive, Database, TableProperties, FileWarning, RefreshCw,
+  CheckCircle2, AlertTriangle, ExternalLink, ShieldCheck, Server, Cpu,
+  Layers, Trash2, Eye, Search, Clock, Activity, FileCode, Check,
 } from 'lucide-react'
 import PageHeader from '../shared/PageHeader'
 import Toast from '../shared/Toast'
-import { getHealth, getStorage, getCollections, getIndexes, getOrphanFiles } from '../../shared/services/maintenanceService'
+import {
+  getHealth, getStorage, getCollections, getIndexes, getOrphanFiles,
+  deleteOrphanFile, cleanAllOrphanFiles,
+} from '../../shared/services/maintenanceService'
 
 const tabs = [
   { id: 'health', label: 'Health Check', icon: HeartPulse },
@@ -15,144 +20,529 @@ const tabs = [
   { id: 'orphan', label: 'Orphan Files', icon: FileWarning },
 ]
 
-function fmtBytes(bytes) {
-  if (!bytes || bytes === 0) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  const i = Math.floor(Math.log(bytes) / Math.log(1024))
-  return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${units[i]}`
-}
-
 export default function Maintenance() {
   const [activeTab, setActiveTab] = useState('health')
   const [loading, setLoading] = useState(false)
+  const [actionLoading, setActionLoading] = useState(false)
   const [health, setHealth] = useState(null)
   const [storage, setStorage] = useState(null)
   const [collections, setCollections] = useState([])
   const [indexData, setIndexData] = useState([])
-  const [orphanFiles, setOrphanFiles] = useState([])
-  const [orphanTotal, setOrphanTotal] = useState(0)
+  const [orphanData, setOrphanData] = useState({ orphanFiles: [], totalCount: 0, totalSizeFormatted: '0 B', totalDiskFiles: 0, totalReferencedFiles: 0 })
   const [toast, setToast] = useState(null)
 
-  const fetchData = async (tab) => {
+  // Filters
+  const [collectionSearch, setCollectionSearch] = useState('')
+  const [indexSearch, setIndexSearch] = useState('')
+
+  // Confirmation Modals
+  const [confirmCleanAll, setConfirmCleanAll] = useState(false)
+  const [fileToDelete, setFileToDelete] = useState(null)
+
+  const fetchData = useCallback(async (tab) => {
     setLoading(true)
     try {
-      if (tab === 'health') { const r = await getHealth(); setHealth(r.health) }
-      if (tab === 'storage') { const r = await getStorage(); setStorage(r.storage) }
-      if (tab === 'collections') { const r = await getCollections(); setCollections(r.collections || []) }
-      if (tab === 'indexes') { const r = await getIndexes(); setIndexData(r.collections || []) }
-      if (tab === 'orphan') { const r = await getOrphanFiles(); setOrphanFiles(r.orphanFiles || []); setOrphanTotal(r.totalCount || 0) }
-    } catch {
-      setToast({ message: 'Failed to load data', type: 'error' })
+      if (tab === 'health') {
+        const r = await getHealth()
+        setHealth(r.health)
+      } else if (tab === 'storage') {
+        const r = await getStorage()
+        setStorage(r.storage)
+      } else if (tab === 'collections') {
+        const r = await getCollections()
+        setCollections(r.collections || [])
+      } else if (tab === 'indexes') {
+        const r = await getIndexes()
+        setIndexData(r.collections || [])
+      } else if (tab === 'orphan') {
+        const r = await getOrphanFiles()
+        setOrphanData({
+          orphanFiles: r.orphanFiles || [],
+          totalCount: r.totalCount || 0,
+          totalSizeFormatted: r.totalSizeFormatted || '0 B',
+          totalDiskFiles: r.totalDiskFiles || 0,
+          totalReferencedFiles: r.totalReferencedFiles || 0,
+        })
+      }
+    } catch (err) {
+      setToast({ message: 'Failed to retrieve diagnostic data: ' + (err.message || 'Error'), type: 'error' })
     } finally {
       setLoading(false)
     }
+  }, [])
+
+  useEffect(() => {
+    fetchData(activeTab)
+  }, [activeTab, fetchData])
+
+  const handleDeleteSingleFile = async () => {
+    if (!fileToDelete) return
+    setActionLoading(true)
+    try {
+      const res = await deleteOrphanFile(fileToDelete)
+      setToast({ message: res.message || `Deleted ${fileToDelete}`, type: 'success' })
+      setFileToDelete(null)
+      fetchData('orphan')
+    } catch (err) {
+      setToast({ message: err.response?.data?.message || 'Failed to delete orphan file', type: 'error' })
+    } finally {
+      setActionLoading(false)
+    }
   }
 
-  useEffect(() => { fetchData(activeTab) }, [activeTab])
+  const handleCleanAllFiles = async () => {
+    setActionLoading(true)
+    try {
+      const res = await cleanAllOrphanFiles()
+      setToast({ message: res.message || 'Cleaned all orphan files', type: 'success' })
+      setConfirmCleanAll(false)
+      fetchData('orphan')
+    } catch (err) {
+      setToast({ message: err.response?.data?.message || 'Failed to clean orphan files', type: 'error' })
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const filteredCollections = useMemo(() => {
+    if (!collectionSearch.trim()) return collections
+    const q = collectionSearch.toLowerCase()
+    return collections.filter((c) => c.name.toLowerCase().includes(q))
+  }, [collections, collectionSearch])
+
+  const filteredIndexes = useMemo(() => {
+    if (!indexSearch.trim()) return indexData
+    const q = indexSearch.toLowerCase()
+    return indexData.filter((col) =>
+      col.collection.toLowerCase().includes(q) ||
+      col.indexes.some((idx) => idx.name.toLowerCase().includes(q) || idx.key.toLowerCase().includes(q)),
+    )
+  }, [indexData, indexSearch])
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
-        title="Database Maintenance"
-        subtitle="Monitor database health, storage, collections, indexes, and orphan files."
+        title="System Maintenance & Diagnostics"
+        subtitle="Real-time analysis, database telemetry, OpenAPI Swagger verification, and storage management."
       />
 
-      <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-        {tabs.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setActiveTab(id)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
-              activeTab === id
-                ? 'bg-primary text-white shadow-lg shadow-primary/25'
-                : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800'
-            }`}
-          >
-            <Icon size={18} />
-            {label}
-          </button>
-        ))}
+      {/* ── Top Navigation Tabs ── */}
+      <div className="flex items-center justify-between gap-3 overflow-x-auto pb-1 border-b border-gray-200 dark:border-slate-800">
+        <div className="flex gap-2 min-w-max">
+          {tabs.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                activeTab === id
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                  : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Icon size={17} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
         <button
           onClick={() => fetchData(activeTab)}
           disabled={loading}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 shrink-0 cursor-pointer shadow-sm"
         >
-          <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
-          Refresh
+          <RefreshCw size={16} className={loading ? 'animate-spin text-indigo-500' : ''} />
+          <span>Refresh Analysis</span>
         </button>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+        <div className="flex flex-col items-center justify-center py-24 space-y-3">
+          <div className="w-10 h-10 border-4 border-indigo-500/25 border-t-indigo-600 rounded-full animate-spin" />
+          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Performing live analysis...</p>
         </div>
       ) : (
         <motion.div
           key={activeTab}
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
         >
+          {/* ══════════════════════════════════════════════════════════════
+              TAB 1: HEALTH CHECK (Including Verified Swagger Docs)
+              ══════════════════════════════════════════════════════════════ */}
           {activeTab === 'health' && health && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Database Health</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {Object.entries(health).map(([key, val]) => (
-                  <div key={key} className="p-4 rounded-xl bg-gray-50 dark:bg-slate-800">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
-                      {key.replace(/([A-Z])/g, ' $1').trim()}
-                    </p>
-                    <p className={`text-sm font-medium break-all ${key === 'status' ? (val === 'healthy' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600') : 'text-gray-900 dark:text-white'}`}>
-                      {String(val)}
+            <div className="space-y-6">
+              {/* Overall Status Banner */}
+              <div className="p-6 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-indigo-500/10 border border-emerald-500/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0">
+                    <CheckCircle2 size={26} />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-xl font-extrabold text-gray-900 dark:text-white">
+                        System Health Status: {health.status.toUpperCase()}
+                      </h2>
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500 text-white">
+                        Score: {health.score}/100
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
+                      MongoDB connection verified, live Swagger API documentation validated, and Node runtime operational.
                     </p>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+                </div>
 
-          {activeTab === 'storage' && storage && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Storage Usage</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {Object.entries(storage)
-                  .filter(([k]) => !k.endsWith('Formatted'))
-                  .map(([key, val]) => (
-                    <div key={key} className="p-4 rounded-xl bg-gray-50 dark:bg-slate-800">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
-                        {key.replace(/([A-Z])/g, ' $1').trim()}
-                      </p>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        {typeof val === 'number' ? fmtBytes(val) : String(val)}
-                      </p>
+                <div className="flex items-center gap-3">
+                  <div className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-2">
+                    <Activity size={14} className="text-emerald-500 animate-pulse" />
+                    <span>Ping: {health.database?.pingLatency}</span>
+                  </div>
+                  <div className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-2">
+                    <Clock size={14} className="text-indigo-500" />
+                    <span>Uptime: {health.server?.uptimeFormatted}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3 Detailed Cards: Database, Server Runtime, and Verified Swagger Docs */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                {/* Card 1: MongoDB Diagnostics */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
+                  <div>
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-500">
+                        <Database size={20} />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900 dark:text-white">MongoDB Atlas Database</h3>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">Connection & telemetry</p>
+                      </div>
                     </div>
-                  ))}
+
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">State</span>
+                        <span className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                          {health.database?.status}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Database Name</span>
+                        <span className="font-mono text-xs font-bold text-gray-900 dark:text-white">{health.database?.dbName}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Ping Latency</span>
+                        <span className="font-bold text-indigo-600 dark:text-indigo-400">{health.database?.pingLatency}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Registered Models</span>
+                        <span className="font-bold text-gray-900 dark:text-white">{health.database?.registeredModels} Collections</span>
+                      </div>
+                      <div className="py-2 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400 block mb-1">Host Cluster</span>
+                        <span className="font-mono text-[11px] text-gray-700 dark:text-gray-300 break-all bg-gray-50 dark:bg-slate-800 p-2 rounded-lg block">
+                          {health.database?.host}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 2: Server & Runtime */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
+                  <div>
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-500">
+                        <Server size={20} />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-900 dark:text-white">Server & Environment</h3>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">Node process metrics</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Node Runtime</span>
+                        <span className="font-mono text-xs font-bold text-gray-900 dark:text-white">{health.server?.nodeVersion}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Platform</span>
+                        <span className="text-xs font-bold text-gray-900 dark:text-white">{health.server?.platform}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">CPU Cores</span>
+                        <span className="font-bold text-gray-900 dark:text-white">{health.server?.cpuCores} Threads</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Node Heap (Used / Total)</span>
+                        <span className="font-mono text-xs font-bold text-purple-600 dark:text-purple-400">
+                          {health.server?.heapUsed} / {health.server?.heapTotal}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">System RAM (Free / Total)</span>
+                        <span className="font-mono text-xs font-bold text-gray-900 dark:text-white">
+                          {health.server?.freeMemory} / {health.server?.totalMemory}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card 3: Exact & Verified Swagger Docs */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-500/5 rounded-full blur-2xl pointer-events-none" />
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500">
+                          <FileCode size={20} />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-gray-900 dark:text-white">API Swagger Documentation</h3>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">Verified OpenAPI 3.0 contract</p>
+                        </div>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-500 border border-emerald-500/30">
+                        {health.swagger?.status}
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">API Title</span>
+                        <span className="font-bold text-xs text-gray-900 dark:text-white">{health.swagger?.title}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">OpenAPI Spec</span>
+                        <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">{health.swagger?.openapi}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Documented Endpoints</span>
+                        <span className="font-bold text-indigo-600 dark:text-indigo-400">{health.swagger?.totalEndpoints} REST Paths</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Tags & Categories</span>
+                        <span className="font-bold text-gray-900 dark:text-white">{health.swagger?.totalTags} Tags</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 text-sm">
+                        <span className="text-gray-500 dark:text-gray-400">Component Schemas</span>
+                        <span className="font-bold text-gray-900 dark:text-white">{health.swagger?.totalSchemas} Data Schemas</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-gray-100 dark:border-slate-800">
+                    <a
+                      href={health.swagger?.docsUrl || '/api/docs'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+                    >
+                      <span>Explore Live Swagger Docs</span>
+                      <ExternalLink size={14} />
+                    </a>
+                  </div>
+                </div>
+
               </div>
             </div>
           )}
 
+          {/* ══════════════════════════════════════════════════════════════
+              TAB 2: STORAGE USAGE
+              ══════════════════════════════════════════════════════════════ */}
+          {activeTab === 'storage' && storage && (
+            <div className="space-y-6">
+              {/* Summary Stats Row */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    Total DB Storage
+                  </span>
+                  <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+                    {storage.database?.totalAllocatedSizeFormatted}
+                  </p>
+                  <span className="text-[11px] text-gray-500 mt-1 block">Data + Indexes on Disk</span>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    Database Data Size
+                  </span>
+                  <p className="text-2xl font-black text-gray-900 dark:text-white mt-1">
+                    {storage.database?.dataSizeFormatted}
+                  </p>
+                  <span className="text-[11px] text-gray-500 mt-1 block">Uncompressed records</span>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    Total Indexes Size
+                  </span>
+                  <p className="text-2xl font-black text-purple-600 dark:text-purple-400 mt-1">
+                    {storage.database?.indexSizeFormatted}
+                  </p>
+                  <span className="text-[11px] text-gray-500 mt-1 block">B-Tree indexes on Atlas</span>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    Total Documents
+                  </span>
+                  <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+                    {storage.database?.objectsCount?.toLocaleString()}
+                  </p>
+                  <span className="text-[11px] text-gray-500 mt-1 block">Across {storage.database?.collectionsCount} collections</span>
+                </div>
+              </div>
+
+              {/* Breakdown Grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Database Metrics */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 shadow-sm">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                    <Database size={18} className="text-indigo-500" />
+                    <span>Database Telemetry Breakdown</span>
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
+                      <span className="text-gray-500">Database Name</span>
+                      <span className="font-bold text-gray-900 dark:text-white">{storage.database?.name}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
+                      <span className="text-gray-500">Storage Size (Allocated)</span>
+                      <span className="font-bold text-gray-900 dark:text-white">{storage.database?.storageSizeFormatted}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
+                      <span className="text-gray-500">Index Allocation</span>
+                      <span className="font-bold text-purple-600 dark:text-purple-400">{storage.database?.indexSizeFormatted}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
+                      <span className="text-gray-500">Average Object Size</span>
+                      <span className="font-bold text-gray-900 dark:text-white">{storage.database?.avgObjSize}</span>
+                    </div>
+                    <div className="flex justify-between py-2 text-sm">
+                      <span className="text-gray-500">Total Collections</span>
+                      <span className="font-bold text-gray-900 dark:text-white">{storage.database?.collectionsCount}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Disk & Runtime Memory */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 shadow-sm">
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                    <HardDrive size={18} className="text-purple-500" />
+                    <span>Physical Disk & Process Memory</span>
+                  </h3>
+                  <div className="space-y-3">
+                    <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
+                      <span className="text-gray-500">Uploads Folder Files</span>
+                      <span className="font-bold text-gray-900 dark:text-white">
+                        {storage.disk?.uploadsFolder?.count} files ({storage.disk?.uploadsFolder?.sizeFormatted})
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
+                      <span className="text-gray-500">Backups Folder Archive</span>
+                      <span className="font-bold text-gray-900 dark:text-white">
+                        {storage.disk?.backupsFolder?.count} archives ({storage.disk?.backupsFolder?.sizeFormatted})
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
+                      <span className="text-gray-500">Node Heap Memory In Use</span>
+                      <span className="font-mono text-xs font-bold text-indigo-500">{storage.process?.heapUsed}</span>
+                    </div>
+                    <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
+                      <span className="text-gray-500">Node Heap Total Allocated</span>
+                      <span className="font-mono text-xs font-bold text-gray-900 dark:text-white">{storage.process?.heapTotal}</span>
+                    </div>
+                    <div className="flex justify-between py-2 text-sm">
+                      <span className="text-gray-500">Process RSS (Resident Memory)</span>
+                      <span className="font-mono text-xs font-bold text-gray-900 dark:text-white">{storage.process?.rss}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ══════════════════════════════════════════════════════════════
+              TAB 3: COLLECTION STATS
+              ══════════════════════════════════════════════════════════════ */}
           {activeTab === 'collections' && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden shadow-sm">
+              <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white">Database Collections Telemetry</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Live document counts, allocated storage, and index sizes for every MongoDB collection
+                  </p>
+                </div>
+
+                <div className="relative w-full sm:w-64">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={collectionSearch}
+                    onChange={(e) => setCollectionSearch(e.target.value)}
+                    placeholder="Filter collections..."
+                    className="w-full h-9 pl-9 pr-3 text-xs rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  />
+                </div>
+              </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-gray-200 dark:border-slate-800">
-                      <th className="text-left px-5 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Collection</th>
-                      <th className="text-right px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Documents</th>
-                      <th className="text-right px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Size</th>
-                      <th className="text-right px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Avg Size</th>
-                      <th className="text-right px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Storage</th>
-                      <th className="text-right px-5 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Indexes</th>
+                    <tr className="bg-gray-50/75 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-bold">
+                      <th className="text-left px-5 py-3">Collection</th>
+                      <th className="text-right px-4 py-3">Documents</th>
+                      <th className="text-right px-4 py-3">Data Size</th>
+                      <th className="text-right px-4 py-3">Storage (On Disk)</th>
+                      <th className="text-left px-4 py-3 w-36">DB Share</th>
+                      <th className="text-right px-4 py-3">Avg Doc</th>
+                      <th className="text-right px-5 py-3">Indexes</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                    {collections.map((col) => (
+                    {filteredCollections.map((col) => (
                       <tr key={col.name} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
-                        <td className="px-5 py-3.5 font-medium text-gray-900 dark:text-white">{col.name}</td>
-                        <td className="px-4 py-3.5 text-right text-gray-700 dark:text-gray-300">{col.documentCount?.toLocaleString()}</td>
-                        <td className="px-4 py-3.5 text-right text-gray-600 dark:text-gray-400">{col.sizeFormatted}</td>
-                        <td className="px-4 py-3.5 text-right text-gray-500 dark:text-gray-400">{col.avgObjSize}</td>
-                        <td className="px-4 py-3.5 text-right text-gray-500 dark:text-gray-400">{col.storageSizeFormatted}</td>
-                        <td className="px-5 py-3.5 text-right text-gray-600 dark:text-gray-400">{col.indexes}</td>
+                        <td className="px-5 py-3.5 font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                          <Layers size={14} className="text-indigo-500 shrink-0" />
+                          <span className="font-mono text-xs">{col.name}</span>
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-bold text-gray-900 dark:text-white">
+                          {col.documentCount?.toLocaleString()}
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-gray-600 dark:text-gray-300 font-mono text-xs">
+                          {col.sizeFormatted}
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold">
+                          {col.storageSizeFormatted}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-slate-800 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-indigo-500"
+                                style={{ width: `${Math.max(col.percentOfTotal, 4)}%` }}
+                              />
+                            </div>
+                            <span className="text-[10px] font-mono text-gray-500 shrink-0 w-8 text-right">
+                              {col.percentOfTotal}%
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-gray-500 dark:text-gray-400 font-mono text-xs">
+                          {col.avgObjSize}
+                        </td>
+                        <td className="px-5 py-3.5 text-right font-mono text-xs text-purple-600 dark:text-purple-400 font-bold">
+                          {col.indexes} ({col.totalIndexSizeFormatted})
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -161,68 +551,183 @@ export default function Maintenance() {
             </div>
           )}
 
+          {/* ══════════════════════════════════════════════════════════════
+              TAB 4: INDEX STATUS
+              ══════════════════════════════════════════════════════════════ */}
           {activeTab === 'indexes' && (
             <div className="space-y-4">
-              {indexData.map((col) => (
-                <div key={col.collection} className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6">
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-3">{col.collection} ({col.indexes.length} indexes)</h3>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-gray-200 dark:border-slate-800">
-                          <th className="text-left px-3 py-2 font-semibold text-gray-600 dark:text-gray-400">Name</th>
-                          <th className="text-left px-3 py-2 font-semibold text-gray-600 dark:text-gray-400">Key</th>
-                          <th className="text-center px-3 py-2 font-semibold text-gray-600 dark:text-gray-400">Unique</th>
-                          <th className="text-center px-3 py-2 font-semibold text-gray-600 dark:text-gray-400">Sparse</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                        {col.indexes.map((idx) => (
-                          <tr key={idx.name}>
-                            <td className="px-3 py-2 font-medium text-gray-900 dark:text-white font-mono text-xs">{idx.name}</td>
-                            <td className="px-3 py-2 text-gray-600 dark:text-gray-400 font-mono text-xs">{idx.key}</td>
-                            <td className="px-3 py-2 text-center">{idx.unique ? <span className="text-emerald-600">Yes</span> : <span className="text-gray-400">No</span>}</td>
-                            <td className="px-3 py-2 text-center">{idx.sparse ? <span className="text-amber-600">Yes</span> : <span className="text-gray-400">No</span>}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-bold text-gray-900 dark:text-white">Index Integrity & Optimization</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Live B-tree index structures, unique constraints, and key patterns
+                  </p>
                 </div>
-              ))}
+                <div className="relative w-full sm:w-64">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={indexSearch}
+                    onChange={(e) => setIndexSearch(e.target.value)}
+                    placeholder="Search indexes..."
+                    className="w-full h-9 pl-9 pr-3 text-xs rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredIndexes.map((col) => (
+                  <div
+                    key={col.collection}
+                    className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-5 shadow-sm"
+                  >
+                    <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100 dark:border-slate-800">
+                      <span className="font-bold font-mono text-sm text-gray-900 dark:text-white flex items-center gap-2">
+                        <TableProperties size={15} className="text-indigo-500" />
+                        {col.collection}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-500">
+                        {col.indexCount} index{col.indexCount !== 1 ? 'es' : ''}
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      {col.indexes.map((idx) => (
+                        <div
+                          key={idx.name}
+                          className="p-3 rounded-xl bg-gray-50 dark:bg-slate-800/60 border border-gray-100 dark:border-slate-800 flex items-start justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs font-bold text-gray-900 dark:text-white truncate">
+                                {idx.name}
+                              </span>
+                              {idx.isPrimary && (
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-gray-300">
+                                  PRIMARY
+                                </span>
+                              )}
+                              {idx.unique && (
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-500">
+                                  UNIQUE
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-mono text-[11px] text-gray-500 dark:text-gray-400 block mt-1">
+                              Keys: {idx.key}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                            Verified
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
+          {/* ══════════════════════════════════════════════════════════════
+              TAB 5: ORPHAN FILES
+              ══════════════════════════════════════════════════════════════ */}
           {activeTab === 'orphan' && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-slate-800">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden shadow-sm">
+              <div className="p-6 border-b border-gray-200 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Orphan Files</h2>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                    {orphanTotal} file{orphanTotal !== 1 ? 's' : ''} ({fmtBytes(orphanTotal ? orphanFiles.reduce((s, f) => s + f.size, 0) : 0)}) not referenced by any record
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white">Orphan Files Analysis</h3>
+                    <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                      orphanData.totalCount > 0 ? 'bg-amber-500/20 text-amber-500' : 'bg-emerald-500/20 text-emerald-500'
+                    }`}>
+                      {orphanData.totalCount} detected
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Scanned {orphanData.totalDiskFiles} files on disk against {orphanData.totalReferencedFiles} files referenced across all MongoDB collections.
                   </p>
                 </div>
+
+                {orphanData.totalCount > 0 && (
+                  <button
+                    onClick={() => setConfirmCleanAll(true)}
+                    disabled={actionLoading}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-md shadow-red-600/20 transition-all cursor-pointer"
+                  >
+                    <Trash2 size={14} />
+                    <span>Clean All Orphan Files ({orphanData.totalSizeFormatted})</span>
+                  </button>
+                )}
               </div>
-              {orphanFiles.length === 0 ? (
-                <div className="py-12 text-center text-sm text-gray-500 dark:text-gray-400">
-                  No orphan files detected. All files in uploads are referenced by database records.
+
+              {orphanData.orphanFiles.length === 0 ? (
+                <div className="py-20 text-center space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-500 mx-auto flex items-center justify-center">
+                    <CheckCircle2 size={24} />
+                  </div>
+                  <h4 className="text-base font-bold text-gray-900 dark:text-white">Storage is Completely Clean</h4>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+                    All {orphanData.totalDiskFiles} files in the uploads folder are actively referenced by database records. Zero disk storage is wasted.
+                  </p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-gray-200 dark:border-slate-800">
-                        <th className="text-left px-5 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Filename</th>
-                        <th className="text-right px-4 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Size</th>
-                        <th className="text-right px-5 py-3.5 font-semibold text-gray-600 dark:text-gray-400">Modified</th>
+                      <tr className="bg-gray-50/75 dark:bg-slate-800/50 border-b border-gray-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-gray-500 dark:text-gray-400 font-bold">
+                        <th className="text-left px-5 py-3">File</th>
+                        <th className="text-right px-4 py-3">File Size</th>
+                        <th className="text-right px-4 py-3">Last Modified</th>
+                        <th className="text-right px-5 py-3">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                      {orphanFiles.map((f) => (
-                        <tr key={f.name} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
-                          <td className="px-5 py-3.5 font-medium text-gray-900 dark:text-white font-mono text-xs">{f.name}</td>
-                          <td className="px-4 py-3.5 text-right text-gray-600 dark:text-gray-400">{f.sizeFormatted}</td>
-                          <td className="px-5 py-3.5 text-right text-gray-500 dark:text-gray-400">{new Date(f.modified).toLocaleString()}</td>
+                      {orphanData.orphanFiles.map((file) => (
+                        <tr key={file.name} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
+                          <td className="px-5 py-3 font-mono text-xs text-gray-900 dark:text-white">
+                            <div className="flex items-center gap-3">
+                              {/\.(jpg|jpeg|png|webp|gif|svg)$/i.test(file.name) ? (
+                                <img
+                                  src={file.previewUrl}
+                                  alt=""
+                                  className="w-9 h-9 rounded-lg object-cover border border-gray-200 dark:border-slate-700 shrink-0 bg-gray-100 dark:bg-slate-800"
+                                  onError={(e) => { e.target.style.display = 'none' }}
+                                />
+                              ) : (
+                                <div className="w-9 h-9 rounded-lg bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-gray-400 shrink-0">
+                                  <FileWarning size={16} />
+                                </div>
+                              )}
+                              <span className="truncate max-w-xs">{file.name}</span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono text-xs text-gray-700 dark:text-gray-300 font-bold">
+                            {file.sizeFormatted}
+                          </td>
+                          <td className="px-4 py-3 text-right text-gray-500 dark:text-gray-400 text-xs">
+                            {new Date(file.modified).toLocaleDateString()} {new Date(file.modified).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </td>
+                          <td className="px-5 py-3 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <a
+                                href={file.previewUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1.5 rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                title="Preview file"
+                              >
+                                <Eye size={15} />
+                              </a>
+                              <button
+                                onClick={() => setFileToDelete(file.name)}
+                                className="p-1.5 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors cursor-pointer"
+                                title="Delete orphan file"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -233,6 +738,89 @@ export default function Maintenance() {
           )}
         </motion.div>
       )}
+
+      {/* ── Confirmation Modal: Clean All Orphan Files ── */}
+      <AnimatePresence>
+        {confirmCleanAll && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 max-w-md w-full shadow-2xl"
+            >
+              <div className="w-12 h-12 rounded-full bg-red-500/15 text-red-500 flex items-center justify-center mb-4">
+                <AlertTriangle size={24} />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Clean All Orphan Files?</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mt-2">
+                This will permanently delete <span className="font-bold text-red-500">{orphanData.totalCount} orphan file(s)</span> freeing{' '}
+                <span className="font-bold text-red-500">{orphanData.totalSizeFormatted}</span> of disk storage. This action cannot be reversed.
+              </p>
+              <div className="flex items-center justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setConfirmCleanAll(false)}
+                  disabled={actionLoading}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCleanAllFiles}
+                  disabled={actionLoading}
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md shadow-red-600/25 flex items-center gap-2 cursor-pointer"
+                >
+                  {actionLoading ? <RefreshCw size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                  <span>Confirm Clean All</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Confirmation Modal: Delete Single File ── */}
+      <AnimatePresence>
+        {fileToDelete && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 max-w-md w-full shadow-2xl"
+            >
+              <div className="w-12 h-12 rounded-full bg-red-500/15 text-red-500 flex items-center justify-center mb-4">
+                <Trash2 size={24} />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Delete Orphan File?</h3>
+              <p className="text-sm text-gray-600 dark:text-gray-300 mt-2">
+                Are you sure you want to delete <span className="font-mono text-xs font-bold text-gray-900 dark:text-white break-all">{fileToDelete}</span>?
+              </p>
+              <div className="flex items-center justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setFileToDelete(null)}
+                  disabled={actionLoading}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteSingleFile}
+                  disabled={actionLoading}
+                  className="px-5 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-all shadow-md shadow-red-600/25 flex items-center gap-2 cursor-pointer"
+                >
+                  {actionLoading ? <RefreshCw size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                  <span>Delete File</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {toast && (
         <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
