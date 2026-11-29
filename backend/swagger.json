@@ -108,7 +108,8 @@
         "type": "object",
         "required": ["idToken"],
         "properties": {
-          "idToken": { "type": "string", "description": "Google OAuth ID token" }
+          "idToken": { "type": "string", "description": "Google OAuth ID token" },
+          "rememberMe": { "type": "boolean", "description": "Extend the authentication cookie lifetime", "default": true }
         }
       },
       "RefreshRequest": {
@@ -229,8 +230,12 @@
           "name": { "type": "string", "example": "John Doe" },
           "email": { "type": "string", "format": "email" },
           "phone": { "type": "string" },
+          "subject": { "type": "string" },
           "message": { "type": "string" },
           "read": { "type": "boolean" },
+          "replied": { "type": "boolean" },
+          "replyText": { "type": "string" },
+          "replyDate": { "type": "string", "format": "date-time" },
           "createdAt": { "type": "string", "format": "date-time" }
         }
       },
@@ -241,6 +246,7 @@
           "name": { "type": "string", "maxLength": 100, "example": "John Doe" },
           "email": { "type": "string", "format": "email", "maxLength": 254, "example": "john@example.com" },
           "phone": { "type": "string", "maxLength": 30, "example": "+1234567890" },
+          "subject": { "type": "string", "maxLength": 200, "example": "Project inquiry" },
           "message": { "type": "string", "maxLength": 5000, "example": "Hello, I'd like to discuss a project." }
         }
       },
@@ -1541,6 +1547,51 @@
         ],
         "responses": {
           "200": { "description": "Marked as unread" }
+        }
+      }
+    },
+
+    "/api/contact-messages/{id}/reply": {
+      "post": {
+        "tags": ["Contact Messages"],
+        "summary": "Reply to a contact message by email",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["replyText"],
+                "properties": {
+                  "replyText": { "type": "string", "maxLength": 5000, "example": "Thanks for reaching out. Let's schedule a call." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reply emailed and saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "emailSent": { "type": "boolean", "example": true },
+                    "message": { "$ref": "#/components/schemas/ContactMessage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Validation error" },
+          "404": { "description": "Message not found" },
+          "502": { "description": "Reply email could not be sent" }
         }
       }
     },
