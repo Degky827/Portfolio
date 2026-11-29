@@ -173,20 +173,7 @@ export default function Projects() {
             className="text-center mb-8 sm:mb-12"
           >
             {/* 3D Extruded Title: What have I done ? (Refined minimized text size) */}
-            <h2
-              className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-3 tracking-wider uppercase font-sans select-none transition-transform duration-300 hover:scale-[1.02] text-[#1E252B] dark:text-[#E2E8F0]"
-              style={{
-                textShadow: `
-                  0 1px 0 #64748b,
-                  0 2px 0 #475569,
-                  0 3px 0 #334155,
-                  0 4px 0 #1e293b,
-                  0 5px 0 #1e252b,
-                  0 6px 1px rgba(0, 0, 0, 0.3),
-                  0 8px 18px rgba(30, 37, 43, 0.4)
-                `,
-              }}
-            >
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-3 tracking-wider uppercase font-sans text-slate-900 dark:text-white text-3d-extruded select-none transition-transform duration-300 hover:scale-[1.02]">
               What have I done ?
             </h2>
 

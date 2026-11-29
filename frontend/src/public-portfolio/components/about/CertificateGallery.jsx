@@ -322,6 +322,16 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
     damping: 18,
   })
 
+  // ── 3D Text Springs for Section Header ──
+  const titleRotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-8, 8]), {
+    stiffness: 110,
+    damping: 16,
+  })
+  const titleRotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [6, -6]), {
+    stiffness: 110,
+    damping: 16,
+  })
+
   const handleMouseMove = (e) => {
     if (!containerRef.current) return
     const rect = containerRef.current.getBoundingClientRect()
@@ -434,21 +444,47 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
       className="relative w-full max-w-6xl mx-auto py-12 px-4 select-none overflow-visible"
       style={{ perspective: 1200 }}
     >
-      {/* ── High Contrast Solid Headline ── */}
+      {/* ── 3D Interactive Extruded Headline ── */}
       <div className="text-center mb-8 sm:mb-10">
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight uppercase">
-          {headerInfo.title}
-        </h2>
+        <div style={{ perspective: 1000 }} className="inline-block">
+          <motion.div
+            style={{
+              rotateX: titleRotateX,
+              rotateY: titleRotateY,
+              transformStyle: 'preserve-3d',
+            }}
+            whileHover={{ scale: 1.03 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+            className="relative inline-block cursor-default"
+          >
+            {/* Ambient Background 3D Glow (Dark mode cyan/blue, light mode slate) */}
+            <div
+              className="absolute -inset-2 rounded-2xl opacity-0 hover:opacity-100 transition-opacity duration-500 blur-xl pointer-events-none -z-10 bg-gradient-to-r from-blue-500/20 via-cyan-400/25 to-indigo-500/20 dark:from-cyan-500/30 dark:via-sky-400/30 dark:to-blue-600/30"
+              style={{ transform: 'translateZ(-10px)' }}
+            />
+
+            {/* 3D Extruded Title */}
+            <h2
+              className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold mb-1 tracking-wider uppercase font-sans select-none transition-transform duration-300 hover:scale-[1.02] text-slate-900 dark:text-white text-3d-extruded"
+              style={{
+                transform: 'translateZ(25px)',
+              }}
+            >
+              {headerInfo.title}
+            </h2>
+          </motion.div>
+        </div>
+
         {headerInfo.subtitle && (
-          <p className="text-sm sm:text-base md:text-lg text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed mt-2 font-medium">
+          <p className="text-sm sm:text-base md:text-lg text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed mt-3 font-medium">
             {headerInfo.subtitle}
           </p>
         )}
 
-        {/* Solid Center Accent Line (No Gradients) */}
+        {/* Decorative 3D Diamond Accent Line matching portfolio theme */}
         <div className="flex items-center justify-center gap-3 mt-4">
           <div className="h-[1.5px] w-14 sm:w-20 bg-slate-300 dark:bg-slate-700" />
-          <div className="w-2.5 h-2.5 rounded-full bg-slate-400 dark:bg-slate-500 border border-slate-300 dark:border-slate-600" />
+          <div className="w-2.5 h-2.5 rotate-45 border-2 border-[#36454F] dark:border-cyan-400/80 bg-slate-200 dark:bg-slate-800 shadow-[0_0_12px_rgba(54,69,79,0.5)] dark:shadow-[0_0_12px_rgba(56,189,248,0.6)]" />
           <div className="h-[1.5px] w-14 sm:w-20 bg-slate-300 dark:bg-slate-700" />
         </div>
 

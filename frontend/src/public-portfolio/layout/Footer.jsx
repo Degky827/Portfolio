@@ -1,12 +1,55 @@
 ﻿import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, Send, Heart, ChevronRight, ArrowUp } from 'lucide-react'
-import { FaGithub, FaLinkedin, FaTelegram, FaYoutube } from 'react-icons/fa6'
+import { Mail, Phone, MapPin, Send, Heart, ChevronRight, ArrowUp, Globe, ExternalLink } from 'lucide-react'
+import {
+  FaGithub, FaLinkedin, FaTelegram, FaYoutube, FaXTwitter,
+  FaDiscord, FaWhatsapp, FaInstagram, FaFacebook, FaTiktok,
+  FaReddit, FaMedium, FaStackOverflow, FaDev, FaTwitch,
+} from 'react-icons/fa6'
 import { getFooterContent } from '../../shared/services/footerService'
 import { getNavbarSettings } from '../../shared/services/navigationService'
 import { useSiteSettings } from '../../shared/context/SiteSettingsContext'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
 import Logo from '../../shared/components/Logo'
+import FormattedText from '../../shared/components/FormattedText'
+
+function resolveSocialIcon(platform) {
+  switch ((platform || '').toLowerCase()) {
+    case 'github': return FaGithub
+    case 'linkedin': return FaLinkedin
+    case 'telegram': return FaTelegram
+    case 'youtube': return FaYoutube
+    case 'x':
+    case 'twitter': return FaXTwitter
+    case 'discord': return FaDiscord
+    case 'whatsapp': return FaWhatsapp
+    case 'instagram': return FaInstagram
+    case 'facebook': return FaFacebook
+    case 'tiktok': return FaTiktok
+    case 'reddit': return FaReddit
+    case 'medium': return FaMedium
+    case 'stackoverflow': return FaStackOverflow
+    case 'devto':
+    case 'dev': return FaDev
+    case 'twitch': return FaTwitch
+    default: return Globe
+  }
+}
+
+const DEFAULT_QUICK_LINKS = [
+  { label: 'About', href: '#about' },
+  { label: 'Skills', href: '#skills' },
+  { label: 'Experience', href: '#experience' },
+  { label: 'Projects', href: '#projects' },
+  { label: 'Contact', href: '#contact' },
+]
+
+const DEFAULT_SOCIAL_LINKS = [
+  { icon: FaGithub, href: 'https://github.com/desalegnkasayemuluyekasaye-tech', title: 'GitHub' },
+  { icon: FaLinkedin, href: 'https://linkedin.com', title: 'LinkedIn' },
+  { icon: FaTelegram, href: 'https://t.me/Abirsh13', title: 'Telegram' },
+  { icon: FaYoutube, href: 'https://youtube.com', title: 'YouTube' },
+]
 
 export default function Footer() {
   const currentYear = new Date().getFullYear()
@@ -34,6 +77,7 @@ export default function Footer() {
   }, [fetchFooterContent, fetchNavbarSettings])
 
   useSocketRefresh('content:updated', fetchFooterContent, { type: 'footer' })
+  useSocketRefresh('footer:updated', fetchFooterContent)
   useSocketRefresh('content:updated', fetchNavbarSettings, { type: 'navbar' })
 
   const mergedSettings = useMemo(() => ({
@@ -42,26 +86,57 @@ export default function Footer() {
   }), [settings, ns])
 
   const brandName = mergedSettings?.brandName || content?.brandName || 'Desalegn Kasaye'
-  const emailAddress = settings?.email || content?.emailAddress || 'desalegnky827@gmail.com'
-  const phoneNumber = settings?.phone || content?.phoneNumber || '+251 908 720 092'
+  const emailAddress = content?.emailAddress || settings?.email || 'desalegnky827@gmail.com'
+  const phoneNumber = content?.phoneNumber || settings?.phone || '+251 908 720 092'
   const locationHeadline = content?.locationHeadline || 'Addis Ababa, Ethiopia'
+  const mapUrl = content?.locationMapUrl || ''
 
-  const quickLinks = [
-    { label: 'About', href: '#about' },
-    { label: 'Skills', href: '#skills' },
-    { label: 'Experience', href: '#experience' },
-    { label: 'Projects', href: '#projects' },
-    { label: 'Contact', href: '#contact' },
-  ]
+  // Dynamic or fallback navigation links
+  const quickLinks = useMemo(() => {
+    if (content?.navigation && content.navigation.length > 0) {
+      return content.navigation.map((n) => ({
+        label: n.label,
+        href: n.url,
+      }))
+    }
+    return DEFAULT_QUICK_LINKS
+  }, [content?.navigation])
 
-  const socialLinks = [
-    { icon: FaGithub, href: 'https://github.com/desalegnkasayemuluyekasaye-tech', title: 'GitHub' },
-    { icon: FaLinkedin, href: 'https://linkedin.com', title: 'LinkedIn' },
-    { icon: FaTelegram, href: 'https://t.me/Abirsh13', title: 'Telegram' },
-    { icon: FaYoutube, href: 'https://youtube.com', title: 'YouTube' },
-  ]
+  // Dynamic or fallback social links
+  const socialLinks = useMemo(() => {
+    if (content?.socialLinks && content.socialLinks.length > 0) {
+      const active = content.socialLinks
+        .filter((s) => s.active !== false && s.url)
+        .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
+
+      if (active.length > 0) {
+        return active.map((s) => ({
+          icon: resolveSocialIcon(s.platform),
+          href: s.url,
+          title: s.platform ? s.platform.charAt(0).toUpperCase() + s.platform.slice(1) : 'Link',
+        }))
+      }
+    }
+    return DEFAULT_SOCIAL_LINKS
+  }, [content?.socialLinks])
+
+  // Phone protocol resolver
+  const phoneHref = useMemo(() => {
+    const cleanNumber = phoneNumber.replace(/[^+\d]/g, '')
+    if (content?.phoneProtocol === 'whatsapp') {
+      return `https://wa.me/${cleanNumber.replace('+', '')}`
+    }
+    if (content?.phoneProtocol === 'telegram') {
+      return `https://t.me/${cleanNumber}`
+    }
+    if (content?.phoneProtocol === 'custom' && content?.phoneCustomUrl) {
+      return content.phoneCustomUrl
+    }
+    return `tel:${cleanNumber}`
+  }, [phoneNumber, content?.phoneProtocol, content?.phoneCustomUrl])
 
   const scrollToSection = (e, href) => {
+    if (!href || !href.startsWith('#')) return
     e.preventDefault()
     const targetId = href.replace('#', '')
     const target = document.getElementById(targetId)
@@ -81,6 +156,13 @@ export default function Footer() {
       setNewsletterSubmitted(false)
     }, 4000)
   }
+
+  const copyrightText = useMemo(() => {
+    const raw = content?.copyrightText || '© {year} {brandName}. All rights reserved.'
+    return raw
+      .replace(/{year}/g, currentYear)
+      .replace(/{brandName}/g, brandName)
+  }, [content?.copyrightText, currentYear, brandName])
 
   return (
     <footer className="relative w-full py-12 px-3 sm:px-6 bg-white dark:bg-[#1a1a2e] flex flex-col items-center justify-center transition-colors duration-300">
@@ -126,7 +208,7 @@ export default function Footer() {
             </p>
 
             {/* Social Icons Row (Black circular pills matching reference) */}
-            <div className="flex items-center justify-center gap-3 sm:gap-4">
+            <div className="flex items-center justify-center gap-3 sm:gap-4 flex-wrap">
               {socialLinks.map((item, idx) => {
                 const Icon = item.icon
                 return (
@@ -153,7 +235,7 @@ export default function Footer() {
              ══════════════════════════════════════════════════════ */}
           <div className="mx-3 sm:mx-6 md:mx-8 mb-4 sm:mb-6 rounded-[1.75rem] sm:rounded-[2rem] bg-[#111827] text-white p-6 sm:p-9 md:p-11 shadow-2xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 text-left">
-              {/* ── Column 1: Profile & Home Page Logo ── */}
+              {/* ── Column 1: Profile & Brand Overview ── */}
               <div className="flex flex-col items-start">
                 {/* Home Page Portfolio Logo */}
                 <div className="mb-4">
@@ -168,15 +250,21 @@ export default function Footer() {
                     linkTo="#home"
                   />
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight mb-0.5">
+                <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight mb-1">
                   {brandName}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-400 font-medium mb-2">
-                  Fullstack & Flutter Developer
-                </p>
-                <p className="text-xs text-slate-400 font-medium">
-                  Build. Innovate. Inspire.
-                </p>
+
+                {/* Formatted Brand Narrative */}
+                <div className="text-xs text-slate-400 leading-relaxed font-normal">
+                  {content?.brandDescription ? (
+                    <FormattedText text={content.brandDescription} />
+                  ) : (
+                    <>
+                      <p className="font-semibold text-slate-300 mb-1">Fullstack & Flutter Developer</p>
+                      <p>Build. Innovate. Inspire.</p>
+                    </>
+                  )}
+                </div>
               </div>
 
               {/* ── Column 2: Quick Links ── */}
@@ -211,6 +299,7 @@ export default function Footer() {
                     <a
                       href={`mailto:${emailAddress}`}
                       className="text-slate-400 hover:text-white transition-colors truncate"
+                      title={emailAddress}
                     >
                       {emailAddress}
                     </a>
@@ -218,15 +307,33 @@ export default function Footer() {
                   <li className="flex items-center gap-3">
                     <Phone size={16} className="text-slate-400 shrink-0" />
                     <a
-                      href={`tel:${phoneNumber.replace(/[^+\d]/g, '')}`}
+                      href={phoneHref}
                       className="text-slate-400 hover:text-white transition-colors"
+                      title={phoneNumber}
                     >
                       {phoneNumber}
                     </a>
                   </li>
-                  <li className="flex items-center gap-3">
-                    <MapPin size={16} className="text-slate-400 shrink-0" />
-                    <span className="text-slate-400">{locationHeadline}</span>
+                  <li className="flex items-start gap-3">
+                    <MapPin size={16} className="text-slate-400 shrink-0 mt-0.5" />
+                    <div>
+                      {mapUrl ? (
+                        <a
+                          href={mapUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-slate-400 hover:text-white transition-colors inline-flex items-center gap-1"
+                        >
+                          <span>{locationHeadline}</span>
+                          <ExternalLink size={10} className="inline opacity-70" />
+                        </a>
+                      ) : (
+                        <span className="text-slate-400">{locationHeadline}</span>
+                      )}
+                      {content?.subLocation && (
+                        <p className="text-[11px] text-slate-500 mt-0.5">{content.subLocation}</p>
+                      )}
+                    </div>
                   </li>
                 </ul>
               </div>
@@ -270,11 +377,17 @@ export default function Footer() {
 
             {/* ── Bottom Divider & Copyright Row ── */}
             <div className="mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
-              <p>© {currentYear} {brandName}. All rights reserved.</p>
+              <p>{copyrightText}</p>
               <p className="flex items-center gap-1">
-                <span>Made with</span>
-                <Heart size={12} className="text-red-500 fill-red-500 inline" />
-                <span>by {brandName.split(' ')[0]}</span>
+                {content?.attributionText ? (
+                  <span>{content.attributionText}</span>
+                ) : (
+                  <>
+                    <span>Made with</span>
+                    <Heart size={12} className="text-red-500 fill-red-500 inline" />
+                    <span>by {brandName.split(' ')[0]}</span>
+                  </>
+                )}
               </p>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, Suspense, useCallback, memo } from 'react'
+import { useState, useRef, useEffect, Suspense, useCallback, useMemo, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { User, Mail, Phone, Send, MapPin, Globe } from 'lucide-react'
 import emailjs from '@emailjs/browser'
@@ -248,6 +248,8 @@ export default function Contact() {
   }, [fetchContactContent, fetchSettings])
 
   useSocketRefresh('content:updated', fetchContactContent, { type: 'contact' })
+  useSocketRefresh('contact:updated', fetchContactContent)
+  useSocketRefresh('footer:updated', fetchContactContent)
   useSocketRefresh('content:updated', fetchSettings, { type: 'settings' })
 
   const validationErrors = validate(values)
@@ -348,17 +350,50 @@ export default function Contact() {
   }
 
   // Location, Email, and Phone data
-  const locationText = content?.location || 'Addis Ababa, Ethiopia'
-  const emailText = content?.email || 'example@domain.com'
-  const phoneText = content?.phone || '+251 912 345 678'
+  const locationText = content?.address || content?.locationHeadline || content?.location || 'Addis Ababa, Ethiopia'
+  const emailText = content?.email || content?.emailAddress || 'desalegnky827@gmail.com'
+  const phoneText = content?.phone || content?.phoneNumber || '+251 908 720 092'
+  const mapLink = content?.mapLink || content?.locationMapUrl || ''
 
   // Social Links
-  const socials = [
-    { name: 'LinkedIn', icon: LinkedinIcon, url: content?.socialLinks?.linkedin || 'https://linkedin.com' },
-    { name: 'GitHub', icon: GithubIcon, url: content?.socialLinks?.github || 'https://github.com' },
-    { name: 'Telegram', icon: TelegramIcon, url: content?.socialLinks?.telegram || 'https://t.me/desalegnky' },
-    { name: 'YouTube', icon: YoutubeIcon, url: content?.socialLinks?.youtube || 'https://youtube.com' },
-  ]
+  const socials = useMemo(() => {
+    if (content?.socialChannels && content.socialChannels.length > 0) {
+      return content.socialChannels.map((c) => ({
+        name: c.channelName,
+        icon: (c.channelName || '').toLowerCase().includes('github') ? GithubIcon :
+              (c.channelName || '').toLowerCase().includes('telegram') ? TelegramIcon :
+              (c.channelName || '').toLowerCase().includes('youtube') ? YoutubeIcon : LinkedinIcon,
+        url: c.linkUrl,
+      }))
+    }
+    if (content?.socialLinks) {
+      if (Array.isArray(content.socialLinks)) {
+        const active = content.socialLinks.filter((s) => s.active !== false && s.url)
+        if (active.length > 0) {
+          return active.map((s) => ({
+            name: s.platform,
+            icon: (s.platform || '').toLowerCase().includes('github') ? GithubIcon :
+                  (s.platform || '').toLowerCase().includes('telegram') ? TelegramIcon :
+                  (s.platform || '').toLowerCase().includes('youtube') ? YoutubeIcon : LinkedinIcon,
+            url: s.url,
+          }))
+        }
+      } else if (typeof content.socialLinks === 'object') {
+        const list = []
+        if (content.socialLinks.linkedin) list.push({ name: 'LinkedIn', icon: LinkedinIcon, url: content.socialLinks.linkedin })
+        if (content.socialLinks.github) list.push({ name: 'GitHub', icon: GithubIcon, url: content.socialLinks.github })
+        if (content.socialLinks.telegram) list.push({ name: 'Telegram', icon: TelegramIcon, url: content.socialLinks.telegram })
+        if (content.socialLinks.youtube) list.push({ name: 'YouTube', icon: YoutubeIcon, url: content.socialLinks.youtube })
+        if (list.length > 0) return list
+      }
+    }
+    return [
+      { name: 'LinkedIn', icon: LinkedinIcon, url: 'https://linkedin.com' },
+      { name: 'GitHub', icon: GithubIcon, url: 'https://github.com/desalegnkasayemuluyekasaye-tech' },
+      { name: 'Telegram', icon: TelegramIcon, url: 'https://t.me/Abirsh13' },
+      { name: 'YouTube', icon: YoutubeIcon, url: 'https://youtube.com' },
+    ]
+  }, [content?.socialChannels, content?.socialLinks])
 
   return (
     <section
@@ -384,20 +419,7 @@ export default function Contact() {
           className="text-center mb-10 sm:mb-14"
         >
           {/* 3D Extruded Title: Let's collaborate! (Refined minimized text size) */}
-          <h2
-            className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-3 tracking-wider uppercase font-sans select-none transition-transform duration-300 hover:scale-[1.02] text-[#1E252B] dark:text-[#E2E8F0]"
-            style={{
-              textShadow: `
-                0 1px 0 #64748b,
-                0 2px 0 #475569,
-                0 3px 0 #334155,
-                0 4px 0 #1e293b,
-                0 5px 0 #1e252b,
-                0 6px 1px rgba(0, 0, 0, 0.3),
-                0 8px 18px rgba(30, 37, 43, 0.4)
-              `,
-            }}
-          >
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-3 tracking-wider uppercase font-sans text-slate-900 dark:text-white text-3d-extruded select-none transition-transform duration-300 hover:scale-[1.02]">
             Let&apos;s collaborate!
           </h2>
 
@@ -670,6 +692,7 @@ export default function Contact() {
                     icon={MapPin}
                     title="Location"
                     subtitle={locationText}
+                    href={mapLink || undefined}
                   />
                 </motion.div>
 

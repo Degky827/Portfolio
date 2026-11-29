@@ -24,3 +24,13 @@ export async function getOrphanFiles() {
   const { data } = await api.get('/maintenance/orphan-files')
   return data
 }
+
+export async function deleteOrphanFile(filename) {
+  const { data } = await api.delete(`/maintenance/orphan-files/${encodeURIComponent(filename)}`)
+  return data
+}
+
+export async function cleanAllOrphanFiles() {
+  const { data } = await api.delete('/maintenance/orphan-files')
+  return data
+}
