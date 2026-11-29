@@ -17,5 +17,13 @@ export default function ProtectedRoute({ children }) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />
   }
 
+  if (user.passwordChangeRequired && location.pathname !== '/admin/profile') {
+    return <Navigate to="/admin/profile" replace />
+  }
+
+  if (user.twoFactorSetupRequired && location.pathname !== '/admin/security') {
+    return <Navigate to="/admin/security" state={{ tab: '2fa' }} replace />
+  }
+
   return children
 }

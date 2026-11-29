@@ -128,9 +128,12 @@ export default function Login() {
     try {
       console.log('[Google Auth] Sending credential to backend (length: ' + response.credential.length + ')')
       const data = await googleAuth(response.credential)
-      if (data?.success) {
+      if (data?.require2FA) {
+        setVerifiedEmail(data.tempToken)
+        setStep('totp')
+      } else if (data?.success) {
         navigatingRef.current = true
-        setAuth('cookie', data.user, true)
+        setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe: true })
         await new Promise((r) => setTimeout(r, 150))
         navigate(from, { replace: true })
       } else {
@@ -182,13 +185,13 @@ export default function Login() {
     setLoading(true)
 
     try {
-      const data = await loginApi(email, password)
+      const data = await loginApi(email, password, rememberMe)
       if (data.require2FA) {
         setVerifiedEmail(data.tempToken)
         setStep('totp')
       } else {
         navigatingRef.current = true
-        setAuth('cookie', data.user, rememberMe)
+        setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe })
         await new Promise((r) => setTimeout(r, 150))
         navigate(from, { replace: true })
       }
@@ -218,7 +221,7 @@ export default function Login() {
     try {
       const data = await verify2FAApi(verifiedEmail, code, rememberMe)
       navigatingRef.current = true
-      setAuth('cookie', data.user, rememberMe)
+      setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe })
       await new Promise((r) => setTimeout(r, 150))
       navigate(from, { replace: true })
     } catch (err) {
