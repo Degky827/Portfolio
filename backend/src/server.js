@@ -111,6 +111,8 @@ app.use(sanitizeMongo)
 // Rate limiter: 1000 requests per 15 minutes per IP
 app.use(globalLimiter)
 app.use(csrfProtection)
+// CSRF protection: token-based verification for unsafe methods,
+// skipped for auth endpoints and chat/contact routes
 app.use(maintenanceMiddleware)
 
 app.get('/api/health', (_req, res) => {
