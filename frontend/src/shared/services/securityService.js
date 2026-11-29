@@ -15,8 +15,8 @@ export async function getActiveSessions() {
   return res.data
 }
 
-export async function revokeSession(sessionIndex) {
-  const res = await api.delete(`/security/sessions/${sessionIndex}`)
+export async function revokeSession(sessionId) {
+  const res = await api.delete(`/security/sessions/${encodeURIComponent(sessionId)}`)
   return res.data
 }
 

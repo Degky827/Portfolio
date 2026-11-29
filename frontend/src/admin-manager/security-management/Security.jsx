@@ -1,10 +1,15 @@
 import { useState, useEffect, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useLocation } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import {
-  Lock, Shield, Key, Users, AlertTriangle, RefreshCw, Save,
-  CheckCircle, XCircle, Smartphone, Monitor, Laptop, Copy, Check,
+  Shield, Key, Users, AlertTriangle, RefreshCw, Save, CheckCircle, XCircle,
+  Smartphone, Monitor, Laptop, Copy, Check, Lock, LogOut,
 } from 'lucide-react'
 import PageHeader from '../shared/PageHeader'
+import SettingsCard from '../shared/SettingsCard'
+import PasswordInput from '../shared/PasswordInput'
+import Toggle from '../shared/Toggle'
+import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import { useAuth } from '../authentication/AuthContext'
 import { setup2FA, verify2FASetup, disable2FA, getMe } from '../../shared/services/authService'
@@ -24,19 +29,44 @@ const tabs = [
   { id: 'audit', label: 'Security Audit', icon: Shield },
 ]
 
-function formatDate(dateStr) {
-  if (!dateStr) return 'Unknown'
-  const d = new Date(dateStr)
-  const now = new Date()
-  const diffMs = now - d
-  const diffMin = Math.floor(diffMs / 60000)
-  if (diffMin < 1) return 'Just now'
-  if (diffMin < 60) return `${diffMin}m ago`
-  const diffHr = Math.floor(diffMin / 60)
-  if (diffHr < 24) return `${diffHr}h ago`
-  const diffDay = Math.floor(diffHr / 24)
-  if (diffDay < 7) return `${diffDay}d ago`
-  return d.toLocaleDateString()
+const initialSettings = {
+  passwordPolicy: {
+    minLength: 8,
+    requireUppercase: true,
+    requireLowercase: true,
+    requireNumbers: true,
+    requireSpecialChars: true,
+    maxAgeDays: 90,
+    preventReuseCount: 5,
+  },
+  sessionConfig: {
+    maxConcurrentSessions: 10,
+    idleTimeoutMinutes: 30,
+    enforceSessionTimeout: true,
+  },
+  twoFactorConfig: {
+    enforceForAll: false,
+    allowedMethods: ['authenticator'],
+  },
+  loginSecurity: {
+    maxFailedAttempts: 5,
+    lockDurationMinutes: 15,
+    cooldownBetweenAttempts: 0,
+  },
+}
+
+const emptyTwoFaState = { step: 'idle', qrCode: '', secret: '', totpCode: '', loading: false, copied: false }
+const numberInputClass = 'w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-gray-900 transition-colors focus:border-primary focus:ring-2 focus:ring-primary/50 dark:border-slate-700 dark:bg-slate-800 dark:text-white'
+
+function formatDate(value) {
+  if (!value) return 'Unknown'
+  const date = new Date(value)
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return date.toLocaleDateString()
 }
 
 function getDeviceIcon(device) {
@@ -45,79 +75,82 @@ function getDeviceIcon(device) {
   return Laptop
 }
 
+function NumberField({ label, value, onChange, min, max, hint }) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
+      <input
+        type="number"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className={numberInputClass}
+      />
+      {hint && <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">{hint}</span>}
+    </label>
+  )
+}
+
+function ToggleRow({ title, description, checked, onChange, disabled = false }) {
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-800">
+      <div>
+        <p className="text-sm font-medium text-gray-900 dark:text-white">{title}</p>
+        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{description}</p>
+      </div>
+      <Toggle checked={checked} onChange={onChange} label={title} disabled={disabled} />
+    </div>
+  )
+}
+
 export default function Security() {
   const { user, setUserData } = useAuth()
-  const [activeTab, setActiveTab] = useState('password')
+  const location = useLocation()
+  const [activeTab, setActiveTab] = useState(location.state?.tab || 'password')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [dirty, setDirty] = useState(false)
   const [toast, setToast] = useState(null)
-
-  const [settings, setSettings] = useState({
-    passwordPolicy: {
-      minLength: 8,
-      requireUppercase: true,
-      requireLowercase: true,
-      requireNumbers: true,
-      requireSpecialChars: true,
-      maxAgeDays: 90,
-      preventReuseCount: 5,
-    },
-    sessionConfig: {
-      maxConcurrentSessions: 10,
-      idleTimeoutMinutes: 30,
-      enforceSessionTimeout: true,
-    },
-    twoFactorConfig: {
-      enforceForAll: false,
-      allowedMethods: ['authenticator'],
-    },
-    loginSecurity: {
-      maxFailedAttempts: 5,
-      lockDurationMinutes: 15,
-      cooldownBetweenAttempts: 0,
-    },
-  })
-
+  const [settings, setSettings] = useState(initialSettings)
   const [sessions, setSessions] = useState([])
   const [sessionsLoading, setSessionsLoading] = useState(false)
-
+  const [showRevokeAll, setShowRevokeAll] = useState(false)
   const [audit, setAudit] = useState(null)
   const [auditLoading, setAuditLoading] = useState(false)
-
-  const [twoFaState, setTwoFaState] = useState({
-    step: 'idle',
-    qrCode: '',
-    secret: '',
-    totpCode: '',
-    loading: false,
-    copied: false,
-  })
+  const [twoFaState, setTwoFaState] = useState(emptyTwoFaState)
   const [showDisableConfirm, setShowDisableConfirm] = useState(false)
+  const [disablePassword, setDisablePassword] = useState('')
+  const [disableCode, setDisableCode] = useState('')
   const [disableLoading, setDisableLoading] = useState(false)
+
+  useEffect(() => {
+    if (location.state?.tab) setActiveTab(location.state.tab)
+  }, [location.state])
 
   const fetchSettings = useCallback(async () => {
     try {
-      const res = await getSecuritySettings()
-      if (res.success) {
-        setSettings((prev) => ({
-          passwordPolicy: { ...prev.passwordPolicy, ...res.settings.passwordPolicy },
-          sessionConfig: { ...prev.sessionConfig, ...res.settings.sessionConfig },
-          twoFactorConfig: { ...prev.twoFactorConfig, ...res.settings.twoFactorConfig },
-          loginSecurity: { ...prev.loginSecurity, ...res.settings.loginSecurity },
-        }))
+      const response = await getSecuritySettings()
+      if (response.success) {
+        setSettings({
+          passwordPolicy: { ...initialSettings.passwordPolicy, ...response.settings.passwordPolicy },
+          sessionConfig: { ...initialSettings.sessionConfig, ...response.settings.sessionConfig },
+          twoFactorConfig: { ...initialSettings.twoFactorConfig, ...response.settings.twoFactorConfig },
+          loginSecurity: { ...initialSettings.loginSecurity, ...response.settings.loginSecurity },
+        })
       }
-    } catch {
-      setToast({ message: 'Failed to load security settings', type: 'error' })
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to load security settings.', type: 'error' })
     }
   }, [])
 
   const fetchSessions = useCallback(async () => {
     setSessionsLoading(true)
     try {
-      const res = await getActiveSessions()
-      if (res.success) setSessions(res.sessions)
-    } catch {
-      setToast({ message: 'Failed to load sessions', type: 'error' })
+      const response = await getActiveSessions()
+      if (response.success) setSessions(response.sessions)
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to load sessions.', type: 'error' })
     } finally {
       setSessionsLoading(false)
     }
@@ -126,749 +159,531 @@ export default function Security() {
   const fetchAudit = useCallback(async () => {
     setAuditLoading(true)
     try {
-      const res = await getSecurityAudit()
-      if (res.success) setAudit(res.audit)
-    } catch {
-      setToast({ message: 'Failed to load security audit', type: 'error' })
+      const response = await getSecurityAudit()
+      if (response.success) setAudit(response.audit)
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to load security audit.', type: 'error' })
     } finally {
       setAuditLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    const init = async () => {
-      setLoading(true)
-      await fetchSettings()
-      setLoading(false)
-    }
-    init()
-  }, [fetchSettings])
+    let cancelled = false
+    getSecuritySettings()
+      .then((response) => {
+        if (cancelled || !response.success) return
+        setSettings({
+          passwordPolicy: { ...initialSettings.passwordPolicy, ...response.settings.passwordPolicy },
+          sessionConfig: { ...initialSettings.sessionConfig, ...response.settings.sessionConfig },
+          twoFactorConfig: { ...initialSettings.twoFactorConfig, ...response.settings.twoFactorConfig },
+          loginSecurity: { ...initialSettings.loginSecurity, ...response.settings.loginSecurity },
+        })
+      })
+      .catch((error) => {
+        if (!cancelled) setToast({ message: error.response?.data?.message || 'Failed to load security settings.', type: 'error' })
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     if (activeTab === 'sessions') fetchSessions()
     if (activeTab === 'audit') fetchAudit()
   }, [activeTab, fetchSessions, fetchAudit])
 
-  const handleSave = async () => {
+  function updateSection(section, field, value) {
+    setSettings((previous) => ({
+      ...previous,
+      [section]: { ...previous[section], [field]: value },
+    }))
+    setDirty(true)
+  }
+
+  async function handleSave() {
     setSaving(true)
     try {
-      await updateSecuritySettings(settings)
-      setToast({ message: 'Security settings saved successfully', type: 'success' })
-    } catch {
-      setToast({ message: 'Failed to save security settings', type: 'error' })
+      const response = await updateSecuritySettings(settings)
+      if (response.success) {
+        setSettings(response.settings)
+        setDirty(false)
+        setToast({ message: 'Security settings saved and applied.', type: 'success' })
+        if (activeTab === 'sessions') fetchSessions()
+      }
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to save security settings.', type: 'error' })
     } finally {
       setSaving(false)
     }
   }
 
-  const handleRevokeSession = async (index) => {
+  async function handleTwoFactorPolicy(enforceForAll) {
+    setSaving(true)
+    const nextConfig = { enforceForAll, allowedMethods: ['authenticator'] }
+    setSettings((previous) => ({ ...previous, twoFactorConfig: nextConfig }))
     try {
-      await revokeSession(index)
-      setSessions((prev) => prev.filter((_, i) => i !== index))
-      setToast({ message: 'Session revoked successfully', type: 'success' })
-    } catch {
-      setToast({ message: 'Failed to revoke session', type: 'error' })
+      const response = await updateSecuritySettings({ twoFactorConfig: nextConfig })
+      if (response.success) {
+        setSettings((previous) => ({ ...previous, twoFactorConfig: response.settings.twoFactorConfig }))
+        setToast({ message: enforceForAll ? '2FA is now required for all admin users.' : 'Mandatory 2FA policy updated.', type: 'success' })
+      }
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to update 2FA policy.', type: 'error' })
+      fetchSettings()
+    } finally {
+      setSaving(false)
     }
   }
 
-  const handleRevokeAll = async () => {
+  async function handleRevokeSession(sessionId) {
+    try {
+      await revokeSession(sessionId)
+      await fetchSessions()
+      setToast({ message: 'Session revoked.', type: 'success' })
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to revoke session.', type: 'error' })
+    }
+  }
+
+  async function handleRevokeAll() {
     try {
       await revokeAllSessions()
-      setSessions((prev) => prev.filter((s) => s.isCurrent))
-      setToast({ message: 'All other sessions revoked', type: 'success' })
-    } catch {
-      setToast({ message: 'Failed to revoke sessions', type: 'error' })
+      await fetchSessions()
+      setShowRevokeAll(false)
+      setToast({ message: 'All other sessions were revoked.', type: 'success' })
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to revoke sessions.', type: 'error' })
     }
   }
 
-  const updatePasswordPolicy = (field, value) => {
-    setSettings((prev) => ({
-      ...prev,
-      passwordPolicy: { ...prev.passwordPolicy, [field]: value },
-    }))
+  async function refreshCurrentUser() {
+    const response = await getMe()
+    if (response.success && response.user) setUserData(response.user)
   }
 
-  const handleSetup2FA = async () => {
-    setTwoFaState((s) => ({ ...s, loading: true, step: 'loading' }))
+  async function handleSetup2FA() {
+    setTwoFaState((previous) => ({ ...previous, loading: true, step: 'loading' }))
     try {
-      const res = await setup2FA()
-      if (res.success) {
-        setTwoFaState((s) => ({
-          ...s,
+      const response = await setup2FA()
+      if (response.success) {
+        setTwoFaState((previous) => ({
+          ...previous,
           loading: false,
           step: 'qr',
-          qrCode: res.qrCode,
-          secret: res.secret,
+          qrCode: response.qrCode,
+          secret: response.secret,
+          totpCode: '',
         }))
       }
-    } catch (err) {
-      setTwoFaState((s) => ({ ...s, loading: false, step: 'idle' }))
-      setToast({ message: err.response?.data?.message || 'Failed to initialize 2FA setup', type: 'error' })
+    } catch (error) {
+      setTwoFaState(emptyTwoFaState)
+      setToast({ message: error.response?.data?.message || 'Failed to initialize 2FA setup.', type: 'error' })
     }
   }
 
-  const handleVerify2FA = async () => {
-    if (twoFaState.totpCode.length !== 6) {
-      setToast({ message: 'Please enter a 6-digit code', type: 'error' })
+  async function handleVerify2FA() {
+    if (!/^\d{6}$/.test(twoFaState.totpCode)) {
+      setToast({ message: 'Enter the 6-digit code from your authenticator app.', type: 'error' })
       return
     }
-    setTwoFaState((s) => ({ ...s, loading: true }))
+    setTwoFaState((previous) => ({ ...previous, loading: true }))
     try {
-      await verify2FASetup(twoFaState.totpCode)
-      const meRes = await getMe()
-      if (meRes.success && meRes.user) {
-        setUserData(meRes.user)
-      }
-      setTwoFaState({ step: 'idle', qrCode: '', secret: '', totpCode: '', loading: false, copied: false })
-      setShowDisableConfirm(false)
-      setToast({ message: 'Two-factor authentication enabled successfully', type: 'success' })
-    } catch (err) {
-      setTwoFaState((s) => ({ ...s, loading: false }))
-      setToast({ message: err.response?.data?.message || 'Invalid TOTP code. Please try again.', type: 'error' })
+      const response = await verify2FASetup(twoFaState.totpCode)
+      if (response.user) setUserData(response.user)
+      else await refreshCurrentUser()
+      setTwoFaState(emptyTwoFaState)
+      setToast({ message: 'Two-factor authentication enabled.', type: 'success' })
+    } catch (error) {
+      setTwoFaState((previous) => ({ ...previous, loading: false }))
+      setToast({ message: error.response?.data?.message || 'Invalid authenticator code.', type: 'error' })
     }
   }
 
-  const handleDisable2FA = async () => {
+  async function handleDisable2FA() {
+    if (!/^\d{6}$/.test(disableCode)) {
+      setToast({ message: 'Enter the 6-digit code from your authenticator app.', type: 'error' })
+      return
+    }
+    if (user?.hasPassword && !disablePassword) {
+      setToast({ message: 'Enter your current password.', type: 'error' })
+      return
+    }
     setDisableLoading(true)
     try {
-      await disable2FA()
-      const meRes = await getMe()
-      if (meRes.success && meRes.user) {
-        setUserData(meRes.user)
-      }
+      await disable2FA({ currentPassword: disablePassword, totpCode: disableCode })
+      await refreshCurrentUser()
       setShowDisableConfirm(false)
-      setToast({ message: 'Two-factor authentication disabled', type: 'success' })
-    } catch (err) {
-      setToast({ message: err.response?.data?.message || 'Failed to disable 2FA', type: 'error' })
+      setDisablePassword('')
+      setDisableCode('')
+      setToast({ message: 'Two-factor authentication disabled.', type: 'success' })
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to disable 2FA.', type: 'error' })
     } finally {
       setDisableLoading(false)
     }
   }
 
-  const handleCopySecret = async () => {
+  async function copySecret() {
     try {
       await navigator.clipboard.writeText(twoFaState.secret)
-      setTwoFaState((s) => ({ ...s, copied: true }))
-      setTimeout(() => setTwoFaState((s) => ({ ...s, copied: false })), 2000)
+      setTwoFaState((previous) => ({ ...previous, copied: true }))
+      setTimeout(() => setTwoFaState((previous) => ({ ...previous, copied: false })), 2000)
     } catch {
-      setToast({ message: 'Failed to copy secret', type: 'error' })
+      setToast({ message: 'Could not copy the setup key.', type: 'error' })
     }
   }
 
-  const reset2FASetup = () => {
-    setTwoFaState({ step: 'idle', qrCode: '', secret: '', totpCode: '', loading: false, copied: false })
-  }
+  const saveButton = activeTab === 'password' ? (
+    <button
+      onClick={handleSave}
+      disabled={saving || !dirty}
+      className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-primary/25 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      {saving ? <RefreshCw size={18} className="animate-spin" /> : <Save size={18} />}
+      {saving ? 'Saving...' : 'Save Changes'}
+    </button>
+  ) : null
 
   return (
     <div>
       <PageHeader
         title="Security Settings"
-        subtitle="Manage password policies, sessions, two-factor authentication, and security audits."
+        subtitle="Enforced password, session, and authenticator policies for the admin area."
+        icon={Shield}
+        actions={saveButton}
       />
 
-      <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+      <div className="mb-6 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Security sections">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
+            role="tab"
+            aria-selected={activeTab === id}
             onClick={() => setActiveTab(id)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-colors ${
+            className={`flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${
               activeTab === id
                 ? 'bg-primary text-white shadow-lg shadow-primary/25'
-                : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800'
+                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-100 dark:border-slate-800 dark:bg-slate-900 dark:text-gray-400 dark:hover:bg-slate-800'
             }`}
           >
             <Icon size={18} />
             {label}
           </button>
         ))}
-        {(activeTab === 'password' || activeTab === '2fa') && (
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-primary text-white shadow-lg shadow-primary/25 hover:opacity-90 transition-colors disabled:opacity-50 ml-auto"
-          >
-            <Save size={18} className={saving ? 'animate-spin' : ''} />
-            {saving ? 'Saving...' : 'Save Changes'}
-          </button>
-        )}
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <RefreshCw size={24} className="animate-spin text-primary" />
-        </div>
+        <div className="flex justify-center py-20"><RefreshCw size={24} className="animate-spin text-primary" /></div>
       ) : (
         <motion.div
           key={activeTab}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
-          className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6"
+          className="space-y-6"
         >
           {activeTab === 'password' && (
-            <div className="space-y-6">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <Key size={20} /> Password Policy
-              </h3>
+            <>
+              <SettingsCard
+                title="Password Policy"
+                description="Applied to profile changes and passwords created by administrators."
+                icon={Key}
+              >
+                <div className="grid gap-6 md:grid-cols-3">
+                  <NumberField label="Minimum Length" value={settings.passwordPolicy.minLength} min={8} max={128} onChange={(value) => updateSection('passwordPolicy', 'minLength', value)} />
+                  <NumberField label="Maximum Age (days)" value={settings.passwordPolicy.maxAgeDays} min={0} max={365} hint="0 disables password expiration." onChange={(value) => updateSection('passwordPolicy', 'maxAgeDays', value)} />
+                  <NumberField label="Prevent Reuse (passwords)" value={settings.passwordPolicy.preventReuseCount} min={0} max={24} hint="0 disables reuse checks." onChange={(value) => updateSection('passwordPolicy', 'preventReuseCount', value)} />
+                </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {[
+                    ['requireUppercase', 'Require uppercase letters'],
+                    ['requireLowercase', 'Require lowercase letters'],
+                    ['requireNumbers', 'Require numbers'],
+                    ['requireSpecialChars', 'Require special characters'],
+                  ].map(([field, label]) => (
+                    <ToggleRow
+                      key={field}
+                      title={label}
+                      description="Validated by the server on every password change."
+                      checked={settings.passwordPolicy[field]}
+                      onChange={(value) => updateSection('passwordPolicy', field, value)}
+                    />
+                  ))}
+                </div>
+              </SettingsCard>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Minimum Length
-                  </label>
-                  <input
-                    type="number"
-                    min={6}
-                    max={128}
-                    value={settings.passwordPolicy.minLength}
-                    onChange={(e) => updatePasswordPolicy('minLength', Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+              <SettingsCard title="Login Security" description="Controls failed password and authenticator-code attempts." icon={Lock}>
+                <div className="grid gap-6 md:grid-cols-3">
+                  <NumberField label="Max Failed Attempts" value={settings.loginSecurity.maxFailedAttempts} min={3} max={20} onChange={(value) => updateSection('loginSecurity', 'maxFailedAttempts', value)} />
+                  <NumberField label="Lock Duration (minutes)" value={settings.loginSecurity.lockDurationMinutes} min={5} max={1440} onChange={(value) => updateSection('loginSecurity', 'lockDurationMinutes', value)} />
+                  <NumberField label="Attempt Cooldown (seconds)" value={settings.loginSecurity.cooldownBetweenAttempts} min={0} max={60} hint="Delay required after a failed attempt." onChange={(value) => updateSection('loginSecurity', 'cooldownBetweenAttempts', value)} />
+                </div>
+              </SettingsCard>
+
+              <SettingsCard title="Session Policy" description="Limits refresh sessions and enforces inactivity expiry." icon={Users}>
+                <div className="grid gap-6 md:grid-cols-2">
+                  <NumberField label="Max Concurrent Sessions" value={settings.sessionConfig.maxConcurrentSessions} min={1} max={50} onChange={(value) => updateSection('sessionConfig', 'maxConcurrentSessions', value)} />
+                  <NumberField label="Idle Timeout (minutes)" value={settings.sessionConfig.idleTimeoutMinutes} min={5} max={1440} onChange={(value) => updateSection('sessionConfig', 'idleTimeoutMinutes', value)} />
+                </div>
+                <div className="mt-6">
+                  <ToggleRow
+                    title="Enforce idle timeout"
+                    description="Revoke inactive sessions and reject expired access tokens."
+                    checked={settings.sessionConfig.enforceSessionTimeout}
+                    onChange={(value) => updateSection('sessionConfig', 'enforceSessionTimeout', value)}
                   />
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Password Max Age (days)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={365}
-                    value={settings.passwordPolicy.maxAgeDays}
-                    onChange={(e) => updatePasswordPolicy('maxAgeDays', Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Prevent Password Reuse (count)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={24}
-                    value={settings.passwordPolicy.preventReuseCount}
-                    onChange={(e) => updatePasswordPolicy('preventReuseCount', Number(e.target.value))}
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                {[
-                  { key: 'requireUppercase', label: 'Require uppercase letters' },
-                  { key: 'requireLowercase', label: 'Require lowercase letters' },
-                  { key: 'requireNumbers', label: 'Require numbers' },
-                  { key: 'requireSpecialChars', label: 'Require special characters' },
-                ].map(({ key, label }) => (
-                  <label key={key} className="flex items-center gap-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={settings.passwordPolicy[key]}
-                      onChange={(e) => updatePasswordPolicy(key, e.target.checked)}
-                      className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary/50"
-                    />
-                    <span className="text-sm text-gray-700 dark:text-gray-300">{label}</span>
-                  </label>
-                ))}
-              </div>
-
-              <div className="border-t border-gray-200 dark:border-slate-700 pt-6">
-                <h4 className="text-md font-semibold text-gray-900 dark:text-white flex items-center gap-2 mb-4">
-                  <Lock size={18} /> Login Security
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Max Failed Attempts
-                    </label>
-                    <input
-                      type="number"
-                      min={3}
-                      max={20}
-                      value={settings.loginSecurity.maxFailedAttempts}
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          loginSecurity: { ...prev.loginSecurity, maxFailedAttempts: Number(e.target.value) },
-                        }))
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Lock Duration (minutes)
-                    </label>
-                    <input
-                      type="number"
-                      min={5}
-                      max={1440}
-                      value={settings.loginSecurity.lockDurationMinutes}
-                      onChange={(e) =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          loginSecurity: { ...prev.loginSecurity, lockDurationMinutes: Number(e.target.value) },
-                        }))
-                      }
-                      className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
+              </SettingsCard>
+            </>
           )}
 
           {activeTab === 'sessions' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                  <Users size={20} /> Active Sessions
-                </h3>
-                <button
-                  onClick={handleRevokeAll}
-                  disabled={sessions.filter((s) => !s.isCurrent).length === 0}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors disabled:opacity-50"
-                >
-                  <XCircle size={16} />
-                  Revoke All Others
-                </button>
-              </div>
-
+            <SettingsCard
+              title="Active Sessions"
+              description="Each row is a refresh-token session. Revoked sessions cannot access the API."
+              icon={Users}
+              actions={(
+                <>
+                  <button onClick={fetchSessions} disabled={sessionsLoading} className="rounded-xl border border-gray-200 p-2.5 text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:border-slate-700 dark:text-gray-400 dark:hover:bg-slate-800" aria-label="Refresh sessions">
+                    <RefreshCw size={18} className={sessionsLoading ? 'animate-spin' : ''} />
+                  </button>
+                  <button onClick={() => setShowRevokeAll(true)} disabled={!sessions.some((session) => !session.isCurrent)} className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-100 disabled:opacity-40 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400">
+                    <LogOut size={16} /> Revoke All Others
+                  </button>
+                </>
+              )}
+            >
               {sessionsLoading ? (
-                <div className="flex items-center justify-center py-12">
-                  <RefreshCw size={20} className="animate-spin text-primary" />
-                </div>
+                <div className="flex justify-center py-12"><RefreshCw size={20} className="animate-spin text-primary" /></div>
               ) : sessions.length === 0 ? (
-                <div className="text-center py-12 text-gray-500 dark:text-gray-400">
-                  <Users size={40} className="mx-auto mb-3 opacity-50" />
-                  <p className="text-sm">No active sessions found</p>
-                </div>
+                <div className="py-12 text-center text-sm text-gray-500 dark:text-gray-400">No active sessions found.</div>
               ) : (
                 <div className="space-y-3">
-                  {sessions.map((session, idx) => {
+                  {sessions.map((session) => {
                     const DeviceIcon = getDeviceIcon(session.device)
                     return (
-                      <div
-                        key={idx}
-                        className={`flex items-center justify-between p-4 rounded-xl border ${
-                          session.isCurrent
-                            ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/10'
-                            : 'border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800'
-                        }`}
-                      >
+                      <div key={session.id} className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${session.isCurrent ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/10' : 'border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-800'}`}>
                         <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                            session.isCurrent
-                              ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400'
-                              : 'bg-gray-200 dark:bg-slate-700 text-gray-500 dark:text-gray-400'
-                          }`}>
+                          <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${session.isCurrent ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30' : 'bg-gray-200 text-gray-500 dark:bg-slate-700 dark:text-gray-400'}`}>
                             <DeviceIcon size={20} />
                           </div>
                           <div>
                             <p className="text-sm font-medium text-gray-900 dark:text-white">
-                              {session.device} &middot; {session.browser}
-                              {session.isCurrent && (
-                                <span className="ml-2 text-xs bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 px-2 py-0.5 rounded-full">
-                                  Current
-                                </span>
-                              )}
+                              {session.device} · {session.browser}
+                              {session.isCurrent && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">Current</span>}
                             </p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400">
-                              {session.os} &middot; IP: {session.ipAddress} &middot; {formatDate(session.createdAt)}
+                            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                              {session.os} · {session.ipAddress} · Active {formatDate(session.lastActiveAt)}
                             </p>
                           </div>
                         </div>
                         {!session.isCurrent && (
-                          <button
-                            onClick={() => handleRevokeSession(session.id ?? idx)}
-                            className="text-sm text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium"
-                          >
-                            Revoke
-                          </button>
+                          <button onClick={() => handleRevokeSession(session.id)} className="self-start text-sm font-medium text-red-500 hover:text-red-700 dark:text-red-400">Revoke</button>
                         )}
                       </div>
                     )
                   })}
                 </div>
               )}
-            </div>
+            </SettingsCard>
           )}
 
           {activeTab === '2fa' && (
-            <div className="space-y-6">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                <Smartphone size={20} /> Two-Factor Authentication
-              </h3>
-
-              {/* Current Status */}
-              <div className={`flex items-center justify-between p-4 rounded-xl border ${
-                user?.twoFactorEnabled
-                  ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/10'
-                  : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/10'
-              }`}>
-                <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                    user?.twoFactorEnabled
-                      ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400'
-                      : 'bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'
-                  }`}>
-                    {user?.twoFactorEnabled ? <CheckCircle size={20} /> : <AlertTriangle size={20} />}
+            <>
+              <SettingsCard title="Two-Factor Authentication" description="Protect your account with a time-based authenticator code." icon={Smartphone}>
+                {user?.twoFactorSetupRequired && (
+                  <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                    <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+                    <p>Your security policy requires 2FA. Complete setup to regain access to the rest of the admin area.</p>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900 dark:text-white">
-                      {user?.twoFactorEnabled ? 'Two-Factor Authentication is Enabled' : 'Two-Factor Authentication is Disabled'}
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                      {user?.twoFactorEnabled
-                        ? 'Your account is protected with an authenticator app'
-                        : 'Your account is vulnerable. Enable 2FA for extra security.'}
-                    </p>
-                  </div>
-                </div>
-                <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-                  user?.twoFactorEnabled
-                    ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
-                    : 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400'
-                }`}>
-                  {user?.twoFactorEnabled ? 'Active' : 'Inactive'}
-                </span>
-              </div>
-
-              {/* Setup Flow */}
-              {!user?.twoFactorEnabled && twoFaState.step === 'idle' && (
-                <div className="p-6 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-center">
-                  <Smartphone size={40} className="mx-auto mb-3 text-gray-400" />
-                  <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                    Set up two-factor authentication to add an extra layer of security to your account.
-                  </p>
-                  <button
-                    onClick={handleSetup2FA}
-                    disabled={twoFaState.loading}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-medium bg-primary text-white shadow-lg shadow-primary/25 hover:opacity-90 transition-colors disabled:opacity-50"
-                  >
-                    <Smartphone size={16} />
-                    Enable Two-Factor Authentication
-                  </button>
-                </div>
-              )}
-
-              {/* Loading State */}
-              {twoFaState.step === 'loading' && (
-                <div className="flex items-center justify-center py-12">
-                  <RefreshCw size={24} className="animate-spin text-primary" />
-                </div>
-              )}
-
-              {/* QR Code + Verification */}
-              {twoFaState.step === 'qr' && (
-                <motion.div
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="space-y-6"
-                >
-                  <div className="p-6 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/10">
-                    <h4 className="text-sm font-semibold text-blue-800 dark:text-blue-300 mb-4">
-                      Step 1: Scan QR Code
-                    </h4>
-                    <p className="text-xs text-blue-600 dark:text-blue-400 mb-4">
-                      Open your authenticator app (Google Authenticator, Authy, etc.) and scan this QR code.
-                    </p>
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="bg-white p-3 rounded-xl shadow-md">
-                        <img src={twoFaState.qrCode} alt="2FA QR Code" className="w-48 h-48" />
-                      </div>
-
-                      <div className="w-full max-w-sm">
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 text-center">
-                          Or enter this code manually:
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 px-3 py-2 rounded-lg bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-mono text-sm text-gray-900 dark:text-white text-center tracking-widest select-all">
-                            {twoFaState.secret}
-                          </div>
-                          <button
-                            onClick={handleCopySecret}
-                            className="p-2 rounded-lg border border-gray-200 dark:border-slate-700 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                            title="Copy secret"
-                          >
-                            {twoFaState.copied ? <Check size={16} className="text-green-500" /> : <Copy size={16} />}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-6 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800">
-                    <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-4">
-                      Step 2: Enter Verification Code
-                    </h4>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-                      Enter the 6-digit code from your authenticator app to verify the setup.
-                    </p>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        placeholder="000000"
-                        value={twoFaState.totpCode}
-                        onChange={(e) => {
-                          const val = e.target.value.replace(/\D/g, '')
-                          setTwoFaState((s) => ({ ...s, totpCode: val }))
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && twoFaState.totpCode.length === 6) {
-                            handleVerify2FA()
-                          }
-                        }}
-                        className="flex-1 px-4 py-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-900 dark:text-white text-center text-2xl font-mono tracking-[0.5em] focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-                        autoFocus
-                      />
-                      <button
-                        onClick={handleVerify2FA}
-                        disabled={twoFaState.totpCode.length !== 6 || twoFaState.loading}
-                        className="px-6 py-3 rounded-xl text-sm font-medium bg-green-600 text-white hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {twoFaState.loading ? (
-                          <RefreshCw size={16} className="animate-spin" />
-                        ) : (
-                          'Verify & Enable'
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={reset2FASetup}
-                    className="text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
-                  >
-                    Cancel setup
-                  </button>
-                </motion.div>
-              )}
-
-              {/* Disable Flow */}
-              {user?.twoFactorEnabled && !showDisableConfirm && (
-                <div className="p-6 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800">
-                  <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">
-                    Disable Two-Factor Authentication
-                  </h4>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-                    This will remove the 2FA requirement from your account. Your account will be less secure.
-                  </p>
-                  <button
-                    onClick={() => setShowDisableConfirm(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
-                  >
-                    <XCircle size={16} />
-                    Disable 2FA
-                  </button>
-                </div>
-              )}
-
-              {/* Disable Confirmation Dialog */}
-              <AnimatePresence>
-                {showDisableConfirm && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    className="p-6 rounded-xl border-2 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/10"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 shrink-0">
-                        <AlertTriangle size={20} />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="text-sm font-semibold text-red-800 dark:text-red-300">
-                          Are you sure you want to disable 2FA?
-                        </h4>
-                        <p className="text-xs text-red-600 dark:text-red-400 mt-1">
-                          This will remove the extra security layer from your account. You will only need your password to log in.
-                        </p>
-                        <div className="flex items-center gap-3 mt-4">
-                          <button
-                            onClick={handleDisable2FA}
-                            disabled={disableLoading}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition-colors disabled:opacity-50"
-                          >
-                            {disableLoading ? (
-                              <RefreshCw size={14} className="animate-spin" />
-                            ) : (
-                              <>
-                                <XCircle size={14} />
-                                Yes, Disable 2FA
-                              </>
-                            )}
-                          </button>
-                          <button
-                            onClick={() => setShowDisableConfirm(false)}
-                            className="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
                 )}
-              </AnimatePresence>
 
-              {/* Policy Settings */}
-              <div className="border-t border-gray-200 dark:border-slate-700 pt-6">
-                <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-4">
-                  Policy Settings
-                </h4>
-
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900 dark:text-white">
-                        Enforce 2FA for All Users
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        Require all admin users to enable two-factor authentication
-                      </p>
+                <div className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${user?.twoFactorEnabled ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/10' : 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/10'}`}>
+                  <div className="flex items-center gap-3">
+                    <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${user?.twoFactorEnabled ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30' : 'bg-amber-100 text-amber-600 dark:bg-amber-900/30'}`}>
+                      {user?.twoFactorEnabled ? <CheckCircle size={20} /> : <AlertTriangle size={20} />}
                     </div>
-                    <button
-                      onClick={() =>
-                        setSettings((prev) => ({
-                          ...prev,
-                          twoFactorConfig: {
-                            ...prev.twoFactorConfig,
-                            enforceForAll: !prev.twoFactorConfig.enforceForAll,
-                          },
-                        }))
-                      }
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        settings.twoFactorConfig.enforceForAll ? 'bg-primary' : 'bg-gray-300 dark:bg-gray-600'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          settings.twoFactorConfig.enforceForAll ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
+                    <div>
+                      <p className="text-sm font-medium text-gray-900 dark:text-white">{user?.twoFactorEnabled ? 'Authenticator protection is active' : 'Authenticator protection is not active'}</p>
+                      <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{user?.twoFactorEnabled ? 'A new code is required after password or Google sign-in.' : 'Add a second verification step before leaving this page.'}</p>
+                    </div>
+                  </div>
+                  <span className={`self-start rounded-full px-2.5 py-1 text-xs font-medium ${user?.twoFactorEnabled ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
+                    {user?.twoFactorEnabled ? 'Active' : 'Inactive'}
+                  </span>
+                </div>
+
+                {!user?.twoFactorEnabled && twoFaState.step === 'idle' && (
+                  <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-6 text-center dark:border-slate-700 dark:bg-slate-800">
+                    <Smartphone size={36} className="mx-auto mb-3 text-gray-400" />
+                    <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">Use Google Authenticator, Authy, 1Password, or another TOTP app.</p>
+                    <button onClick={handleSetup2FA} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-90">
+                      <Smartphone size={16} /> Start 2FA Setup
                     </button>
                   </div>
+                )}
 
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                      Allowed Methods
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {[
-                        { id: 'authenticator', label: 'Authenticator App', desc: 'Google Authenticator, Authy, etc.' },
-                        { id: 'sms', label: 'SMS Codes', desc: 'Receive codes via text message' },
-                      ].map(({ id, label, desc }) => {
-                        const isActive = settings.twoFactorConfig.allowedMethods.includes(id)
-                        return (
-                          <button
-                            key={id}
-                            onClick={() => {
-                              setSettings((prev) => {
-                                const methods = isActive
-                                  ? prev.twoFactorConfig.allowedMethods.filter((m) => m !== id)
-                                  : [...prev.twoFactorConfig.allowedMethods, id]
-                                return {
-                                  ...prev,
-                                  twoFactorConfig: { ...prev.twoFactorConfig, allowedMethods: methods },
-                                }
-                              })
-                            }}
-                            className={`p-4 rounded-xl border text-left transition-colors ${
-                              isActive
-                                ? 'border-primary bg-primary/5 dark:bg-primary/10'
-                                : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600'
-                            }`}
-                          >
-                            <p className="text-sm font-medium text-gray-900 dark:text-white">{label}</p>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{desc}</p>
+                {twoFaState.step === 'loading' && <div className="flex justify-center py-12"><RefreshCw size={24} className="animate-spin text-primary" /></div>}
+
+                {twoFaState.step === 'qr' && (
+                  <div className="mt-6 space-y-6">
+                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-6 dark:border-blue-800 dark:bg-blue-900/10">
+                      <h3 className="mb-2 text-sm font-semibold text-blue-800 dark:text-blue-300">1. Scan the QR code</h3>
+                      <p className="mb-4 text-xs text-blue-600 dark:text-blue-400">Add this account to your authenticator app.</p>
+                      <div className="flex flex-col items-center gap-4">
+                        <div className="rounded-xl bg-white p-3 shadow-md"><img src={twoFaState.qrCode} alt="Two-factor authentication QR code" className="h-48 w-48" /></div>
+                        <div className="flex w-full max-w-sm items-center gap-2">
+                          <code className="min-w-0 flex-1 select-all break-all rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-center font-mono text-sm dark:border-slate-700 dark:bg-slate-800">{twoFaState.secret}</code>
+                          <button onClick={copySecret} className="rounded-lg border border-gray-200 p-2 hover:bg-gray-100 dark:border-slate-700 dark:hover:bg-slate-800" aria-label="Copy setup key">
+                            {twoFaState.copied ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
                           </button>
-                        )
-                      })}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-gray-200 bg-gray-50 p-6 dark:border-slate-700 dark:bg-slate-800">
+                      <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-white">2. Verify the code</h3>
+                      <p className="mb-4 text-xs text-gray-500 dark:text-gray-400">Enter the current 6-digit code to activate 2FA.</p>
+                      <div className="flex flex-col gap-3 sm:flex-row">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={twoFaState.totpCode}
+                          onChange={(event) => setTwoFaState((previous) => ({ ...previous, totpCode: event.target.value.replace(/\D/g, '') }))}
+                          className="flex-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-center font-mono text-2xl tracking-[0.4em] focus:border-primary focus:ring-2 focus:ring-primary/50 dark:border-slate-700 dark:bg-slate-900"
+                          placeholder="000000"
+                          autoFocus
+                        />
+                        <button onClick={handleVerify2FA} disabled={twoFaState.loading || twoFaState.totpCode.length !== 6} className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+                          {twoFaState.loading ? <RefreshCw size={16} className="animate-spin" /> : 'Verify & Enable'}
+                        </button>
+                      </div>
+                      <button onClick={() => setTwoFaState(emptyTwoFaState)} className="mt-4 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400">Cancel setup</button>
                     </div>
                   </div>
+                )}
+
+                {user?.twoFactorEnabled && (
+                  <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-5 dark:border-red-800 dark:bg-red-900/10">
+                    <h3 className="text-sm font-semibold text-red-800 dark:text-red-300">Disable two-factor authentication</h3>
+                    <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                      {settings.twoFactorConfig.enforceForAll ? 'Disabled by policy. An administrator must first turn off mandatory 2FA.' : 'Reauthentication with your password and authenticator code is required.'}
+                    </p>
+                    <button onClick={() => setShowDisableConfirm(true)} disabled={settings.twoFactorConfig.enforceForAll} className="mt-4 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-red-900/20 dark:text-red-400">
+                      Disable 2FA
+                    </button>
+                  </div>
+                )}
+              </SettingsCard>
+
+              <SettingsCard title="2FA Policy" description="Mandatory 2FA is enforced by the API for every admin account." icon={Shield}>
+                <ToggleRow
+                  title="Require 2FA for all admin users"
+                  description="Accounts without 2FA are restricted to setup until verification is complete."
+                  checked={settings.twoFactorConfig.enforceForAll}
+                  onChange={handleTwoFactorPolicy}
+                  disabled={saving}
+                />
+                <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-800">
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">Allowed method: Authenticator app (TOTP)</p>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">SMS is not offered because no SMS delivery provider is configured.</p>
                 </div>
-              </div>
-            </div>
+              </SettingsCard>
+            </>
           )}
 
           {activeTab === 'audit' && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                  <Shield size={20} /> Security Audit
-                </h3>
-                <button
-                  onClick={fetchAudit}
-                  disabled={auditLoading}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
-                >
-                  <RefreshCw size={14} className={auditLoading ? 'animate-spin' : ''} />
-                  Refresh
+            <SettingsCard
+              title="Security Audit"
+              description="Live posture checks from the enforced security configuration."
+              icon={Shield}
+              actions={(
+                <button onClick={fetchAudit} disabled={auditLoading} className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:border-slate-700 dark:text-gray-400 dark:hover:bg-slate-800">
+                  <RefreshCw size={16} className={auditLoading ? 'animate-spin' : ''} /> Refresh
                 </button>
-              </div>
-
+              )}
+            >
               {auditLoading ? (
-                <div className="flex items-center justify-center py-12">
-                  <RefreshCw size={20} className="animate-spin text-primary" />
-                </div>
+                <div className="flex justify-center py-12"><RefreshCw size={20} className="animate-spin text-primary" /></div>
               ) : audit ? (
                 <>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
                     {[
-                      { label: 'Security Score', value: `${audit.summary.score}/${audit.summary.total}`, color: 'text-primary' },
-                      { label: 'Users with 2FA', value: `${audit.summary.usersWith2FA}/${audit.summary.totalUsers}`, color: 'text-blue-500' },
-                      { label: 'Locked Accounts', value: audit.summary.lockedUsers, color: 'text-amber-500' },
-                      { label: 'Failed Logins (24h)', value: audit.summary.recentFailures, color: 'text-red-500' },
-                    ].map(({ label, value, color }) => (
-                      <div key={label} className="p-4 rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700">
+                      ['Security Score', `${audit.summary.score}/${audit.summary.total}`, 'text-primary'],
+                      ['Users with 2FA', `${audit.summary.usersWith2FA}/${audit.summary.totalUsers}`, 'text-blue-500'],
+                      ['Expired Passwords', audit.summary.expiredPasswords, 'text-amber-500'],
+                      ['Failed Logins (24h)', audit.summary.recentFailures, 'text-red-500'],
+                    ].map(([label, value, color]) => (
+                      <div key={label} className="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-800">
                         <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
-                        <p className={`text-2xl font-bold mt-1 ${color}`}>{value}</p>
+                        <p className={`mt-1 text-2xl font-bold ${color}`}>{value}</p>
                       </div>
                     ))}
                   </div>
-
                   <div className="space-y-3">
                     {audit.checks.map((check) => (
-                      <div
-                        key={check.id}
-                        className="flex items-center justify-between p-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800"
-                      >
+                      <div key={check.id} className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-slate-700 dark:bg-slate-800">
                         <div>
-                          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{check.label}</span>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{check.detail}</p>
+                          <p className="text-sm font-medium text-gray-700 dark:text-gray-300">{check.label}</p>
+                          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">{check.detail}</p>
                         </div>
                         {check.status === 'pass' ? (
-                          <span className="flex items-center gap-1.5 text-sm text-green-600 dark:text-green-400">
-                            <CheckCircle size={16} /> Pass
-                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400"><CheckCircle size={16} /> Pass</span>
                         ) : check.status === 'warn' ? (
-                          <span className="flex items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400">
-                            <AlertTriangle size={16} /> Warn
-                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5 text-sm text-amber-600 dark:text-amber-400"><AlertTriangle size={16} /> Warn</span>
                         ) : (
-                          <span className="flex items-center gap-1.5 text-sm text-red-600 dark:text-red-400">
-                            <XCircle size={16} /> Fail
-                          </span>
+                          <span className="flex shrink-0 items-center gap-1.5 text-sm text-red-600 dark:text-red-400"><XCircle size={16} /> Fail</span>
                         )}
                       </div>
                     ))}
                   </div>
                 </>
               ) : (
-                <div className="text-center py-12 text-gray-500 dark:text-gray-400">
-                  <Shield size={40} className="mx-auto mb-3 opacity-50" />
-                  <p className="text-sm">Click Refresh to run security audit</p>
-                </div>
+                <div className="py-12 text-center text-sm text-gray-500 dark:text-gray-400">Refresh to run the security audit.</div>
               )}
-            </div>
+            </SettingsCard>
           )}
         </motion.div>
       )}
+
+      <ConfirmModal
+        open={showRevokeAll}
+        title="Revoke all other sessions?"
+        message="Other devices will need to sign in again. This session will remain active."
+        confirmText="Revoke All Others"
+        onConfirm={handleRevokeAll}
+        onCancel={() => setShowRevokeAll(false)}
+      />
+
+      <ConfirmModal
+        open={showDisableConfirm}
+        title="Disable two-factor authentication?"
+        message="Confirm your identity to remove the extra verification step from this account."
+        confirmText="Disable 2FA"
+        loading={disableLoading}
+        onConfirm={handleDisable2FA}
+        onCancel={() => { setShowDisableConfirm(false); setDisablePassword(''); setDisableCode('') }}
+      >
+        <div className="mb-6 space-y-4">
+          {user?.hasPassword && (
+            <PasswordInput label="Current Password" value={disablePassword} onChange={setDisablePassword} disabled={disableLoading} required />
+          )}
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Authenticator Code</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={disableCode}
+              onChange={(event) => setDisableCode(event.target.value.replace(/\D/g, ''))}
+              disabled={disableLoading}
+              className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-center font-mono text-xl tracking-[0.35em] focus:border-primary focus:ring-2 focus:ring-primary/50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800"
+              placeholder="000000"
+              required
+            />
+          </label>
+        </div>
+      </ConfirmModal>
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
     </div>
