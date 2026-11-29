@@ -19,7 +19,7 @@ router.get('/storage', storageUsage)
 router.get('/collections', collectionStats)
 router.get('/indexes', indexStatus)
 router.get('/orphan-files', orphanFiles)
-router.delete('/orphan-files/:filename', deleteOrphanFile)
+router.delete('/orphan-files/file', deleteOrphanFile)
 router.delete('/orphan-files', cleanAllOrphanFiles)
 
 module.exports = router

@@ -26,7 +26,7 @@ export async function getOrphanFiles() {
 }
 
 export async function deleteOrphanFile(filename) {
-  const { data } = await api.delete(`/maintenance/orphan-files/${encodeURIComponent(filename)}`)
+  const { data } = await api.delete('/maintenance/orphan-files/file', { data: { key: filename } })
   return data
 }
 
