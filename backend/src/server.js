@@ -110,10 +110,16 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 app.use(sanitizeMongo)
 // Rate limiter: 1000 requests per 15 minutes per IP
 app.use(globalLimiter)
-app.use(csrfProtection)
 // CSRF protection: token-based verification for unsafe methods,
 // skipped for auth endpoints and chat/contact routes
+app.use(csrfProtection)
 app.use(maintenanceMiddleware)
+
+// Middleware order important:
+// 1. sanitizeMongo - sanitize all incoming payloads
+// 2. globalLimiter - rate limit requests per IP
+// 3. csrfProtection - verify CSRF tokens on unsafe methods
+// 4. maintenanceMiddleware - feature flag control
 
 app.get('/api/health', (_req, res) => {
   res.json({
