@@ -146,14 +146,15 @@ export default function MessageCenter() {
     if (!replyText.trim() || !selected) return
     setSending(true)
     try {
-      await replyToMessage(selected._id, { replyText })
-      setMessages(prev => prev.map(m => m._id === selected._id ? { ...m, replied: true, replyText } : m))
-      setSelected(prev => ({ ...prev, replied: true, replyText }))
+      const result = await replyToMessage(selected._id, replyText)
+      const replyDate = result.message?.replyDate || new Date().toISOString()
+      setMessages(prev => prev.map(m => m._id === selected._id ? { ...m, read: true, replied: true, replyText, replyDate } : m))
+      setSelected(prev => ({ ...prev, read: true, replied: true, replyText, replyDate }))
       setReplyText('')
       setReplyExpanded(false)
-      setToast({ message: 'Reply sent!', type: 'success' })
-    } catch {
-      setToast({ message: 'Failed to send reply', type: 'error' })
+      setToast({ message: 'Reply emailed successfully!', type: 'success' })
+    } catch (error) {
+      setToast({ message: error.response?.data?.message || 'Failed to send reply', type: 'error' })
     } finally {
       setSending(false)
     }

@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, Suspense, useCallback, useMemo, memo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { User, Mail, Phone, Send, MapPin, Globe } from 'lucide-react'
-import emailjs from '@emailjs/browser'
 import { logPortfolioVisit, logPortfolioEngagement } from '../../../shared/services/api'
 import { getContactContent, createMessage } from '../../../shared/services/contactService'
 import { getSettings } from '../../../shared/services/settingsService'
@@ -215,7 +214,6 @@ function validate(values) {
 }
 
 export default function Contact() {
-  const form = useRef()
   const [result, setResult] = useState('')
   const [resultType, setResultType] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -285,68 +283,31 @@ export default function Contact() {
     setIsSubmitting(true)
     setResult('')
 
-    const SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID
-    const TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
-    const PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-
     const name = values.from_name.trim()
     const email = values.reply_to.trim()
     const phone = values.phone.trim()
     const message = values.message.trim()
-
     const emailTo = content?.email || 'desalegnky827@gmail.com'
 
-    let saved = false
     try {
       await createMessage({ name, email, phone, message })
-      setResult('Message sent successfully! I will get back to you soon.')
-      setResultType('success')
-      saved = true
-    } catch {
-      saved = false
-    }
-
-    if (!SERVICE_ID || !TEMPLATE_ID || !PUBLIC_KEY) {
       logPortfolioEngagement({ action: 'contact_submit', page: window.location.pathname })
       logPortfolioVisit({ viewerName: name, page: window.location.pathname })
-      if (!saved) {
-        const mailtoLink = `mailto:${emailTo}?subject=Portfolio Contact from ${encodeURIComponent(name)}&body=${encodeURIComponent(`From: ${name}\nEmail: ${email}\nPhone: ${phone}\n\n${message}`)}`
-        window.location.href = mailtoLink
-        setResult('Opening your email client...')
-        setResultType('success')
-      }
-      setIsSubmitting(false)
-      return
-    }
-
-    try {
-      await emailjs.sendForm(SERVICE_ID, TEMPLATE_ID, form.current, PUBLIC_KEY)
-      logPortfolioEngagement({ action: 'contact_submit', page: window.location.pathname })
       setResult('Message sent successfully! I will get back to you soon.')
       setResultType('success')
       setValues({ from_name: '', reply_to: '', phone: '', message: '' })
       setTouched({})
       setErrors({})
-      e.target.reset()
-    } catch (error) {
-      console.error('EmailJS error:', error)
+    } catch {
       logPortfolioEngagement({ action: 'contact_submit', page: window.location.pathname })
-      if (saved) {
-        setResult('Message sent successfully! I will get back to you soon.')
-        setResultType('success')
-        setValues({ from_name: '', reply_to: '', phone: '', message: '' })
-        setTouched({})
-        setErrors({})
-        e.target.reset()
-      } else {
-        const mailtoLink = `mailto:${emailTo}?subject=Portfolio Contact from ${encodeURIComponent(name)}&body=${encodeURIComponent(`From: ${name}\nEmail: ${email}\nPhone: ${phone}\n\n${message}`)}`
-        window.location.href = mailtoLink
-        setResult('Opening your email client...')
-        setResultType('success')
-      }
+      logPortfolioVisit({ viewerName: name, page: window.location.pathname })
+      const mailtoLink = `mailto:${emailTo}?subject=Portfolio Contact from ${encodeURIComponent(name)}&body=${encodeURIComponent(`From: ${name}\nEmail: ${email}\nPhone: ${phone}\n\n${message}`)}`
+      window.location.href = mailtoLink
+      setResult('Opening your email client...')
+      setResultType('success')
+    } finally {
+      setIsSubmitting(false)
     }
-
-    setIsSubmitting(false)
   }
 
   // Location, Email, and Phone data
@@ -480,7 +441,7 @@ export default function Contact() {
               </div>
 
               {/* Form Element */}
-              <form ref={form} onSubmit={handleSubmit} className="space-y-3.5 flex-1 flex flex-col justify-between" noValidate>
+              <form onSubmit={handleSubmit} className="space-y-3.5 flex-1 flex flex-col justify-between" noValidate>
                 {/* Full Name */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 ml-1">
