@@ -30,7 +30,6 @@ const systemConfigSchema = new mongoose.Schema({
   apiUrl: { type: String, default: '', trim: true },
   uploadMaxFileSize: { type: Number, default: 100 },
   uploadAllowedExtensions: { type: [String], default: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif', 'mp4', 'webm', 'ogg', 'mov', 'm4v', 'mkv', 'avi', 'pdf', 'doc', 'docx'] },
-  sessionTimeoutMinutes: { type: Number, default: 60 },
   cacheEnabled: { type: Boolean, default: true },
   cacheDurationSeconds: { type: Number, default: 300 },
   maintenanceMode: { type: Boolean, default: false },
