@@ -1,4 +1,5 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
+const { SYSTEM_PROMPT } = require("../prompts/system.prompt");
 
 const API_KEY = process.env.GEMINI_API_KEY;
 const MODEL_NAME = process.env.AI_MODEL || "gemini-2.5-flash";
@@ -26,7 +27,10 @@ function getModel() {
 
   if (!model) {
     const genAI = new GoogleGenerativeAI(API_KEY);
-    model = genAI.getGenerativeModel({ model: MODEL_NAME });
+    model = genAI.getGenerativeModel({
+      model: MODEL_NAME,
+      systemInstruction: SYSTEM_PROMPT,
+    });
   }
   return model;
 }
