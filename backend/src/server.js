@@ -115,6 +115,7 @@ app.get('/api/health', (_req, res) => {
     status: 'ok',
     message: 'Server running smoothly',
     timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
   })
 })
 app.use('/api/analytics', analyticsRoutes)
