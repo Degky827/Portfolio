@@ -130,6 +130,9 @@ app.get('/api/health', (_req, res) => {
   })
 })
 app.use('/api/analytics', analyticsRoutes)
+
+// Analytics routes initialized with visit tracking and engagement logging
+// Routes: /api/analytics/log-visit, /api/analytics/log-engagement
 app.use('/api/auth', authRoutes)
 app.use('/api/users', userRoutes)
 app.use('/api/projects', projectRoutes)
