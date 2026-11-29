@@ -2,7 +2,34 @@ const Message = require('../../shared/models/Message')
 const { emitToAdmin } = require('../../infrastructure/socket')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { createNotification } = require('../../admin/notifications/notifications.controller')
-const { sendReplyEmail } = require('../../infrastructure/email/emailService')
+const { sendReplyEmail, sendContactNotification, escapeHtml } = require('../../infrastructure/email/emailService')
+
+function getReplyEmailErrorMessage(error, reason) {
+  const response = String(error?.response || '')
+  const responseCode = Number(error?.responseCode)
+
+  if (responseCode === 550 && /verified sender identity|from address does not match/i.test(response)) {
+    return 'SendGrid requires a verified sender. Verify a Single Sender Identity or authenticate your sending domain in SendGrid, then set SMTP_FROM_EMAIL to that verified address and restart the backend.'
+  }
+
+  if (error?.code === 'EAUTH' || /authentication failed|invalid login/i.test(response)) {
+    return 'SMTP authentication failed. Check SMTP_USER and SMTP_PASS, then restart the backend.'
+  }
+
+  if (['ECONNECTION', 'ETIMEDOUT', 'ESOCKET', 'ENOTFOUND'].includes(error?.code)) {
+    return 'Could not connect to the SMTP server. Check SMTP_HOST and SMTP_PORT, then try again.'
+  }
+
+  if (reason === 'SMTP not configured') {
+    return 'SMTP is not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS, and SMTP_FROM_EMAIL, then restart the backend.'
+  }
+
+  if (reason === 'Sender email not configured') {
+    return 'SMTP_FROM_EMAIL is not configured. Set it to a verified sender address and restart the backend.'
+  }
+
+  return 'Reply could not be emailed because the mail server rejected the request. Please check the mail configuration and try again.'
+}
 
 async function getMessages(req, res) {
   try {
@@ -13,6 +40,14 @@ async function getMessages(req, res) {
     const query = {}
     if (req.query.read === 'true' || req.query.isRead === 'true') query.isRead = true
     if (req.query.read === 'false' || req.query.isRead === 'false') query.isRead = false
+
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : ''
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      query.$or = ['name', 'email', 'subject', 'message'].map((field) => ({
+        [field]: new RegExp(escaped, 'i'),
+      }))
+    }
 
     const [totalCount, messages] = await Promise.all([
       Message.countDocuments(query),
@@ -76,7 +111,14 @@ async function createMessage(req, res) {
       createdAt: newMessage.createdAt,
     })
 
-    res.status(201).json({ success: true, message: newMessage })
+    let emailResult = { sent: false }
+    try {
+      emailResult = await sendContactNotification(newMessage.toJSON())
+    } catch (emailErr) {
+      console.error('[contact-messages] notification email error:', emailErr.message)
+    }
+
+    res.status(201).json({ success: true, message: newMessage, emailSent: emailResult.sent })
   } catch (error) {
     console.error('[contact-messages] createMessage error:', error)
     res.status(500).json({ success: false, message: 'Failed to send message' })
@@ -156,15 +198,19 @@ async function replyToMessage(req, res) {
     }
 
     const subject = `Re: ${msg.subject || 'Your message to our portfolio'}`
+    const safeName = escapeHtml(msg.name)
+    const safeEmail = escapeHtml(msg.email)
+    const safeSubject = escapeHtml(msg.subject || '')
+    const safeReply = escapeHtml(replyText.trim())
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <p style="color: #666; font-size: 13px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
-          Replying to: <strong>${msg.name}</strong> (${msg.email})
-          ${msg.subject ? `<br>Original subject: ${msg.subject}` : ''}
+          Replying to: <strong>${safeName}</strong> (${safeEmail})
+          ${msg.subject ? `<br>Original subject: ${safeSubject}` : ''}
         </p>
-        <div style="padding: 16px 0; line-height: 1.6; color: #333;">
-          ${replyText.trim().replace(/\n/g, '<br>')}
+        <div style="padding: 16px 0; line-height: 1.6; color: #333; white-space: pre-wrap;">
+          ${safeReply}
         </div>
         <hr style="border: none; border-top: 1px solid #eee; margin: 16px 0;">
         <p style="color: #999; font-size: 11px;">
@@ -174,27 +220,47 @@ async function replyToMessage(req, res) {
     `
 
     let emailResult = { sent: false }
+    let emailError = null
     try {
       emailResult = await sendReplyEmail({
         to: msg.email,
         subject,
         html,
+        text: replyText.trim(),
       })
-    } catch (emailErr) {
-      console.error('[contact-messages] email send error:', emailErr.message)
+    } catch (error) {
+      emailError = error
+      console.error('[contact-messages] email send error:', error.response || error.message)
+    }
+
+    if (!emailResult.sent) {
+      await auditLog({
+        userId: req.user?._id,
+        action: 'UPDATE',
+        resource: 'Message',
+        resourceId: msg._id,
+        details: { action: 'reply', emailSent: false },
+        req,
+        success: false,
+      })
+      return res.status(502).json({
+        success: false,
+        message: getReplyEmailErrorMessage(emailError, emailResult.reason),
+      })
     }
 
     msg.replied = true
     msg.replyText = replyText.trim()
     msg.replyDate = new Date()
+    msg.isRead = true
     await msg.save()
 
-    await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'Message', resourceId: msg._id, details: { action: 'reply', emailSent: emailResult.sent }, req })
+    await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'Message', resourceId: msg._id, details: { action: 'reply', emailSent: true }, req })
 
     res.json({
       success: true,
       message: { ...msg.toJSON(), read: msg.isRead },
-      emailSent: emailResult.sent,
+      emailSent: true,
     })
   } catch (error) {
     console.error('[contact-messages] replyToMessage error:', error)
