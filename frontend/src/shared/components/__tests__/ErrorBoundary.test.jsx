@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import ErrorBoundary from '../ErrorBoundary'
+import { MemoryRouter, Link, Routes, Route } from 'react-router-dom'
+import ErrorBoundary, { PageErrorBoundary } from '../ErrorBoundary'
 
 function ThrowingComponent() {
   throw new Error('Test error')
@@ -32,7 +33,7 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Something went wrong')).toBeInTheDocument()
     expect(screen.getByText('Test error')).toBeInTheDocument()
-    expect(screen.getByText('Reload Page')).toBeInTheDocument()
+    expect(screen.getByText('Reload')).toBeInTheDocument()
 
     consoleSpy.mockRestore()
   })
@@ -50,7 +51,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     )
 
-    expect(screen.getByText('An unexpected error occurred')).toBeInTheDocument()
+    expect(screen.getByText(/An unexpected error occurred/)).toBeInTheDocument()
 
     consoleSpy.mockRestore()
   })
@@ -65,9 +66,41 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     )
 
-    fireEvent.click(screen.getByText('Reload Page'))
+    fireEvent.click(screen.getByText('Reload'))
 
     expect(onReload).toHaveBeenCalled()
+
+    consoleSpy.mockRestore()
+  })
+
+  it('shows the affected page and keeps other routes available', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    render(
+      <MemoryRouter initialEntries={['/home']}>
+        <Link to="/about">Open About</Link>
+        <Routes>
+          <Route path="/home" element={
+            <PageErrorBoundary pageName="Home">
+              <ThrowingComponent />
+            </PageErrorBoundary>
+          } />
+          <Route path="/about" element={
+            <PageErrorBoundary pageName="About">
+              <SafeComponent />
+            </PageErrorBoundary>
+          } />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Home page is unavailable')).toBeInTheDocument()
+    expect(screen.getByText(/other pages/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('Open About'))
+
+    expect(screen.getByText('Safe content')).toBeInTheDocument()
+    expect(screen.queryByText('Home page is unavailable')).not.toBeInTheDocument()
 
     consoleSpy.mockRestore()
   })
