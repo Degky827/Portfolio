@@ -284,3 +284,4 @@ async function start() {
 }
 
 start()
+// Server startup logged at port startup: `Server running on port ${port} [${config.nodeEnv}]`
