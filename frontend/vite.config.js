@@ -26,9 +26,6 @@ export default defineConfig({
             if (id.includes('react-router') || id.includes('react-router-dom')) {
               return 'router'
             }
-            if (id.includes('@emailjs')) {
-              return 'emailjs'
-            }
             if (id.includes('recharts')) {
               return 'recharts'
             }
