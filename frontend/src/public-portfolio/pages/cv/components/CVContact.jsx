@@ -21,15 +21,21 @@ function getContactHref(label, personal) {
   }
 }
 
+function displayLink(value) {
+  return typeof value === 'string'
+    ? value.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/+$/, '')
+    : ''
+}
+
 function getContactText(label, personal) {
   switch (label) {
     case 'location': return personal.location
     case 'phone': return personal.phone
     case 'email': return personal.email
-    case 'github': return 'github.com/Degky827'
-    case 'linkedin': return 'linkedin.com/in/desiye-dev'
-    case 'portfolio': return 'modernize-portifo.vercel.app'
-    default: return null
+    case 'github': return displayLink(personal.github)
+    case 'linkedin': return displayLink(personal.linkedin)
+    case 'portfolio': return displayLink(personal.portfolio)
+    default: return ''
   }
 }
 

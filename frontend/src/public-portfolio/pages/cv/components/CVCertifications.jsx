@@ -5,8 +5,8 @@ export default function CVCertifications({ certifications }) {
     <section className="mb-6" aria-label="Certifications and programs">
       <h2 className="cv-section-title">Certifications & Programs</h2>
       <div className="space-y-3">
-        {certifications.map((cert) => (
-          <div key={cert.id}>
+        {certifications.map((cert, index) => (
+          <div key={cert._id || cert.id || `${cert.name}-${index}`}>
             <h3 className="text-[14px] font-bold text-slate-900 dark:text-white">
               {cert.name}
             </h3>

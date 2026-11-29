@@ -16,8 +16,8 @@ export default function CVExperience({ experience }) {
     <section className="mb-6" aria-label="Work experience">
       <h2 className="cv-section-title">Experience</h2>
       <div className="space-y-5">
-        {experience.map((job) => (
-          <div key={job.id} className="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700">
+        {experience.map((job, index) => (
+          <div key={job._id || job.id || `${job.title}-${job.company}-${index}`} className="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700">
             <div className="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-[var(--accent-cv)] dark:bg-[var(--accent-cv)]" />
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-2">
               <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">

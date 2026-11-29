@@ -7,8 +7,8 @@ export default function CVEducation({ education }) {
     <section className="mb-6" aria-label="Education">
       <h2 className="cv-section-title">Education</h2>
       <div className="space-y-4">
-        {education.map((edu) => (
-          <div key={edu.id} className="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700">
+        {education.map((edu, index) => (
+          <div key={edu._id || edu.id || `${edu.degree}-${index}`} className="relative pl-5 border-l-2 border-slate-200 dark:border-slate-700">
             <div className="absolute -left-[7px] top-1 w-3 h-3 rounded-full bg-[var(--accent-cv)] dark:bg-[var(--accent-cv)]" />
             <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-2">
               <h3 className="text-[15px] font-bold text-slate-900 dark:text-white">
