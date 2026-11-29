@@ -123,6 +123,12 @@ async function updateFooterContent(req, res) {
       const parts = [req.body.locationHeadline || content.locationHeadline, req.body.subLocation || content.subLocation].filter(Boolean)
       contactSync.address = parts.join(', ')
     }
+    if (req.body.locationMapUrl !== undefined) {
+      contactSync.mapLink = req.body.locationMapUrl
+    }
+    if (req.body.contactFormEnabled !== undefined) {
+      contactSync.contactFormEnabled = req.body.contactFormEnabled === true || req.body.contactFormEnabled === 'true'
+    }
     if (Object.keys(contactSync).length > 0) {
       try { await ContactContent.findOneAndUpdate({}, { $set: contactSync }, { upsert: true }) } catch (e) { console.error('[footer] sync ContactContent:', e.message) }
       try { await SiteSettings.findOneAndUpdate({}, { $set: contactSync }, { upsert: true }) } catch (e) { console.error('[footer] sync SiteSettings contact:', e.message) }
@@ -133,7 +139,9 @@ async function updateFooterContent(req, res) {
     }
 
     emitToAll('footer:updated')
+    emitToAll('contact:updated')
     emitToAll('content:updated', { type: 'footer' })
+    emitToAll('content:updated', { type: 'contact' })
   } catch (error) {
     console.error('[footer] update error:', error.message, error.errors || '')
     res.status(500).json({ success: false, message: 'Failed to update footer content' })

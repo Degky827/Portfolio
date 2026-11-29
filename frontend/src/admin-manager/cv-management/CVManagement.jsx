@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Save, RefreshCw, Edit2, X, Plus, Trash2, ChevronDown,
+  Save, RefreshCw, Edit2, X, Plus, Trash2, ChevronDown, ChevronUp,
   User, FileText, Code2, Briefcase, FolderKanban,
-  GraduationCap, Award, Trophy, Globe,
+  GraduationCap, Award, Trophy, Globe, Eye, ExternalLink,
+  CheckCircle2, AlertCircle,
 } from 'lucide-react'
 import Toast from '../shared/Toast'
 import ImageUpload from '../shared/ImageUpload'
@@ -12,7 +13,7 @@ import defaultCVData from '../../shared/data/cvData'
 import CVSidebar from '../../public-portfolio/pages/cv/CVSidebar'
 import CVMain from '../../public-portfolio/pages/cv/CVMain'
 
-const editTabs = [
+const TABS = [
   { id: 'personal', label: 'Personal', icon: User },
   { id: 'summary', label: 'Summary', icon: FileText },
   { id: 'skills', label: 'Skills', icon: Code2 },
@@ -24,25 +25,100 @@ const editTabs = [
   { id: 'languages', label: 'Languages', icon: Globe },
 ]
 
-function Input({ value, onChange, placeholder, className = '' }) {
-  return (
-    <input type="text" value={value} onChange={onChange} placeholder={placeholder}
-      className={`w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all ${className}`} />
-  )
-}
-
-function Textarea({ value, onChange, placeholder, rows = 4 }) {
-  return (
-    <textarea rows={rows} value={value} onChange={onChange} placeholder={placeholder}
-      className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all" />
-  )
-}
-
-function Field({ label, children }) {
+function FieldInput({ label, value, onChange, placeholder, type = 'text' }) {
   return (
     <div>
-      <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">{label}</label>
-      {children}
+      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+        {label}
+      </label>
+      <input
+        type={type}
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+      />
+    </div>
+  )
+}
+
+function FieldTextarea({ label, value, onChange, placeholder, rows = 4 }) {
+  return (
+    <div>
+      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+        {label}
+      </label>
+      <textarea
+        rows={rows}
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 resize-none"
+      />
+    </div>
+  )
+}
+
+function ExpandableCard({ title, subtitle, children, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <div className="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+      >
+        <div className="text-left">
+          <span className="text-sm font-medium text-slate-900 dark:text-white">{title || 'Untitled'}</span>
+          {subtitle && <span className="text-xs text-slate-400 dark:text-slate-500 ml-2">{subtitle}</span>}
+        </div>
+        {open ? <ChevronUp size={16} className="text-slate-400 shrink-0" /> : <ChevronDown size={16} className="text-slate-400 shrink-0" />}
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ height: 0 }}
+            animate={{ height: 'auto' }}
+            exit={{ height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="px-4 pb-4 pt-3 space-y-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/30">
+              {children}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function TagChips({ label, items = [], onAdd, onRemove }) {
+  const [input, setInput] = useState('')
+  const handleAdd = () => {
+    if (input.trim()) { onAdd(input.trim()); setInput('') }
+  }
+  return (
+    <div>
+      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">{label}</label>
+      <div className="flex gap-2 mb-2">
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
+          placeholder={`Add ${label.toLowerCase()}, press Enter`}
+          className="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+        />
+        <button type="button" onClick={handleAdd} className="px-3 py-2 text-sm rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">Add</button>
+      </div>
+      {items.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {items.map((t, i) => (
+            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium">
+              {t}
+              <button onClick={() => onRemove(i)} className="hover:text-red-500 ml-0.5"><X size={11} /></button>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -53,7 +129,8 @@ export default function CVManagement() {
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
   const [editing, setEditing] = useState(false)
-  const [editTab, setEditTab] = useState('personal')
+  const [activeTab, setActiveTab] = useState('personal')
+  const [showPreview, setShowPreview] = useState(false)
 
   useEffect(() => { fetchData() }, [])
 
@@ -85,7 +162,7 @@ export default function CVManagement() {
 
   function updateArrayItem(section, index, field, value) {
     setCV(prev => {
-      const arr = [...prev[section]]
+      const arr = [...(prev[section] || [])]
       arr[index] = { ...arr[index], [field]: value }
       return { ...prev, [section]: arr }
     })
@@ -96,17 +173,21 @@ export default function CVManagement() {
   }
 
   function removeArrayItem(section, index) {
-    setCV(prev => ({ ...prev, [section]: prev[section].filter((_, i) => i !== index) }))
+    setCV(prev => ({ ...prev, [section]: (prev[section] || []).filter((_, i) => i !== index) }))
+  }
+
+  function updateSkillCategory(category, skills) {
+    setCV(prev => ({ ...prev, skills: { ...(prev.skills || {}), [category]: skills } }))
   }
 
   async function handleSave() {
     setSaving(true)
     try {
       await updateCVContent(cv)
-      setToast({ message: 'CV saved successfully', type: 'success' })
+      setToast({ message: 'CV saved successfully!', type: 'success' })
       setEditing(false)
     } catch (err) {
-      setToast({ message: err.response?.data?.message || 'Failed to save', type: 'error' })
+      setToast({ message: err.response?.data?.message || 'Failed to save CV', type: 'error' })
     } finally {
       setSaving(false)
     }
@@ -115,7 +196,7 @@ export default function CVManagement() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
       </div>
     )
   }
@@ -124,314 +205,341 @@ export default function CVManagement() {
 
   return (
     <div className="space-y-6">
-      {/* Top bar with Edit button */}
-      <div className="flex items-center justify-between">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-white">CV / Resume</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Preview your public CV page. Click Edit to make changes.</p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">CV / Resume</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Manage your CV content and see a live preview
+          </p>
         </div>
-        <div className="flex gap-3">
-          <a href="/#/cv" target="_blank" rel="noopener noreferrer"
-            className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors">
-            View Public Page
+        <div className="flex items-center gap-2">
+          <a
+            href="/cv"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+          >
+            <ExternalLink size={15} />
+            View Public CV
           </a>
-          <button onClick={() => setEditing(true)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white bg-primary hover:bg-primary/90 transition-colors">
-            <Edit2 size={16} /> Edit CV
-          </button>
+          {editing ? (
+            <>
+              <button
+                onClick={() => { setEditing(false); fetchData() }}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X size={15} />
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors disabled:opacity-50"
+              >
+                {saving ? (
+                  <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving...</>
+                ) : (
+                  <><Save size={15} /> Save CV</>
+                )}
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setEditing(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors"
+            >
+              <Edit2 size={15} />
+              Edit CV
+            </button>
+          )}
         </div>
       </div>
 
-      {/* CV Preview */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden shadow-lg">
-        <div className="cv-container" style={{ transform: 'scale(0.75)', transformOrigin: 'top center', minHeight: 600 }}>
-          <CVSidebar data={cv} />
-          <CVMain data={cv} />
+      {!editing ? (
+        /* ── Preview Mode ── */
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 overflow-hidden p-4 shadow-xs">
+          <div className="bg-white rounded-2xl shadow-xl overflow-hidden max-w-5xl mx-auto" style={{ transform: 'scale(0.9)', transformOrigin: 'top center', marginBottom: '-10%' }}>
+            <div className="cv-container flex">
+              <CVSidebar data={cv} />
+              <CVMain data={cv} />
+            </div>
+          </div>
         </div>
-      </div>
+      ) : (
+        /* ── Edit Mode ── */
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden"
+        >
+          {/* Tab Bar */}
+          <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-2 pt-2 gap-1 no-scrollbar">
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-t-lg whitespace-nowrap transition-colors border-b-2 ${
+                  activeTab === id
+                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900'
+                    : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
+                }`}
+              >
+                <Icon size={13} />
+                {label}
+              </button>
+            ))}
+          </div>
 
-      {/* Edit Modal */}
-      <AnimatePresence>
-        {editing && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex bg-black/60 backdrop-blur-sm" onClick={() => setEditing(false)}>
-            {/* Left: Edit Form */}
-            <motion.div initial={{ x: -400 }} animate={{ x: 0 }} exit={{ x: -400 }}
-              onClick={e => e.stopPropagation()}
-              className="w-full max-w-2xl h-full overflow-y-auto bg-white dark:bg-slate-900 shadow-2xl">
-              <div className="sticky top-0 z-10 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-700 px-6 py-4 flex items-center justify-between">
-                <h2 className="text-lg font-bold text-gray-900 dark:text-white">Edit CV Content</h2>
-                <div className="flex items-center gap-3">
-                  <button onClick={() => setEditing(false)}
-                    className="px-4 py-2 text-sm rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800">
-                    Cancel
-                  </button>
-                  <button onClick={handleSave} disabled={saving}
-                    className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-medium text-white bg-primary hover:bg-primary/90 disabled:opacity-50">
-                    {saving ? <><RefreshCw size={16} className="animate-spin" /> Saving...</> : <><Save size={16} /> Save</>}
-                  </button>
-                </div>
-              </div>
-
-              {/* Edit Tabs */}
-              <div className="flex flex-wrap gap-1.5 px-6 py-3 border-b border-gray-200 dark:border-slate-700">
-                {editTabs.map(tab => (
-                  <button key={tab.id} onClick={() => setEditTab(tab.id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                      editTab === tab.id ? 'bg-primary text-white' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800'
-                    }`}>
-                    <tab.icon size={12} /> {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Edit Content */}
-              <div className="px-6 py-5 space-y-4">
-                {editTab === 'personal' && (
+          {/* Tab Content */}
+          <div className="p-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.15 }}
+              >
+                {activeTab === 'personal' && (
                   <div className="space-y-4">
-                    <ImageUpload
-                      value={cv.personal?.photo || ''}
-                      onChange={url => updateField('personal.photo', url)}
-                      label="Profile Photo"
-                      folder="cv/photos"
-                    />
-                    <div className="grid grid-cols-2 gap-4">
-                      <Field label="Full Name"><Input value={cv.personal?.name || ''} onChange={e => updateField('personal.name', e.target.value)} /></Field>
-                      <Field label="Job Title"><Input value={cv.personal?.title || ''} onChange={e => updateField('personal.title', e.target.value)} /></Field>
-                      <Field label="Location"><Input value={cv.personal?.location || ''} onChange={e => updateField('personal.location', e.target.value)} /></Field>
-                      <Field label="Phone"><Input value={cv.personal?.phone || ''} onChange={e => updateField('personal.phone', e.target.value)} /></Field>
-                      <Field label="Email"><Input value={cv.personal?.email || ''} onChange={e => updateField('personal.email', e.target.value)} /></Field>
-                      <Field label="GitHub"><Input value={cv.personal?.github || ''} onChange={e => updateField('personal.github', e.target.value)} /></Field>
-                      <Field label="LinkedIn"><Input value={cv.personal?.linkedin || ''} onChange={e => updateField('personal.linkedin', e.target.value)} /></Field>
-                      <Field label="Portfolio"><Input value={cv.personal?.portfolio || ''} onChange={e => updateField('personal.portfolio', e.target.value)} /></Field>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FieldInput label="Full Name" value={cv.personal?.name} onChange={(v) => updateField('personal.name', v)} placeholder="Your full name" />
+                      <FieldInput label="Job Title" value={cv.personal?.title} onChange={(v) => updateField('personal.title', v)} placeholder="e.g. Full Stack Developer" />
+                      <FieldInput label="Email" type="email" value={cv.personal?.email} onChange={(v) => updateField('personal.email', v)} placeholder="email@example.com" />
+                      <FieldInput label="Phone" value={cv.personal?.phone} onChange={(v) => updateField('personal.phone', v)} placeholder="+1 (555) 000-0000" />
+                      <FieldInput label="Location" value={cv.personal?.location} onChange={(v) => updateField('personal.location', v)} placeholder="City, Country" />
+                      <FieldInput label="Website" value={cv.personal?.portfolio} onChange={(v) => updateField('personal.portfolio', v)} placeholder="https://yoursite.com" />
+                      <FieldInput label="LinkedIn" value={cv.personal?.linkedin} onChange={(v) => updateField('personal.linkedin', v)} placeholder="linkedin.com/in/username" />
+                      <FieldInput label="GitHub" value={cv.personal?.github} onChange={(v) => updateField('personal.github', v)} placeholder="github.com/username" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Profile Photo</label>
+                      <ImageUpload value={cv.personal?.photo} onChange={(v) => updateField('personal.photo', v)} />
                     </div>
                   </div>
                 )}
 
-                {editTab === 'summary' && (
-                  <Field label="Professional Summary">
-                    <Textarea rows={6} value={cv.summary || ''} onChange={e => updateField('summary', e.target.value)} />
-                  </Field>
+                {activeTab === 'summary' && (
+                  <FieldTextarea
+                    label="Professional Summary"
+                    value={cv.summary}
+                    onChange={(v) => updateField('summary', v)}
+                    placeholder="Write a compelling professional summary..."
+                    rows={8}
+                  />
                 )}
 
-                {editTab === 'skills' && (
-                  <div className="space-y-4">
-                    {['frontend', 'backend', 'mobile', 'databases', 'devops'].map(cat => (
-                      <SkillEditor key={cat} category={cat} skills={cv.skills?.[cat] || []}
-                        onUpdate={s => updateField(`skills.${cat}`, s)} />
+                {activeTab === 'skills' && (
+                  <div className="space-y-5">
+                    {['frontend', 'backend', 'mobile', 'databases', 'devops'].map((cat) => (
+                      <TagChips
+                        key={cat}
+                        label={cat.charAt(0).toUpperCase() + cat.slice(1) + ' Skills'}
+                        items={cv.skills?.[cat] || []}
+                        onAdd={(v) => updateSkillCategory(cat, [...(cv.skills?.[cat] || []), v])}
+                        onRemove={(i) => updateSkillCategory(cat, (cv.skills?.[cat] || []).filter((_, j) => j !== i))}
+                      />
                     ))}
                   </div>
                 )}
 
-                {editTab === 'experience' && (
+                {activeTab === 'experience' && (
                   <div className="space-y-3">
                     {(cv.experience || []).map((exp, i) => (
-                      <ExpandableItem key={i} title={exp.title || 'New Experience'}>
-                        <div className="space-y-3">
-                          <div className="grid grid-cols-2 gap-3">
-                            <Input value={exp.title} onChange={e => updateArrayItem('experience', i, 'title', e.target.value)} placeholder="Job Title" />
-                            <Input value={exp.company} onChange={e => updateArrayItem('experience', i, 'company', e.target.value)} placeholder="Company" />
-                            <Input value={exp.location} onChange={e => updateArrayItem('experience', i, 'location', e.target.value)} placeholder="Location" />
-                            <Input value={exp.startDate} onChange={e => updateArrayItem('experience', i, 'startDate', e.target.value)} placeholder="Start (e.g. 2026-01)" />
-                            <Input value={exp.endDate || ''} onChange={e => updateArrayItem('experience', i, 'endDate', e.target.value || null)} placeholder="End Date" />
-                            <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                              <input type="checkbox" checked={exp.current} onChange={e => updateArrayItem('experience', i, 'current', e.target.checked)} className="rounded" />
-                              Current
-                            </label>
+                      <ExpandableCard key={i} title={exp.title || 'New Role'} subtitle={exp.company}>
+                        <div className="grid grid-cols-2 gap-3">
+                          <FieldInput label="Role / Title" value={exp.title} onChange={(v) => updateArrayItem('experience', i, 'title', v)} placeholder="Software Engineer" />
+                          <FieldInput label="Company" value={exp.company} onChange={(v) => updateArrayItem('experience', i, 'company', v)} placeholder="Acme Corp" />
+                          <FieldInput label="Start Date" value={exp.startDate} onChange={(v) => updateArrayItem('experience', i, 'startDate', v)} placeholder="2023-01" />
+                          <FieldInput label="End Date" value={exp.current ? 'Present' : exp.endDate} onChange={(v) => updateArrayItem('experience', i, 'endDate', v)} placeholder="2025-12" />
+                          <div className="col-span-2">
+                            <FieldInput label="Location" value={exp.location} onChange={(v) => updateArrayItem('experience', i, 'location', v)} placeholder="City, Country" />
                           </div>
-                          <TagEditor label="Bullet Points" items={exp.bullets || []} onAdd={b => updateArrayItem('experience', i, 'bullets', [...(exp.bullets || []), b])}
-                            onRemove={idx => updateArrayItem('experience', i, 'bullets', exp.bullets.filter((_, j) => j !== idx))} />
+                          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                            <input
+                              type="checkbox"
+                              checked={exp.current === true}
+                              onChange={(event) => {
+                                const current = event.target.checked
+                                updateArrayItem('experience', i, 'current', current)
+                                updateArrayItem('experience', i, 'endDate', current ? null : '')
+                              }}
+                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            I currently work here
+                          </label>
+                          <div className="col-span-2">
+                            <TagChips
+                              label="Highlights"
+                              items={exp.bullets || []}
+                              onAdd={(v) => updateArrayItem('experience', i, 'bullets', [...(exp.bullets || []), v])}
+                              onRemove={(j) => updateArrayItem('experience', i, 'bullets', (exp.bullets || []).filter((_, k) => k !== j))}
+                            />
+                          </div>
                         </div>
-                        <button onClick={() => removeArrayItem('experience', i)} className="mt-3 text-xs text-red-500 hover:text-red-700">Remove</button>
-                      </ExpandableItem>
+                        <button onClick={() => removeArrayItem('experience', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2">
+                          <Trash2 size={13} /> Remove
+                        </button>
+                      </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('experience', { title: '', company: '', location: '', startDate: '', endDate: '', current: false, bullets: [] })}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/5 rounded-xl"><Plus size={14} /> Add Experience</button>
+                    <button
+                      onClick={() => addArrayItem('experience', { title: '', company: '', startDate: '', endDate: null, current: false, location: '', bullets: [] })}
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors"
+                    >
+                      <Plus size={15} /> Add Experience
+                    </button>
                   </div>
                 )}
 
-                {editTab === 'projects' && (
+                {activeTab === 'projects' && (
                   <div className="space-y-3">
                     {(cv.projects || []).map((proj, i) => (
-                      <ExpandableItem key={i} title={proj.name || 'New Project'}>
-                        <div className="space-y-3">
-                          <Input value={proj.name} onChange={e => updateArrayItem('projects', i, 'name', e.target.value)} placeholder="Project Name" />
-                          <Textarea rows={2} value={proj.description} onChange={e => updateArrayItem('projects', i, 'description', e.target.value)} placeholder="Description" />
-                          <div className="grid grid-cols-2 gap-3">
-                            <Input value={proj.url || ''} onChange={e => updateArrayItem('projects', i, 'url', e.target.value || null)} placeholder="Live URL" />
-                            <Input value={proj.github || ''} onChange={e => updateArrayItem('projects', i, 'github', e.target.value || null)} placeholder="GitHub URL" />
+                      <ExpandableCard key={i} title={proj.name || 'New Project'}>
+                        <div className="grid grid-cols-2 gap-3">
+                          <FieldInput label="Project Name" value={proj.name} onChange={(v) => updateArrayItem('projects', i, 'name', v)} placeholder="My Portfolio" />
+                          <FieldInput label="URL" value={proj.url} onChange={(v) => updateArrayItem('projects', i, 'url', v)} placeholder="https://..." />
+                          <div className="col-span-2">
+                            <FieldTextarea label="Description" value={proj.description} onChange={(v) => updateArrayItem('projects', i, 'description', v)} placeholder="What does this project do?" rows={2} />
                           </div>
-                          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                            <input type="checkbox" checked={proj.featured} onChange={e => updateArrayItem('projects', i, 'featured', e.target.checked)} className="rounded" />
-                            Featured
-                          </label>
-                          <TagEditor label="Technologies" items={proj.technologies || []} onAdd={t => updateArrayItem('projects', i, 'technologies', [...(proj.technologies || []), t])}
-                            onRemove={idx => updateArrayItem('projects', i, 'technologies', proj.technologies.filter((_, j) => j !== idx))} />
-                          <TagEditor label="Highlights" items={proj.highlights || []} onAdd={h => updateArrayItem('projects', i, 'highlights', [...(proj.highlights || []), h])}
-                            onRemove={idx => updateArrayItem('projects', i, 'highlights', proj.highlights.filter((_, j) => j !== idx))} />
+                          <div className="col-span-2">
+                            <TagChips
+                              label="Technologies"
+                              items={proj.technologies || []}
+                              onAdd={(v) => { const u = [...(cv.projects || [])]; u[i] = { ...u[i], technologies: [...(u[i].technologies || []), v] }; setCV(p => ({ ...p, projects: u })) }}
+                              onRemove={(j) => { const u = [...(cv.projects || [])]; u[i] = { ...u[i], technologies: (u[i].technologies || []).filter((_, k) => k !== j) }; setCV(p => ({ ...p, projects: u })) }}
+                            />
+                          </div>
                         </div>
-                        <button onClick={() => removeArrayItem('projects', i)} className="mt-3 text-xs text-red-500 hover:text-red-700">Remove</button>
-                      </ExpandableItem>
+                        <button onClick={() => removeArrayItem('projects', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
+                      </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('projects', { name: '', description: '', technologies: [], highlights: [], url: null, github: null, featured: false })}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/5 rounded-xl"><Plus size={14} /> Add Project</button>
+                    <button onClick={() => addArrayItem('projects', { name: '', description: '', url: '', technologies: [] })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                      <Plus size={15} /> Add Project
+                    </button>
                   </div>
                 )}
 
-                {editTab === 'education' && (
+                {activeTab === 'education' && (
                   <div className="space-y-3">
                     {(cv.education || []).map((edu, i) => (
-                      <div key={i} className="p-4 rounded-xl border border-gray-200 dark:border-slate-700 space-y-3">
+                      <ExpandableCard key={i} title={edu.degree || 'New Degree'} subtitle={edu.institution}>
                         <div className="grid grid-cols-2 gap-3">
-                          <Input value={edu.degree} onChange={e => updateArrayItem('education', i, 'degree', e.target.value)} placeholder="Degree" />
-                          <Input value={edu.institution} onChange={e => updateArrayItem('education', i, 'institution', e.target.value)} placeholder="Institution" />
-                          <Input value={edu.location} onChange={e => updateArrayItem('education', i, 'location', e.target.value)} placeholder="Location" />
-                          <Input value={edu.startDate} onChange={e => updateArrayItem('education', i, 'startDate', e.target.value)} placeholder="Start Year" />
-                          <Input value={edu.endDate} onChange={e => updateArrayItem('education', i, 'endDate', e.target.value)} placeholder="End Year" />
-                          <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                            <input type="checkbox" checked={edu.expected} onChange={e => updateArrayItem('education', i, 'expected', e.target.checked)} className="rounded" />
-                            Expected
+                          <FieldInput label="Degree / Certificate" value={edu.degree} onChange={(v) => updateArrayItem('education', i, 'degree', v)} placeholder="B.Sc. Computer Science" />
+                          <FieldInput label="Institution" value={edu.institution} onChange={(v) => updateArrayItem('education', i, 'institution', v)} placeholder="University Name" />
+                          <FieldInput label="Start Year" value={edu.startDate} onChange={(v) => updateArrayItem('education', i, 'startDate', v)} placeholder="2018" />
+                          <FieldInput label="End Year" value={edu.endDate} onChange={(v) => updateArrayItem('education', i, 'endDate', v)} placeholder="2022" />
+                          <div className="col-span-2">
+                            <FieldInput label="Location" value={edu.location} onChange={(v) => updateArrayItem('education', i, 'location', v)} placeholder="City, Country" />
+                          </div>
+                          <label className="col-span-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                            <input
+                              type="checkbox"
+                              checked={edu.expected === true}
+                              onChange={(event) => updateArrayItem('education', i, 'expected', event.target.checked)}
+                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            />
+                            Expected graduation
                           </label>
                         </div>
-                        <button onClick={() => removeArrayItem('education', i)} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                      </div>
+                        <button onClick={() => removeArrayItem('education', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
+                      </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('education', { degree: '', institution: '', location: '', startDate: '', endDate: '', expected: false })}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/5 rounded-xl"><Plus size={14} /> Add Education</button>
+                    <button onClick={() => addArrayItem('education', { degree: '', institution: '', startDate: '', endDate: '', expected: false, location: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                      <Plus size={15} /> Add Education
+                    </button>
                   </div>
                 )}
 
-                {editTab === 'certifications' && (
+                {activeTab === 'certifications' && (
                   <div className="space-y-3">
                     {(cv.certifications || []).map((cert, i) => (
-                      <div key={i} className="p-4 rounded-xl border border-gray-200 dark:border-slate-700 space-y-3">
+                      <ExpandableCard key={i} title={cert.name || 'New Certification'} subtitle={cert.organization}>
                         <div className="grid grid-cols-2 gap-3">
-                          <Input value={cert.name} onChange={e => updateArrayItem('certifications', i, 'name', e.target.value)} placeholder="Certification Name" />
-                          <Input value={cert.organization} onChange={e => updateArrayItem('certifications', i, 'organization', e.target.value)} placeholder="Organization" />
-                          <Input value={cert.track} onChange={e => updateArrayItem('certifications', i, 'track', e.target.value)} placeholder="Track / Program" />
-                          <Input value={cert.date || ''} onChange={e => updateArrayItem('certifications', i, 'date', e.target.value || null)} placeholder="Date" />
+                          <FieldInput label="Certificate Name" value={cert.name} onChange={(v) => updateArrayItem('certifications', i, 'name', v)} placeholder="AWS Certified Developer" />
+                          <FieldInput label="Issuing Organization" value={cert.organization} onChange={(v) => updateArrayItem('certifications', i, 'organization', v)} placeholder="Amazon Web Services" />
+                          <FieldInput label="Issue Date" value={cert.date} onChange={(v) => updateArrayItem('certifications', i, 'date', v)} placeholder="2023" />
+                          <FieldInput label="Credential URL" value={cert.url} onChange={(v) => updateArrayItem('certifications', i, 'url', v)} placeholder="https://..." />
+                          <div className="col-span-2">
+                            <FieldInput label="Track / Detail" value={cert.track} onChange={(v) => updateArrayItem('certifications', i, 'track', v)} placeholder="Development & Emerging Technologies" />
+                          </div>
                         </div>
-                        <button onClick={() => removeArrayItem('certifications', i)} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                      </div>
+                        <button onClick={() => removeArrayItem('certifications', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
+                      </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('certifications', { name: '', organization: '', track: '', date: null, url: null })}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/5 rounded-xl"><Plus size={14} /> Add Certification</button>
+                    <button onClick={() => addArrayItem('certifications', { name: '', organization: '', track: '', date: '', url: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                      <Plus size={15} /> Add Certification
+                    </button>
                   </div>
                 )}
 
-                {editTab === 'achievements' && (
+                {activeTab === 'achievements' && (
                   <div className="space-y-3">
                     {(cv.achievements || []).map((ach, i) => (
-                      <div key={i} className="p-4 rounded-xl border border-gray-200 dark:border-slate-700 space-y-3">
-                        <Input value={ach.title} onChange={e => updateArrayItem('achievements', i, 'title', e.target.value)} placeholder="Achievement Title" />
-                        <Textarea rows={2} value={ach.description} onChange={e => updateArrayItem('achievements', i, 'description', e.target.value)} placeholder="Description" />
-                        <button onClick={() => removeArrayItem('achievements', i)} className="text-xs text-red-500 hover:text-red-700">Remove</button>
-                      </div>
+                      <ExpandableCard key={i} title={ach.title || 'New Achievement'}>
+                        <div className="grid grid-cols-1 gap-3">
+                          <FieldInput label="Title" value={ach.title} onChange={(v) => updateArrayItem('achievements', i, 'title', v)} placeholder="Best Innovator Award" />
+                          <div>
+                            <FieldTextarea label="Description" value={ach.description} onChange={(v) => updateArrayItem('achievements', i, 'description', v)} placeholder="Describe the achievement..." rows={2} />
+                          </div>
+                        </div>
+                        <button onClick={() => removeArrayItem('achievements', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
+                      </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('achievements', { title: '', description: '' })}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/5 rounded-xl"><Plus size={14} /> Add Achievement</button>
+                    <button onClick={() => addArrayItem('achievements', { title: '', description: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                      <Plus size={15} /> Add Achievement
+                    </button>
                   </div>
                 )}
 
-                {editTab === 'languages' && (
+                {activeTab === 'languages' && (
                   <div className="space-y-3">
                     {(cv.languages || []).map((lang, i) => (
-                      <div key={i} className="flex items-center gap-3">
-                        <div className="flex-1"><Input value={lang.language} onChange={e => updateArrayItem('languages', i, 'language', e.target.value)} placeholder="Language" /></div>
-                        <div className="flex-1"><Input value={lang.proficiency} onChange={e => updateArrayItem('languages', i, 'proficiency', e.target.value)} placeholder="Proficiency" /></div>
-                        <button onClick={() => removeArrayItem('languages', i)} className="p-2 text-red-400 hover:text-red-600"><Trash2 size={14} /></button>
+                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        <div className="flex-1">
+                          <FieldInput label="Language" value={lang.language} onChange={(v) => updateArrayItem('languages', i, 'language', v)} placeholder="English" />
+                        </div>
+                        <div className="flex-1">
+                          <FieldInput label="Proficiency" value={lang.proficiency} onChange={(v) => updateArrayItem('languages', i, 'proficiency', v)} placeholder="Native / Fluent / Intermediate" />
+                        </div>
+                        <button onClick={() => removeArrayItem('languages', i)} className="mt-5 p-2 text-red-400 hover:text-red-600 rounded-lg hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     ))}
-                    <button onClick={() => addArrayItem('languages', { language: '', proficiency: '' })}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-primary hover:bg-primary/5 rounded-xl"><Plus size={14} /> Add Language</button>
+                    <button onClick={() => addArrayItem('languages', { language: '', proficiency: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                      <Plus size={15} /> Add Language
+                    </button>
                   </div>
                 )}
-              </div>
-            </motion.div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
 
-            {/* Right: Live Preview */}
-            <div className="hidden lg:block flex-1 overflow-y-auto p-8 bg-gray-100 dark:bg-slate-800">
-              <div className="bg-white rounded-2xl shadow-2xl overflow-hidden max-w-4xl mx-auto" style={{ transform: 'scale(0.85)', transformOrigin: 'top center' }}>
-                <div className="cv-container">
-                  <CVSidebar data={cv} />
-                  <CVMain data={cv} />
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </div>
-  )
-}
-
-function ExpandableItem({ title, children }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="rounded-xl border border-gray-200 dark:border-slate-700 overflow-hidden">
-      <button onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-slate-800/50">
-        <span className="truncate">{title || 'Untitled'}</span>
-        <ChevronDown size={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden">
-            <div className="px-4 pb-4 space-y-3 border-t border-gray-100 dark:border-slate-800 pt-3">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-function TagEditor({ label, items, onAdd, onRemove }) {
-  const [input, setInput] = useState('')
-  return (
-    <div>
-      <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">{label}</label>
-      <div className="flex gap-2">
-        <Input value={input} onChange={e => setInput(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), input.trim() && (onAdd(input.trim()), setInput('')))}
-          placeholder={`Add ${label.toLowerCase()}`} />
-      </div>
-      {items.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {items.map((t, i) => (
-            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full bg-primary/10 text-primary">
-              {t}
-              <button onClick={() => onRemove(i)} className="hover:text-red-500"><X size={11} /></button>
-            </span>
-          ))}
-        </div>
+          {/* Sticky Save Footer */}
+          <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex justify-end gap-3">
+            <button
+              onClick={() => { setEditing(false); fetchData() }}
+              className="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors font-medium"
+            >
+              {saving ? (
+                <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving...</>
+              ) : (
+                <><Save size={15} /> Save CV</>
+              )}
+            </button>
+          </div>
+        </motion.div>
       )}
-    </div>
-  )
-}
 
-function SkillEditor({ category, skills, onUpdate }) {
-  const [input, setInput] = useState('')
-  const label = category.charAt(0).toUpperCase() + category.slice(1)
-  return (
-    <div className="p-4 rounded-xl border border-gray-200 dark:border-slate-700">
-      <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2">{label}</h4>
-      <div className="flex gap-2">
-        <Input value={input} onChange={e => setInput(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), input.trim() && (onUpdate([...skills, input.trim()]), setInput('')))}
-          placeholder={`Add ${label} skill`} />
-      </div>
-      {skills.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 mt-2">
-          {skills.map((s, i) => (
-            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full bg-primary/10 text-primary">
-              {s}
-              <button onClick={() => onUpdate(skills.filter((_, j) => j !== i))} className="hover:text-red-500"><X size={11} /></button>
-            </span>
-          ))}
-        </div>
-      )}
+      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
     </div>
   )
 }

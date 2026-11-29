@@ -6,7 +6,7 @@
  * or external URLs.
  */
 
-const KNOWN_SECTIONS = ['about', 'skills', 'projects', 'experience', 'contact', 'cv']
+const KNOWN_SECTIONS = ['about', 'skills', 'projects', 'experience', 'testimonials', 'recommendations', 'contact', 'cv']
 
 export function resolveNavPath(item) {
   if (!item) return '/'
@@ -16,24 +16,22 @@ export function resolveNavPath(item) {
   const rawUrl = (typeof item.url === 'string' ? item.url : '').trim()
   if (rawUrl && !rawUrl.startsWith('http://') && !rawUrl.startsWith('https://') && !rawUrl.startsWith('mailto:')) {
     const cleanUrl = rawUrl.replace(/^#\/?/, '').replace(/^\//, '').trim().toLowerCase()
-    if (cleanUrl && cleanUrl !== 'home' && cleanUrl !== '#') {
-      for (const k of KNOWN_SECTIONS) {
-        if (cleanUrl === k || cleanUrl.startsWith(k)) return `/${k}`
-      }
-      return `/${cleanUrl}`
+    if (!cleanUrl || cleanUrl === 'home' || cleanUrl === '#') return '/'
+    for (const k of KNOWN_SECTIONS) {
+      if (cleanUrl === k || cleanUrl.startsWith(k)) return `/${k}`
     }
+    return `/${cleanUrl}`
   }
 
   // 2. Section ID
   const rawSec = (typeof item.sectionId === 'string' ? item.sectionId : '').trim().toLowerCase()
   if (rawSec) {
     const cleanSec = rawSec.replace(/^#\/?/, '').replace(/^\//, '')
-    if (cleanSec && cleanSec !== 'home' && cleanSec !== 'hero') {
-      for (const k of KNOWN_SECTIONS) {
-        if (cleanSec === k || cleanSec.startsWith(k)) return `/${k}`
-      }
-      return `/${cleanSec}`
+    if (!cleanSec || cleanSec === 'home' || cleanSec === 'hero') return '/'
+    for (const k of KNOWN_SECTIONS) {
+      if (cleanSec === k || cleanSec.startsWith(k)) return `/${k}`
     }
+    return `/${cleanSec}`
   }
 
   // 3. Title / label heuristic fallback
@@ -44,6 +42,7 @@ export function resolveNavPath(item) {
     if (rawTitle.includes('skill')) return '/skills'
     if (rawTitle.includes('project') || rawTitle.includes('work') || rawTitle.includes('portfolio')) return '/projects'
     if (rawTitle.includes('experience') || rawTitle.includes('resume') || rawTitle.includes('timeline') || rawTitle.includes('history')) return '/experience'
+    if (rawTitle.includes('testimonial') || rawTitle.includes('recommendation')) return '/recommendations'
     if (rawTitle.includes('contact') || rawTitle.includes('touch') || rawTitle.includes('reach') || rawTitle.includes('message')) return '/contact'
     if (rawTitle === 'cv') return '/cv'
 

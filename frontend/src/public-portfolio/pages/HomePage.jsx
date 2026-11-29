@@ -1,11 +1,26 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, lazy, Suspense, memo } from 'react'
 import Hero from './sections/Hero'
+import About from './sections/About'
+import Experience from './sections/Experience'
+import Skills from './sections/Skills'
 import SectionDepth from '../shared/SectionDepth'
 import { getHomeContent } from '../../shared/services/homeContentService'
+import { getAboutContent } from '../../shared/services/aboutService'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
 
-export default function HomePage() {
+const Projects = lazy(() => import('./sections/Projects'))
+const Testimonials = lazy(() => import('./sections/Testimonials'))
+const Contact = lazy(() => import('./sections/Contact'))
+
+const spinner = (
+  <div className="h-64 flex items-center justify-center">
+    <div className="w-10 h-10 border-4 border-indigo-600/30 border-t-indigo-600 rounded-full animate-spin" />
+  </div>
+)
+
+function HomePage() {
   const [content, setContent] = useState(null)
+  const [aboutContent, setAboutContent] = useState(null)
 
   const fetchHomeContent = useCallback(() => {
     getHomeContent()
@@ -13,11 +28,23 @@ export default function HomePage() {
       .catch(() => {})
   }, [])
 
+  const fetchAboutContent = useCallback(() => {
+    getAboutContent()
+      .then((res) => setAboutContent(res.content))
+      .catch(() => {})
+  }, [])
+
   useEffect(() => {
     fetchHomeContent()
-  }, [fetchHomeContent])
+    fetchAboutContent()
+  }, [fetchHomeContent, fetchAboutContent])
 
   useSocketRefresh('content:updated', fetchHomeContent, { type: 'homepage' })
+  useSocketRefresh('content:updated', fetchAboutContent, { type: 'about' })
+  useSocketRefresh('home-content:updated', fetchHomeContent)
+  useSocketRefresh('about:updated', fetchAboutContent)
+  useSocketRefresh('home-content:draft-updated', fetchHomeContent)
+  useSocketRefresh('about:draft-updated', fetchAboutContent)
 
   // Apply appearance CSS variables
   useEffect(() => {
@@ -40,12 +67,37 @@ export default function HomePage() {
   }, [content?.appearance])
 
   return (
-    <SectionDepth sectionId="hero">
-      <Hero
-        content={content}
-        contactButtonText={content?.contactButtonText}
-        contactButtonLink={content?.contactButtonLink}
-      />
-    </SectionDepth>
+    <>
+      <SectionDepth sectionId="hero">
+        <Hero
+          content={content}
+          contactButtonText={content?.contactButtonText}
+          contactButtonLink={content?.contactButtonLink}
+        />
+      </SectionDepth>
+      {aboutContent?.status !== 'inactive' && (
+        <SectionDepth sectionId="about">
+          <About content={content?.about} hero={content?.hero} aboutContent={aboutContent} />
+        </SectionDepth>
+      )}
+      <SectionDepth sectionId="experience">
+        <Experience />
+      </SectionDepth>
+      <SectionDepth sectionId="skills">
+        <Skills />
+      </SectionDepth>
+      <Suspense fallback={spinner}>
+        <SectionDepth sectionId="projects">
+          <Projects />
+        </SectionDepth>
+      </Suspense>
+      <Suspense fallback={spinner}>
+        <SectionDepth sectionId="contact">
+          <Contact />
+        </SectionDepth>
+      </Suspense>
+    </>
   )
 }
+
+export default memo(HomePage)

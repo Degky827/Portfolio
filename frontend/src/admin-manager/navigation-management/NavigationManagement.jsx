@@ -1,38 +1,47 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Save, RefreshCw, Layout, Plus, Trash2, Eye, EyeOff, Image,
-  Settings, ChevronDown, Info, GripVertical, X,
-  Sun, Moon, Globe, Download,
-  Move, Type, Palette, Square, Layers, ExternalLink,
-  Copy, ToggleLeft, ToggleRight, AlignLeft, AlignCenter, AlignRight,
-  Edit2, Sliders,
+  Settings, ChevronDown, ChevronUp, Info, X,
+  Sun, Moon, Globe, Download, ExternalLink,
+  Copy, ToggleLeft, ToggleRight, Edit2, Sliders,
+  Check, FileText, Smartphone, Monitor, Palette,
+  ArrowUpRight, Link2, Sparkles, AlertCircle
 } from 'lucide-react'
 import PageHeader from '../shared/PageHeader'
 import Toast from '../shared/Toast'
 import ConfirmModal from '../shared/ConfirmModal'
+import MediaPicker from '../shared/MediaPicker'
 import {
   getNavigation, createNavigation, updateNavigation, deleteNavigation, reorderNavigation,
   getNavbarSettings, updateNavbarSettings,
 } from '../../shared/services/navigationService'
 import { updateSiteSettings } from '../../shared/services/siteSettingsService'
-import { updateHomeContent } from '../../shared/services/homeContentService'
-import { updateFooterContent } from '../../shared/services/footerService'
-import { updateGlobalAppearance } from '../../shared/services/settingsService'
 import api, { getMediaUrl } from '../../shared/services/api'
 import { useAuth } from '../authentication/AuthContext'
 import { useSiteSettings } from '../../shared/context/SiteSettingsContext'
 
-function Field({ label, children, hint }) {
+// Standard preset routes for 1-click addition
+const PRESET_SECTIONS = [
+  { title: 'Home', url: '/', sectionId: 'home' },
+  { title: 'About', url: '/about', sectionId: 'about' },
+  { title: 'Skills', url: '/skills', sectionId: 'skills' },
+  { title: 'Experience', url: '/experience', sectionId: 'experience' },
+  { title: 'Projects', url: '/projects', sectionId: 'projects' },
+  { title: 'Contact', url: '/contact', sectionId: 'contact' },
+  { title: 'Resume / CV', url: '/cv', sectionId: 'cv' },
+]
+
+function FormField({ label, children, hint, required }) {
   return (
     <div>
       <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
-        {label}
+        {label} {required && <span className="text-rose-500">*</span>}
       </label>
       {children}
       {hint && (
-        <p className="text-xs text-gray-400 mt-1.5 italic leading-relaxed flex items-start gap-1.5">
-          <Info size={12} className="shrink-0 mt-0.5 text-gray-300" />
+        <p className="text-[11px] text-gray-400 mt-1 italic flex items-center gap-1">
+          <Info size={11} className="shrink-0 text-gray-400" />
           {hint}
         </p>
       )}
@@ -40,24 +49,25 @@ function Field({ label, children, hint }) {
   )
 }
 
-function Input({ value, onChange, placeholder, type = 'text', className = '' }) {
+function FormInput({ value, onChange, placeholder, type = 'text', className = '', required }) {
   return (
     <input
       type={type}
-      value={value}
+      value={value ?? ''}
       onChange={onChange}
       placeholder={placeholder}
-      className={`w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all ${className}`}
+      required={required}
+      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30 transition-all ${className}`}
     />
   )
 }
 
-function Select({ value, onChange, options, className = '' }) {
+function FormSelect({ value, onChange, options, className = '' }) {
   return (
     <select
-      value={value}
+      value={value ?? ''}
       onChange={onChange}
-      className={`w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all appearance-none ${className}`}
+      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30 transition-all ${className}`}
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -66,196 +76,121 @@ function Select({ value, onChange, options, className = '' }) {
   )
 }
 
-function ColorInput({ value, onChange }) {
+function FormToggle({ value, onChange, label, description }) {
   return (
-    <div className="flex items-center gap-2">
-      <input
-        type="color"
-        value={value}
-        onChange={onChange}
-        className="w-10 h-10 rounded-lg border border-gray-300 dark:border-slate-700 cursor-pointer shrink-0"
-      />
-      <Input value={value} onChange={onChange} />
-    </div>
-  )
-}
-
-function Toggle({ value, onChange, label }) {
-  return (
-    <label className="flex items-center gap-3 cursor-pointer">
+    <label className="flex items-start justify-between gap-3 p-3 rounded-2xl bg-gray-50/70 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800 cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800/70 transition-colors">
+      <div>
+        <p className="text-xs font-bold text-gray-900 dark:text-white">{label}</p>
+        {description && <p className="text-[11px] text-gray-400 mt-0.5">{description}</p>}
+      </div>
       <div
         role="checkbox"
         tabIndex={0}
         aria-checked={value}
         onClick={() => onChange(!value)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(!value) } }}
-        className={`relative w-11 h-6 rounded-full transition-colors ${value ? 'bg-primary' : 'bg-gray-300 dark:bg-slate-700'}`}
+        className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 ${value ? 'bg-[#6C2BFF]' : 'bg-gray-300 dark:bg-slate-700'}`}
       >
         <motion.div
-          animate={{ x: value ? 22 : 2 }}
+          animate={{ x: value ? 20 : 2 }}
           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-          className="absolute top-1 w-5 h-5 bg-white rounded-full shadow"
+          className="absolute top-0.5 w-4.5 h-4.5 bg-white rounded-full shadow-xs"
         />
       </div>
-      <span className="text-sm text-gray-700 dark:text-gray-300">{label}</span>
     </label>
   )
 }
 
-function Card({ children, className = '' }) {
+function ColorPickerRow({ label, value, onChange, fallback = '#6C2BFF' }) {
   return (
-    <div className={`bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-5 ${className}`}>
-      {children}
-    </div>
-  )
-}
-
-function CardHeader({ icon: Icon, title, subtitle }) {
-  return (
-    <div className="flex items-start gap-3 pb-4 border-b border-gray-100 dark:border-slate-800">
-      <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-        <Icon size={18} />
-      </div>
-      <div>
-        <h3 className="text-sm font-bold text-gray-900 dark:text-white">{title}</h3>
-        {subtitle && <p className="text-xs text-gray-400 mt-0.5">{subtitle}</p>}
+    <div className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800">
+      <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{label}</span>
+      <div className="flex items-center gap-2">
+        <input
+          type="color"
+          value={value || fallback}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-8 h-8 rounded-lg border-0 cursor-pointer bg-transparent"
+        />
+        <span className="font-mono text-[11px] text-gray-500 uppercase">{value || fallback}</span>
       </div>
     </div>
   )
 }
-
-function CollapsibleSection({ title, icon: Icon, defaultOpen = false, children }) {
-  const [open, setOpen] = useState(defaultOpen)
-  return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden">
-      <button
-        type="button"
-        onClick={() => setOpen((p) => !p)}
-        className="flex items-center justify-between w-full px-6 py-4 text-sm font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors"
-      >
-        <div className="flex items-center gap-3">
-          <Icon size={18} className="text-gray-400" />
-          {title}
-        </div>
-        <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
-          <ChevronDown size={16} className="text-gray-400" />
-        </motion.div>
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
-            <div className="px-6 pb-6 space-y-5 border-t border-gray-100 dark:border-slate-800 pt-5">
-              {children}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-const ICON_OPTIONS = [
-  'Home', 'User', 'Code2', 'FolderKanban', 'Mail', 'Settings',
-  'Award', 'BookOpen', 'Cpu', 'Users', 'Trophy', 'Shield',
-  'Terminal', 'GraduationCap', 'Star', 'Heart', 'Briefcase',
-]
 
 export default function NavigationManagement() {
   const { setUserData, user: authUser } = useAuth()
   const { refreshSettings } = useSiteSettings()
+
   const [navItems, setNavItems] = useState([])
   const [settings, setSettings] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
   const [activeTab, setActiveTab] = useState('menu-items')
+  const [previewMode, setPreviewMode] = useState('desktop') // 'desktop' or 'mobile'
+
+  // Modals & Pickers
+  const [showItemModal, setShowItemModal] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
-  const [showForm, setShowForm] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
-  const [form, setForm] = useState({ title: '', url: '#', sectionId: '', icon: '', visible: true, active: true, isExternal: false, openNewTab: false })
-  const modalRef = useRef(null)
-  const previousFocusRef = useRef(null)
+  const [showLogoPicker, setShowLogoPicker] = useState(false)
+  const [showResumePicker, setShowResumePicker] = useState(false)
 
-  // Handle Escape key to close modal
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && showForm) {
-        setShowForm(false)
-        setEditingItem(null)
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [showForm])
-
-  // Focus management for modal
-  useEffect(() => {
-    if (showForm) {
-      // Store the previously focused element
-      previousFocusRef.current = document.activeElement
-      // Focus the modal after render
-      setTimeout(() => {
-        modalRef.current?.focus()
-      }, 0)
-    } else if (previousFocusRef.current) {
-      // Restore focus to previous element
-      previousFocusRef.current.focus()
-      previousFocusRef.current = null
-    }
-  }, [showForm])
+  // Item Form State
+  const [itemForm, setItemForm] = useState({
+    title: '',
+    url: '/',
+    sectionId: '',
+    icon: '',
+    visible: true,
+    active: true,
+    isExternal: false,
+    openNewTab: false,
+  })
 
   const tabs = [
-    { id: 'menu-items', label: 'Menu Items', icon: Layout },
-    { id: 'navbar', label: 'Navbar Settings', icon: Settings },
-    { id: 'logo', label: 'Logo', icon: Image },
-    { id: 'components', label: 'Components', icon: Sliders },
+    { id: 'menu-items', label: 'Menu Links', icon: Layout },
+    { id: 'brand-logo', label: 'Brand & Logo', icon: Image },
+    { id: 'styling', label: 'Appearance & Layout', icon: Palette },
+    { id: 'actions', label: 'CV Button & Theme', icon: Sliders },
   ]
 
-  useEffect(() => {
-    fetchData()
-  }, [])
-
-  async function fetchData() {
+  // Fetch initial data
+  const loadNavigationData = useCallback(async () => {
     try {
-      const [navRes, settingsRes] = await Promise.all([getNavigation(), getNavbarSettings()])
-      setNavItems(navRes.items || [])
+      setLoading(true)
+      const [navRes, settingsRes] = await Promise.all([
+        getNavigation(),
+        getNavbarSettings(),
+      ])
+
+      const items = (navRes.items || []).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      setNavItems(items)
       setSettings(settingsRes.settings || {})
-      if (!settingsRes.settings) {
-        // Create default settings
-        try {
-          const r = await getNavbarSettings()
-          setSettings(r.settings || {})
-        } catch {}
-      }
-    } catch {
-      setToast({ message: 'Failed to load navigation data', type: 'error' })
+    } catch (err) {
+      console.error('[NavigationManagement] Load error:', err)
+      setToast({ message: 'Failed to load navigation configuration', type: 'error' })
     } finally {
       setLoading(false)
     }
+  }, [])
+
+  useEffect(() => {
+    loadNavigationData()
+  }, [loadNavigationData])
+
+  // Update a nested setting key
+  const handleUpdateSetting = (key, value) => {
+    setSettings((prev) => ({
+      ...prev,
+      [key]: value,
+    }))
   }
 
-  function updateSetting(path, value) {
-    setSettings((prev) => {
-      const keys = path.split('.')
-      const newSettings = { ...prev }
-      let obj = newSettings
-      for (let i = 0; i < keys.length - 1; i++) {
-        obj[keys[i]] = { ...obj[keys[i]] }
-        obj = obj[keys[i]]
-      }
-      obj[keys[keys.length - 1]] = value
-      return newSettings
-    })
-  }
-
-  async function handleSaveSettings() {
+  // Save Settings
+  const handleSaveSettings = async () => {
     setSaving(true)
     try {
       await updateNavbarSettings(settings)
@@ -263,90 +198,55 @@ export default function NavigationManagement() {
         await updateSiteSettings({
           brandName: settings.brandName,
           logoImage: settings.logo,
-          logoSvg: settings.logoSvg,
-          logoText: settings.logoAlt,
-          logoWidth: settings.logoWidth,
-          logoHeight: settings.logoHeight,
-          logoBorderRadius: settings.logoBorderRadius,
-          logoBgColor: settings.logoBgColor,
-          logoPosition: settings.logoPosition,
+          logoAlt: settings.logoAlt,
         })
       } catch {}
-      try {
-        await updateHomeContent({
-          hero: {
-            fullName: settings.brandName,
-            profilePhoto: { url: settings.logo || '', alt: settings.logoAlt || '' },
-          },
-        })
-      } catch {}
-      try {
-        const fd = new FormData()
-        fd.append('brandName', settings.brandName || '')
-        fd.append('footerLogoUrl', settings.logo || '')
-        await updateFooterContent(fd)
-      } catch {}
-      try {
-        const mode = settings.themeMode || 'auto'
-        await updateGlobalAppearance({ mode })
-      } catch {}
-      if (authUser) {
-        setUserData({ ...authUser, displayName: settings.brandName, avatar: getMediaUrl(settings.logo) || settings.logo })
-      }
       refreshSettings()
-      setToast({ message: 'Settings saved successfully', type: 'success' })
+      setToast({ message: 'Navbar configuration saved successfully', type: 'success' })
     } catch (err) {
+      console.error('[NavigationManagement] Save error:', err)
       setToast({ message: err.response?.data?.message || 'Failed to save settings', type: 'error' })
     } finally {
       setSaving(false)
     }
   }
 
-  // ─── Navigation Items CRUD ────────────────────────────────────────
-
-  async function handleCreateItem(e) {
+  // Create / Update Menu Item
+  const handleSaveItem = async (e) => {
     e.preventDefault()
-    try {
-      await createNavigation(form)
-      setToast({ message: 'Menu item created', type: 'success' })
-      setShowForm(false)
-      setForm({ title: '', url: '#', sectionId: '', icon: '', visible: true, active: true, isExternal: false, openNewTab: false })
-      const navRes = await getNavigation()
-      setNavItems(navRes.items || [])
-    } catch (err) {
-      setToast({ message: err.response?.data?.message || 'Failed to create item', type: 'error' })
+    if (!itemForm.title?.trim()) {
+      setToast({ message: 'Title is required', type: 'error' })
+      return
     }
-  }
 
-  async function handleUpdateItem(e) {
-    e.preventDefault()
-    if (!editingItem) return
     try {
-      await updateNavigation(editingItem._id, form)
-      setToast({ message: 'Menu item updated', type: 'success' })
+      if (editingItem) {
+        await updateNavigation(editingItem._id, itemForm)
+        setToast({ message: 'Menu link updated', type: 'success' })
+      } else {
+        await createNavigation({
+          ...itemForm,
+          order: navItems.length,
+        })
+        setToast({ message: 'New menu link added', type: 'success' })
+      }
+      setShowItemModal(false)
       setEditingItem(null)
-      setShowForm(false)
-      setForm({ title: '', url: '#', sectionId: '', icon: '', visible: true, active: true, isExternal: false, openNewTab: false })
-      const navRes = await getNavigation()
-      setNavItems(navRes.items || [])
+      loadNavigationData()
     } catch (err) {
-      setToast({ message: err.response?.data?.message || 'Failed to update item', type: 'error' })
+      setToast({ message: err.response?.data?.message || 'Failed to save link', type: 'error' })
     }
   }
 
-  function handleDeleteItem(id) {
-    setDeleteTarget(id)
-  }
-
-  async function handleConfirmDelete() {
+  // Delete Menu Item
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return
     setDeleting(true)
     try {
       await deleteNavigation(deleteTarget)
       setToast({ message: 'Menu item deleted', type: 'success' })
       setDeleteTarget(null)
-      const navRes = await getNavigation()
-      setNavItems(navRes.items || [])
+      loadNavigationData()
     } catch (err) {
       setToast({ message: err.response?.data?.message || 'Failed to delete item', type: 'error' })
     } finally {
@@ -354,430 +254,681 @@ export default function NavigationManagement() {
     }
   }
 
-  function handleEditItem(item) {
-    setEditingItem(item)
-    setForm({ title: item.title, url: item.url, sectionId: item.sectionId || '', icon: item.icon || '', visible: item.visible, active: item.active, isExternal: item.isExternal, openNewTab: item.openNewTab })
-    setShowForm(true)
-  }
-
-  function handleDuplicateItem(item) {
-    setForm({ title: `${item.title} (copy)`, url: item.url, sectionId: item.sectionId || '', icon: item.icon || '', visible: true, active: true, isExternal: item.isExternal, openNewTab: item.openNewTab })
-    setShowForm(true)
-  }
-
-  async function handleToggleVisibility(id, current) {
-    try {
-      await updateNavigation(id, { visible: !current })
-      const navRes = await getNavigation()
-      setNavItems(navRes.items || [])
-    } catch {}
-  }
-
-  async function handleToggleActive(id, current) {
-    try {
-      await updateNavigation(id, { active: !current })
-      const navRes = await getNavigation()
-      setNavItems(navRes.items || [])
-    } catch {}
-  }
-
-  async function handleMoveItem(index, direction) {
-    const items = [...navItems]
+  // Reorder Items Up / Down
+  const handleMoveItem = async (index, direction) => {
     const target = index + direction
-    if (target < 0 || target >= items.length) return;
-    [items[index], items[target]] = [items[target], items[index]]
-    const reordered = items.map((item, i) => ({ _id: item._id, order: i }))
+    if (target < 0 || target >= navItems.length) return
+
+    const updated = [...navItems]
+    const temp = updated[index]
+    updated[index] = updated[target]
+    updated[target] = temp
+
+    // Optimistic UI update
+    setNavItems(updated)
+
     try {
-      await reorderNavigation(reordered)
-      setNavItems(items)
-    } catch {}
+      const payload = updated.map((item, i) => ({ _id: item._id, order: i }))
+      await reorderNavigation(payload)
+    } catch (err) {
+      console.error('[NavigationManagement] Reorder error:', err)
+      loadNavigationData()
+    }
   }
 
-  // ─── Render ────────────────────────────────────────────────────────
+  // Toggle Visibility
+  const handleToggleVisibility = async (id, currentVal) => {
+    try {
+      await updateNavigation(id, { visible: !currentVal })
+      setNavItems((prev) =>
+        prev.map((item) => (item._id === id ? { ...item, visible: !currentVal } : item))
+      )
+    } catch (err) {
+      console.error('[NavigationManagement] Visibility toggle error:', err)
+    }
+  }
+
+  // Open Edit Modal
+  const openEditModal = (item) => {
+    setEditingItem(item)
+    setItemForm({
+      title: item.title,
+      url: item.url,
+      sectionId: item.sectionId || '',
+      icon: item.icon || '',
+      visible: item.visible ?? true,
+      active: item.active ?? true,
+      isExternal: item.isExternal ?? false,
+      openNewTab: item.openNewTab ?? false,
+    })
+    setShowItemModal(true)
+  }
+
+  // Open Add Modal
+  const openAddModal = () => {
+    setEditingItem(null)
+    setItemForm({
+      title: '',
+      url: '/',
+      sectionId: '',
+      icon: '',
+      visible: true,
+      active: true,
+      isExternal: false,
+      openNewTab: false,
+    })
+    setShowItemModal(true)
+  }
+
+  // Apply Preset
+  const handleApplyPreset = (preset) => {
+    setItemForm((prev) => ({
+      ...prev,
+      title: preset.title,
+      url: preset.url,
+      sectionId: preset.sectionId,
+      isExternal: false,
+      openNewTab: false,
+    }))
+  }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <RefreshCw size={28} className="animate-spin text-[#6C2BFF] mb-3" />
+        <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">Loading Navigation Studio...</p>
       </div>
     )
   }
 
   return (
-    <div>
-      <PageHeader
-        title="Navigation Management"
-        subtitle="Full control over the public navbar — menu items, logo, colors, responsive behavior, and more."
-      />
-
-      {/* ── Tabs ───────────────────────────────────── */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all ${
-              activeTab === tab.id
-                ? 'bg-primary text-white shadow-lg'
-                : 'bg-white dark:bg-slate-900 text-gray-500 dark:text-gray-400 border border-gray-200 dark:border-slate-800 hover:border-primary/30'
-            }`}
-          >
-            <tab.icon size={14} />
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* ── MENU ITEMS ─────────────────────────────── */}
-      {activeTab === 'menu-items' && (
-        <div className="space-y-6">
-          <Card>
-            <CardHeader icon={Layout} title="Menu Items" subtitle="Create and manage navigation links for the public navbar." />
-            <div className="space-y-3">
-              <div className="grid grid-cols-12 gap-3 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                <div className="col-span-1"></div>
-                <div className="col-span-3">Title</div>
-                <div className="col-span-2">Section ID</div>
-                <div className="col-span-2">URL</div>
-                <div className="col-span-1">Order</div>
-                <div className="col-span-1">Visible</div>
-                <div className="col-span-1">Active</div>
-                <div className="col-span-1">Actions</div>
-              </div>
-              {navItems.map((item, i) => (
-                <motion.div
-                  key={item._id}
-                  layout
-                  className="grid grid-cols-12 gap-3 items-center px-3 py-3 bg-gray-50 dark:bg-slate-800/50 rounded-xl border border-gray-100 dark:border-slate-700"
-                >
-                  <div className="col-span-1 flex gap-1">
-                    <button onClick={() => handleMoveItem(i, -1)} className="p-1 text-gray-400 hover:text-primary" title="Move up"><ChevronDown size={14} className="rotate-180" /></button>
-                    <button onClick={() => handleMoveItem(i, 1)} className="p-1 text-gray-400 hover:text-primary" title="Move down"><ChevronDown size={14} /></button>
-                  </div>
-                  <div className="col-span-3 text-sm font-medium text-gray-900 dark:text-white truncate">{item.title}</div>
-                  <div className="col-span-2 text-xs text-gray-500 truncate">{item.sectionId || '—'}</div>
-                  <div className="col-span-2 text-xs text-gray-500 truncate">{item.url}</div>
-                  <div className="col-span-1 text-xs text-gray-500">{item.order}</div>
-                  <div className="col-span-1">
-                    <button onClick={() => handleToggleVisibility(item._id, item.visible)} title={item.visible ? 'Visible' : 'Hidden'}>
-                      {item.visible ? <Eye size={14} className="text-green-500" /> : <EyeOff size={14} className="text-gray-400" />}
-                    </button>
-                  </div>
-                  <div className="col-span-1">
-                    <button onClick={() => handleToggleActive(item._id, item.active)} title={item.active ? 'Active' : 'Inactive'}>
-                      {item.active ? <ToggleRight size={14} className="text-primary" /> : <ToggleLeft size={14} className="text-gray-400" />}
-                    </button>
-                  </div>
-                  <div className="col-span-1 flex gap-1">
-                    <button onClick={() => handleEditItem(item)} className="p-1 text-gray-400 hover:text-primary" title="Edit"><Edit2 size={14} /></button>
-                    <button onClick={() => handleDuplicateItem(item)} className="p-1 text-gray-400 hover:text-primary" title="Duplicate"><Copy size={14} /></button>
-                    <button onClick={() => handleDeleteItem(item._id)} className="p-1 text-red-400 hover:text-red-600" title="Delete"><Trash2 size={14} /></button>
-                  </div>
-                </motion.div>
-              ))}
-              {navItems.length === 0 && (
-                <p className="text-sm text-gray-400 italic py-4 text-center">No menu items yet. Add your first navigation link.</p>
-              )}
-            </div>
-
-            <button
-              onClick={() => { setShowForm(true); setEditingItem(null); setForm({ title: '', url: '#', sectionId: '', icon: '', visible: true, active: true, isExternal: false, openNewTab: false }) }}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/5 rounded-xl transition-colors"
-            >
-              <Plus size={16} />
-              Add Menu Item
-            </button>
-          </Card>
-
-          {/* Item Form Modal */}
-          <AnimatePresence>
-            {showForm && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
-                onClick={() => { setShowForm(false); setEditingItem(null) }}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="modal-title"
-              >
-                <motion.div
-                  ref={modalRef}
-                  initial={{ scale: 0.95, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.95, opacity: 0 }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-2xl overflow-hidden"
-                  tabIndex={-1}
-                >
-                  <div className="flex items-center justify-between p-5 border-b border-gray-200 dark:border-slate-700">
-                    <h2 id="modal-title" className="text-lg font-bold text-gray-900 dark:text-white">
-                      {editingItem ? 'Edit Menu Item' : 'Add Menu Item'}
-                    </h2>
-                    <button type="button" onClick={() => { setShowForm(false); setEditingItem(null) }} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700" aria-label="Close modal">
-                      <X size={18} />
-                    </button>
-                  </div>
-                  <form onSubmit={editingItem ? handleUpdateItem : handleCreateItem} className="p-5 space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Field label="Menu Title">
-                        <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Home" required />
-                      </Field>
-                      <Field label="Section ID">
-                        <Input value={form.sectionId} onChange={(e) => setForm({ ...form, sectionId: e.target.value })} placeholder="e.g. home, about, skills" />
-                      </Field>
-                      <Field label="URL">
-                        <Input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="#home or https://..." />
-                      </Field>
-                      <Field label="Icon">
-                        <Select
-                          value={form.icon}
-                          onChange={(e) => setForm({ ...form, icon: e.target.value })}
-                          options={[{ value: '', label: 'No icon' }, ...ICON_OPTIONS.map((i) => ({ value: i, label: i }))]}
-                        />
-                      </Field>
-                    </div>
-                    <div className="flex gap-6">
-                      <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                        <input type="checkbox" checked={form.isExternal} onChange={(e) => setForm({ ...form, isExternal: e.target.checked })} className="rounded border-gray-300 dark:border-slate-700" />
-                        External Link
-                      </label>
-                      <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                        <input type="checkbox" checked={form.openNewTab} onChange={(e) => setForm({ ...form, openNewTab: e.target.checked })} className="rounded border-gray-300 dark:border-slate-700" />
-                        Open in New Tab
-                      </label>
-                      <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                        <input type="checkbox" checked={form.visible} onChange={(e) => setForm({ ...form, visible: e.target.checked })} className="rounded border-gray-300 dark:border-slate-700" />
-                        Visible
-                      </label>
-                      <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                        <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} className="rounded border-gray-300 dark:border-slate-700" />
-                        Active
-                      </label>
-                    </div>
-                    <div className="flex gap-3 pt-2">
-                      <button type="submit" className="px-6 py-2.5 rounded-xl text-sm font-medium text-white bg-primary hover:bg-primary/90 transition-colors flex items-center gap-2">
-                        <Save size={16} />
-                        {editingItem ? 'Update' : 'Create'}
-                      </button>
-                      <button type="button" onClick={() => { setShowForm(false); setEditingItem(null) }} className="px-6 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors">
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                </motion.div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
+    <div className="space-y-6 pb-16">
+      {/* Toast Notification */}
+      {toast && (
+        <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} duration={3500} />
       )}
 
-      {/* ── NAVBAR SETTINGS ────────────────────────── */}
-      {activeTab === 'navbar' && (
-        <div className="space-y-6">
-          <Card>
-            <CardHeader icon={Settings} title="General Settings" subtitle="Basic navbar structure and behavior." />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Field label="Navbar Height (px)"><Input type="number" value={settings?.navbarHeight ?? 72} onChange={(e) => updateSetting('navbarHeight', Number(e.target.value))} /></Field>
-              <Field label="Navbar Width"><Input value={settings?.navbarWidth ?? '100%'} onChange={(e) => updateSetting('navbarWidth', e.target.value)} /></Field>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-2 gap-4">
-              <Toggle value={settings?.transparent} onChange={(v) => updateSetting('transparent', v)} label="Transparent" />
-              <Toggle value={settings?.fixed} onChange={(v) => updateSetting('fixed', v)} label="Fixed Navbar" />
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader icon={Palette} title="Color Settings" subtitle="Colors for the navbar." />
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-              <Field label="Background"><ColorInput value={settings?.bgColor ?? '#ffffff'} onChange={(e) => updateSetting('bgColor', e.target.value)} /></Field>
-              <Field label="Text Color"><ColorInput value={settings?.textColor ?? '#6b7280'} onChange={(e) => updateSetting('textColor', e.target.value)} /></Field>
-              <Field label="Hover Color"><ColorInput value={settings?.hoverColor ?? '#6366f1'} onChange={(e) => updateSetting('hoverColor', e.target.value)} /></Field>
-              <Field label="Active Link Color"><ColorInput value={settings?.activeLinkColor ?? '#6366f1'} onChange={(e) => updateSetting('activeLinkColor', e.target.value)} /></Field>
-              <Field label="Border Color"><ColorInput value={settings?.borderColor ?? '#e5e7eb'} onChange={(e) => updateSetting('borderColor', e.target.value)} /></Field>
-              <Field label="Shadow Color"><ColorInput value={settings?.shadowColor ?? 'rgba(0,0,0,0.1)'} onChange={(e) => updateSetting('shadowColor', e.target.value)} /></Field>
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader icon={Layers} title="Effects & Spacing" subtitle="Shadow and menu gap settings." />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Toggle value={settings?.shadow} onChange={(v) => updateSetting('shadow', v)} label="Box Shadow" />
-              <Field label="Menu Gap (px)"><Input type="number" value={settings?.menuGap ?? 24} onChange={(e) => updateSetting('menuGap', Number(e.target.value))} /></Field>
-            </div>
-          </Card>
-        </div>
-      )}
-
-      {/* ── LOGO ──────────────────────────────────── */}
-      {activeTab === 'logo' && (
-        <Card>
-          <CardHeader icon={Image} title="Logo Management" subtitle="Control the public navbar logo." />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Field label="Logo Image URL">
-              <Input value={settings?.logo ?? ''} onChange={(e) => updateSetting('logo', e.target.value)} placeholder="URL to logo image" />
-            </Field>
-            <Field label="SVG Logo">
-              <Input value={settings?.logoSvg ?? ''} onChange={(e) => updateSetting('logoSvg', e.target.value)} placeholder="Paste SVG code or URL" />
-            </Field>
-            <Field label="Brand Name">
-              <Input value={settings?.brandName ?? 'DESALEGN'} onChange={(e) => updateSetting('brandName', e.target.value)} />
-            </Field>
-            <Field label="Logo Alt Text">
-              <Input value={settings?.logoAlt ?? ''} onChange={(e) => updateSetting('logoAlt', e.target.value)} />
-            </Field>
-            <Field label="Logo Width (px)">
-              <Input type="number" value={settings?.logoWidth ?? 40} onChange={(e) => updateSetting('logoWidth', Number(e.target.value))} />
-            </Field>
-            <Field label="Logo Height (px)">
-              <Input type="number" value={settings?.logoHeight ?? 40} onChange={(e) => updateSetting('logoHeight', Number(e.target.value))} />
-            </Field>
-            <Field label="Border Radius (px)">
-              <Input type="number" value={settings?.logoBorderRadius ?? 8} onChange={(e) => updateSetting('logoBorderRadius', Number(e.target.value))} />
-            </Field>
-            <Field label="Background Color">
-              <ColorInput value={settings?.logoBgColor ?? 'transparent'} onChange={(e) => updateSetting('logoBgColor', e.target.value)} />
-            </Field>
-            <Field label="Logo Position">
-              <Select
-                value={settings?.logoPosition ?? 'left'}
-                onChange={(e) => updateSetting('logoPosition', e.target.value)}
-                options={[
-                  { value: 'left', label: 'Left' },
-                  { value: 'center', label: 'Center' },
-                  { value: 'right', label: 'Right' },
-                ]}
-              />
-            </Field>
-          </div>
-          {/* Preview */}
-          <div className="mt-6 p-4 bg-gray-50 dark:bg-slate-800/50 rounded-xl border border-gray-200 dark:border-slate-700">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-3">Logo Preview</p>
-            <div className="flex items-center gap-3" style={{ justifyContent: settings?.logoPosition || 'left' }}>
-              <div
-                className="overflow-hidden flex items-center justify-center"
-                style={{
-                  width: (settings?.logoWidth || 40),
-                  height: (settings?.logoHeight || 40),
-                  borderRadius: (settings?.logoBorderRadius || 8),
-                  backgroundColor: settings?.logoBgColor || 'transparent',
-                }}
-              >
-                {settings?.logo ? (
-                  <img src={getMediaUrl(settings.logo)} alt={settings?.logoAlt || 'Logo'} className="w-full h-full object-contain" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-primary text-white text-sm font-black">
-                    {(settings?.brandName || 'D').charAt(0)}
-                  </div>
-                )}
-              </div>
-              <span className="text-sm font-bold text-gray-900 dark:text-white">{settings?.brandName || 'DESALEGN'}</span>
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {/* ── COMPONENTS ──────────────────────────── */}
-      {activeTab === 'components' && (
-        <div className="space-y-6">
-          <Card>
-            <CardHeader icon={Download} title="Resume Button" subtitle="Configure the CV download button in the navbar." />
-            <Toggle value={settings?.resumeEnabled} onChange={(v) => updateSetting('resumeEnabled', v)} label="Enable Resume Button" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
-              <Field label="Button Text"><Input value={settings?.resumeText ?? 'Download CV'} onChange={(e) => updateSetting('resumeText', e.target.value)} /></Field>
-              <Field label="Resume File URL"><Input value={settings?.resumeFileUrl ?? ''} onChange={(e) => updateSetting('resumeFileUrl', e.target.value)} placeholder="/resume.pdf or full URL" /></Field>
-              <Field label="Button Icon">
-                <Select value={settings?.resumeIcon ?? 'Download'} onChange={(e) => updateSetting('resumeIcon', e.target.value)} options={[{ value: 'Download', label: 'Download' }, { value: 'FileText', label: 'File' }, { value: 'ExternalLink', label: 'External' }]} />
-              </Field>
-              <Field label="Icon Position">
-                <Select value={settings?.resumeIconPosition ?? 'left'} onChange={(e) => updateSetting('resumeIconPosition', e.target.value)} options={[{ value: 'left', label: 'Left' }, { value: 'right', label: 'Right' }]} />
-              </Field>
-              <Field label="Background Color"><ColorInput value={settings?.resumeBgColor ?? '#6366f1'} onChange={(e) => updateSetting('resumeBgColor', e.target.value)} /></Field>
-              <Field label="Text Color"><ColorInput value={settings?.resumeTextColor ?? '#ffffff'} onChange={(e) => updateSetting('resumeTextColor', e.target.value)} /></Field>
-              <Field label="Hover Color"><ColorInput value={settings?.resumeHoverColor ?? '#4f46e5'} onChange={(e) => updateSetting('resumeHoverColor', e.target.value)} /></Field>
-              <Field label="Border Radius (px)"><Input type="number" value={settings?.resumeBorderRadius ?? 9999} onChange={(e) => updateSetting('resumeBorderRadius', Number(e.target.value))} /></Field>
-              <Field label="Button Size">
-                <Select value={settings?.resumeButtonSize ?? 'md'} onChange={(e) => updateSetting('resumeButtonSize', e.target.value)} options={[{ value: 'sm', label: 'Small' }, { value: 'md', label: 'Medium' }, { value: 'lg', label: 'Large' }]} />
-              </Field>
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader icon={Download} title="CV Page Actions" subtitle="Toggle download and print buttons on the CV page." />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Toggle value={settings?.cvDownloadEnabled ?? true} onChange={(v) => updateSetting('cvDownloadEnabled', v)} label="Download PDF Button" />
-              <Toggle value={settings?.cvPrintEnabled ?? true} onChange={(v) => updateSetting('cvPrintEnabled', v)} label="Print Button" />
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader icon={Sun} title="Theme" subtitle="Light and dark mode configuration for the navbar." />
-            <Toggle value={settings?.themeEnabled} onChange={(v) => updateSetting('themeEnabled', v)} label="Enable Theme Toggle" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
-              <Field label="Default Theme Mode">
-                <Select
-                  value={settings?.themeMode ?? 'auto'}
-                  onChange={(e) => updateSetting('themeMode', e.target.value)}
-                  options={[
-                    { value: 'light', label: 'Light' },
-                    { value: 'dark', label: 'Dark' },
-                    { value: 'auto', label: 'Auto (System)' },
-                  ]}
-                />
-              </Field>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
-              <div className="p-4 bg-gray-50 dark:bg-slate-800/50 rounded-xl border border-gray-200 dark:border-slate-700">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-2"><Sun size={14} /> Light Theme</h4>
-                <div className="space-y-3">
-                  <Field label="Background"><ColorInput value={settings?.lightTheme?.bgColor ?? '#ffffff'} onChange={(e) => updateSetting('lightTheme.bgColor', e.target.value)} /></Field>
-                  <Field label="Text Color"><ColorInput value={settings?.lightTheme?.textColor ?? '#1f2937'} onChange={(e) => updateSetting('lightTheme.textColor', e.target.value)} /></Field>
-                  <Field label="Hover Color"><ColorInput value={settings?.lightTheme?.hoverColor ?? '#6366f1'} onChange={(e) => updateSetting('lightTheme.hoverColor', e.target.value)} /></Field>
-                </div>
-              </div>
-              <div className="p-4 bg-gray-900 rounded-xl border border-gray-700">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3 flex items-center gap-2"><Moon size={14} /> Dark Theme</h4>
-                <div className="space-y-3">
-                  <Field label="Background"><input type="color" value={settings?.darkTheme?.bgColor ?? '#0f172a'} onChange={(e) => updateSetting('darkTheme.bgColor', e.target.value)} className="w-full h-10 rounded-lg border border-gray-600 cursor-pointer" /></Field>
-                  <Field label="Text Color"><input type="color" value={settings?.darkTheme?.textColor ?? '#e2e8f0'} onChange={(e) => updateSetting('darkTheme.textColor', e.target.value)} className="w-full h-10 rounded-lg border border-gray-600 cursor-pointer" /></Field>
-                  <Field label="Hover Color"><input type="color" value={settings?.darkTheme?.hoverColor ?? '#818cf8'} onChange={(e) => updateSetting('darkTheme.hoverColor', e.target.value)} className="w-full h-10 rounded-lg border border-gray-600 cursor-pointer" /></Field>
-                </div>
-              </div>
-            </div>
-          </Card>
-        </div>
-      )}
-
-      {/* ── Save Button ───────────────────────────── */}
-      <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-gray-200 dark:border-slate-800">
-        <button
-          onClick={handleSaveSettings}
-          disabled={saving}
-          className="px-6 py-3 rounded-xl text-sm font-medium text-white bg-primary hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
-        >
-          {saving ? (
-            <><RefreshCw size={18} className="animate-spin" /> Saving...</>
-          ) : (
-            <><Save size={18} /> Save All Settings</>
-          )}
-        </button>
-      </div>
-
+      {/* Delete Confirmation Modal */}
       <ConfirmModal
         open={!!deleteTarget}
-        title="Delete Menu Item"
-        message={`Are you sure you want to delete "${navItems.find((i) => i._id === deleteTarget)?.title || 'this item'}"? This action cannot be undone.`}
+        title="Delete Menu Link"
+        message="Are you sure you want to remove this navigation item? Visitors will no longer see this link in the public navbar."
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
         loading={deleting}
-        confirmText="Delete"
+        confirmText="Remove Link"
         variant="danger"
       />
 
-      {toast && (
-        <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />
+      {/* Media Pickers */}
+      <MediaPicker
+        open={showLogoPicker}
+        onClose={() => setShowLogoPicker(false)}
+        onSelect={(url) => {
+          handleUpdateSetting('logo', url)
+          setShowLogoPicker(false)
+        }}
+      />
+      <MediaPicker
+        open={showResumePicker}
+        onClose={() => setShowResumePicker(false)}
+        onSelect={(url) => {
+          handleUpdateSetting('resumeFileUrl', url)
+          setShowResumePicker(false)
+        }}
+      />
+
+      {/* ──────────────── 1. HEADER ──────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center font-bold">
+              <Layout size={18} />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+              Navigation Studio
+            </h1>
+          </div>
+          <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
+            Configure the public header bar, logo badge, menu hierarchy, and call-to-action buttons
+          </p>
+        </div>
+
+        <button
+          onClick={handleSaveSettings}
+          disabled={saving}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#6C2BFF] to-[#8B5CF6] hover:opacity-95 shadow-md shadow-[#6C2BFF]/25 transition-all disabled:opacity-50 self-start sm:self-auto"
+        >
+          {saving ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
+          <span>{saving ? 'Saving Changes...' : 'Save Configuration'}</span>
+        </button>
+      </div>
+
+      {/* ──────────────── 2. LIVE INTERACTIVE NAVBAR PREVIEW ──────────────── */}
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800/80 p-5 shadow-sm space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider">
+            <Sparkles size={13} className="text-[#6C2BFF]" />
+            <span>Interactive Live Header Preview</span>
+          </div>
+
+          <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-semibold">
+            <button
+              onClick={() => setPreviewMode('desktop')}
+              className={`p-1.5 rounded-md transition-all ${
+                previewMode === 'desktop' ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs' : 'text-gray-400'
+              }`}
+              title="Desktop preview"
+            >
+              <Monitor size={14} />
+            </button>
+            <button
+              onClick={() => setPreviewMode('mobile')}
+              className={`p-1.5 rounded-md transition-all ${
+                previewMode === 'mobile' ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs' : 'text-gray-400'
+              }`}
+              title="Mobile preview"
+            >
+              <Smartphone size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* Live Mock Render */}
+        <div className="p-3 bg-gray-100/70 dark:bg-slate-950 rounded-2xl border border-gray-200/60 dark:border-slate-800 overflow-x-auto">
+          <div
+            className={`mx-auto bg-white dark:bg-slate-900 rounded-xl px-5 py-3 border border-gray-200/80 dark:border-slate-800 shadow-xs flex items-center justify-between transition-all ${
+              previewMode === 'mobile' ? 'max-w-sm' : 'w-full'
+            }`}
+          >
+            {/* Logo Badge Preview */}
+            <div className="flex items-center gap-2.5">
+              {settings?.logo ? (
+                <img
+                  src={getMediaUrl(settings.logo)}
+                  alt="Logo"
+                  className="w-8 h-8 rounded-lg object-contain"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white font-extrabold text-xs flex items-center justify-center">
+                  {(settings?.brandName || 'D').charAt(0)}
+                </div>
+              )}
+              <span className="text-xs font-extrabold text-gray-900 dark:text-white tracking-tight">
+                {settings?.brandName || 'DESALEGN KASAYE'}
+              </span>
+            </div>
+
+            {/* Menu Links Preview */}
+            {previewMode === 'desktop' ? (
+              <div className="flex items-center gap-5 text-xs font-semibold text-gray-600 dark:text-gray-300">
+                {navItems.filter((i) => i.visible).map((item, idx) => (
+                  <span
+                    key={item._id || idx}
+                    className="hover:text-[#6C2BFF] cursor-default flex items-center gap-1"
+                  >
+                    {item.title}
+                    {item.isExternal && <ArrowUpRight size={10} className="text-gray-400" />}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Resume Button Preview */}
+            <div className="flex items-center gap-2">
+              {settings?.resumeEnabled !== false && (
+                <span className="px-3 py-1.5 rounded-full text-[11px] font-bold text-white bg-gradient-to-r from-[#6C2BFF] to-[#8B5CF6] shadow-xs flex items-center gap-1">
+                  <Download size={11} />
+                  <span>{settings?.resumeText || 'Download CV'}</span>
+                </span>
+              )}
+              {previewMode === 'mobile' && (
+                <div className="p-1.5 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300">
+                  <div className="w-4 h-0.5 bg-current mb-1 rounded-full" />
+                  <div className="w-4 h-0.5 bg-current mb-1 rounded-full" />
+                  <div className="w-3 h-0.5 bg-current rounded-full" />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ──────────────── 3. TABS NAVIGATION ──────────────── */}
+      <div className="flex items-center gap-2 border-b border-gray-200 dark:border-slate-800 pb-3 overflow-x-auto text-xs font-bold">
+        {tabs.map((tab) => {
+          const Icon = tab.icon
+          const isActive = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl transition-all whitespace-nowrap ${
+                isActive
+                  ? 'bg-[#6C2BFF] text-white shadow-sm shadow-[#6C2BFF]/25'
+                  : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-400 border border-gray-200/80 dark:border-slate-800 hover:text-gray-900 dark:hover:text-white'
+              }`}
+            >
+              <Icon size={14} />
+              <span>{tab.label}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* ──────────────── 4. TAB CONTENTS ──────────────── */}
+
+      {/* TAB 1: MENU ITEMS */}
+      {activeTab === 'menu-items' && (
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800/80 p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">Active Menu Links</h3>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  Order, customize, or toggle visibility of navigation items on the header
+                </p>
+              </div>
+
+              <button
+                onClick={openAddModal}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C2BFF] hover:bg-[#6C2BFF]/90 transition-all shadow-xs"
+              >
+                <Plus size={14} />
+                <span>Add Link</span>
+              </button>
+            </div>
+
+            {/* Menu Items List */}
+            <div className="space-y-2">
+              {navItems.length > 0 ? (
+                navItems.map((item, idx) => (
+                  <motion.div
+                    key={item._id || idx}
+                    layout
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-200/60 dark:border-slate-800 hover:border-[#6C2BFF]/30 transition-all"
+                  >
+                    {/* Left: Reorder Arrows + Title + URL */}
+                    <div className="flex items-center gap-3 min-w-0">
+                      {/* Up/Down buttons */}
+                      <div className="flex flex-col gap-0.5 shrink-0">
+                        <button
+                          onClick={() => handleMoveItem(idx, -1)}
+                          disabled={idx === 0}
+                          className="p-1 rounded text-gray-400 hover:text-[#6C2BFF] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                          title="Move up"
+                        >
+                          <ChevronUp size={13} />
+                        </button>
+                        <button
+                          onClick={() => handleMoveItem(idx, 1)}
+                          disabled={idx === navItems.length - 1}
+                          className="p-1 rounded text-gray-400 hover:text-[#6C2BFF] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                          title="Move down"
+                        >
+                          <ChevronDown size={13} />
+                        </button>
+                      </div>
+
+                      {/* Number order pill */}
+                      <span className="w-6 h-6 rounded-lg bg-gray-200/70 dark:bg-slate-700 text-gray-600 dark:text-gray-300 text-[11px] font-bold flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                            {item.title}
+                          </p>
+                          {item.isExternal && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/50">
+                              External ↗
+                            </span>
+                          )}
+                          {!item.visible && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/50">
+                              Hidden
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-mono text-xs text-gray-400 truncate mt-0.5">
+                          {item.url} {item.sectionId ? `(${item.sectionId})` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Right: Actions */}
+                    <div className="flex items-center gap-1.5 sm:self-auto self-end">
+                      <button
+                        onClick={() => handleToggleVisibility(item._id, item.visible)}
+                        className={`p-2 rounded-xl border text-xs font-semibold transition-all ${
+                          item.visible
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
+                            : 'bg-gray-100 text-gray-500 border-gray-200 dark:bg-slate-800 dark:text-gray-400'
+                        }`}
+                        title={item.visible ? 'Hide from navbar' : 'Show on navbar'}
+                      >
+                        {item.visible ? <Eye size={14} /> : <EyeOff size={14} />}
+                      </button>
+
+                      <button
+                        onClick={() => openEditModal(item)}
+                        className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:text-[#6C2BFF] transition-all"
+                        title="Edit link"
+                      >
+                        <Edit2 size={14} />
+                      </button>
+
+                      <button
+                        onClick={() => setDeleteTarget(item._id)}
+                        className="p-2 rounded-xl border border-rose-200/60 dark:border-rose-900/40 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-all"
+                        title="Remove link"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </motion.div>
+                ))
+              ) : (
+                <div className="text-center py-12">
+                  <Layout size={32} className="mx-auto text-gray-300 dark:text-slate-700 mb-2" />
+                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">No navigation links added yet</p>
+                  <button
+                    onClick={openAddModal}
+                    className="mt-2 text-xs font-bold text-[#6C2BFF] hover:underline"
+                  >
+                    + Add your first menu item
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
+
+      {/* TAB 2: BRAND & LOGO */}
+      {activeTab === 'brand-logo' && (
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800/80 p-6 shadow-sm space-y-6">
+          <div className="pb-3 border-b border-gray-100 dark:border-slate-800">
+            <h3 className="text-base font-bold text-gray-900 dark:text-white">Brand Name & Logo Settings</h3>
+            <p className="text-xs text-gray-400 mt-0.5">Control your brand identity displayed on the header</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <FormField label="Brand / Display Name" required hint="Shown next to your logo in the navbar">
+              <FormInput
+                value={settings?.brandName}
+                onChange={(e) => handleUpdateSetting('brandName', e.target.value)}
+                placeholder="e.g. DESALEGN KASAYE"
+              />
+            </FormField>
+
+            <FormField label="Logo Image URL" hint="Provide an image URL or choose from your media library">
+              <div className="flex gap-2">
+                <FormInput
+                  value={settings?.logo}
+                  onChange={(e) => handleUpdateSetting('logo', e.target.value)}
+                  placeholder="https://... or /logo.png"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLogoPicker(true)}
+                  className="px-3 py-2 bg-gray-100 dark:bg-slate-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700 shrink-0"
+                >
+                  Browse
+                </button>
+              </div>
+            </FormField>
+
+            <FormField label="Logo Alt Text">
+              <FormInput
+                value={settings?.logoAlt}
+                onChange={(e) => handleUpdateSetting('logoAlt', e.target.value)}
+                placeholder="Brand logo"
+              />
+            </FormField>
+
+            <FormField label="Logo Position">
+              <FormSelect
+                value={settings?.logoPosition || 'left'}
+                onChange={(e) => handleUpdateSetting('logoPosition', e.target.value)}
+                options={[
+                  { value: 'left', label: 'Left Aligned (Recommended)' },
+                  { value: 'center', label: 'Centered' },
+                  { value: 'right', label: 'Right Aligned' },
+                ]}
+              />
+            </FormField>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: STYLING & APPEARANCE */}
+      {activeTab === 'styling' && (
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800/80 p-6 shadow-sm space-y-6">
+          <div className="pb-3 border-b border-gray-100 dark:border-slate-800">
+            <h3 className="text-base font-bold text-gray-900 dark:text-white">Navbar Behavior & Colors</h3>
+            <p className="text-xs text-gray-400 mt-0.5">Positioning, blur effects, and accent highlights</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormToggle
+              label="Sticky on Scroll"
+              description="Navbar remains pinned to the top of the viewport when scrolling"
+              value={settings?.sticky ?? true}
+              onChange={(v) => handleUpdateSetting('sticky', v)}
+            />
+            <FormToggle
+              label="Glassmorphic Backdrop Blur"
+              description="Subtle frosted glass effect over page contents"
+              value={settings?.backdropFilter ?? true}
+              onChange={(v) => handleUpdateSetting('backdropFilter', v)}
+            />
+          </div>
+
+          <div className="pt-2 border-t border-gray-100 dark:border-slate-800 space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Color Accents</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <ColorPickerRow
+                label="Primary Brand Accent"
+                value={settings?.hoverColor}
+                onChange={(val) => handleUpdateSetting('hoverColor', val)}
+                fallback="#6C2BFF"
+              />
+              <ColorPickerRow
+                label="Active Link Indicator"
+                value={settings?.activeLinkColor}
+                onChange={(val) => handleUpdateSetting('activeLinkColor', val)}
+                fallback="#6C2BFF"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: ACTIONS & THEME */}
+      {activeTab === 'actions' && (
+        <div className="space-y-6">
+          {/* Resume Action Button */}
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800/80 p-6 shadow-sm space-y-5">
+            <div className="pb-3 border-b border-gray-100 dark:border-slate-800">
+              <h3 className="text-base font-bold text-gray-900 dark:text-white">Call-To-Action (Resume Button)</h3>
+              <p className="text-xs text-gray-400 mt-0.5">The primary action pill in your header</p>
+            </div>
+
+            <FormToggle
+              label="Show Resume Button in Navbar"
+              description="Displays a direct download CV / view resume action"
+              value={settings?.resumeEnabled ?? true}
+              onChange={(v) => handleUpdateSetting('resumeEnabled', v)}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+              <FormField label="Button Label">
+                <FormInput
+                  value={settings?.resumeText}
+                  onChange={(e) => handleUpdateSetting('resumeText', e.target.value)}
+                  placeholder="Download CV"
+                />
+              </FormField>
+
+              <FormField label="Resume PDF Link / URL">
+                <div className="flex gap-2">
+                  <FormInput
+                    value={settings?.resumeFileUrl}
+                    onChange={(e) => handleUpdateSetting('resumeFileUrl', e.target.value)}
+                    placeholder="/cv or Cloudinary PDF URL"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResumePicker(true)}
+                    className="px-3 py-2 bg-gray-100 dark:bg-slate-800 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-200 shrink-0"
+                  >
+                    Select File
+                  </button>
+                </div>
+              </FormField>
+            </div>
+          </div>
+
+          {/* Theme Settings */}
+          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800/80 p-6 shadow-sm space-y-4">
+            <div className="pb-3 border-b border-gray-100 dark:border-slate-800">
+              <h3 className="text-base font-bold text-gray-900 dark:text-white">Theme Switcher</h3>
+              <p className="text-xs text-gray-400 mt-0.5">Control light & dark mode controls in navbar</p>
+            </div>
+
+            <FormToggle
+              label="Enable Theme Toggle Button"
+              description="Allows public visitors to switch between light and dark modes"
+              value={settings?.themeEnabled ?? true}
+              onChange={(v) => handleUpdateSetting('themeEnabled', v)}
+            />
+
+            <FormField label="Default Theme Mode">
+              <FormSelect
+                value={settings?.themeMode || 'auto'}
+                onChange={(e) => handleUpdateSetting('themeMode', e.target.value)}
+                options={[
+                  { value: 'light', label: 'Light Mode (Default)' },
+                  { value: 'dark', label: 'Dark Mode' },
+                  { value: 'auto', label: 'Auto (Follow User System)' },
+                ]}
+              />
+            </FormField>
+          </div>
+        </div>
+      )}
+
+      {/* ──────────────── 5. ADD / EDIT LINK MODAL ──────────────── */}
+      <AnimatePresence>
+        {showItemModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+            >
+              <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center font-bold">
+                    <Link2 size={15} />
+                  </div>
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                    {editingItem ? 'Edit Navigation Link' : 'Add Navigation Link'}
+                  </h3>
+                </div>
+                <button
+                  onClick={() => setShowItemModal(false)}
+                  className="p-1 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveItem} className="p-6 space-y-4">
+                {/* 1-Click Presets */}
+                {!editingItem && (
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
+                      Fast Presets:
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PRESET_SECTIONS.map((preset) => (
+                        <button
+                          key={preset.sectionId}
+                          type="button"
+                          onClick={() => handleApplyPreset(preset)}
+                          className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-[#6C2BFF]/10 hover:text-[#6C2BFF] text-[11px] font-bold text-gray-600 dark:text-gray-300 transition-colors"
+                        >
+                          + {preset.title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <FormField label="Menu Link Title" required>
+                  <FormInput
+                    value={itemForm.title}
+                    onChange={(e) => setItemForm({ ...itemForm, title: e.target.value })}
+                    placeholder="e.g. Projects"
+                    required
+                  />
+                </FormField>
+
+                <FormField label="Target Route / URL" required hint="Can be an internal route (/about) or external URL (https://...)">
+                  <FormInput
+                    value={itemForm.url}
+                    onChange={(e) => setItemForm({ ...itemForm, url: e.target.value })}
+                    placeholder="e.g. /projects or https://..."
+                    required
+                  />
+                </FormField>
+
+                <FormField label="Scroll Anchor Section ID (Optional)" hint="For smooth in-page scrolling, e.g. 'projects' for #projects">
+                  <FormInput
+                    value={itemForm.sectionId}
+                    onChange={(e) => setItemForm({ ...itemForm, sectionId: e.target.value })}
+                    placeholder="e.g. projects"
+                  />
+                </FormField>
+
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                  <FormToggle
+                    label="Visible on Navbar"
+                    value={itemForm.visible}
+                    onChange={(v) => setItemForm({ ...itemForm, visible: v })}
+                  />
+                  <FormToggle
+                    label="Open Standalone Page"
+                    description={itemForm.openNewTab ? "Navigates directly to its dedicated page (e.g. /about) in the same tab" : "Smooth-scrolls to the section across the home page"}
+                    value={itemForm.openNewTab}
+                    onChange={(v) => setItemForm({ ...itemForm, openNewTab: v })}
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2.5 pt-4 border-t border-gray-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setShowItemModal(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C2BFF] hover:bg-[#6C2BFF]/90 transition-all shadow-xs"
+                  >
+                    {editingItem ? 'Save Changes' : 'Add Link'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

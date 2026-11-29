@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react'
-import api from '../../shared/services/api'
+import api, { getStoredRefreshToken, storeRefreshToken, clearStoredRefreshToken } from '../../shared/services/api'
 
 const AUTH_FLAG = 'opencode_auth'
 
@@ -23,10 +23,32 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     localStorage.removeItem(AUTH_FLAG)
+    clearStoredRefreshToken()
     setToken(null)
     setUser(null)
     setCookieAuth(false)
   }, [])
+
+  useEffect(() => {
+    const handleExpired = () => clearAuth()
+    const handleRequirement = (event) => {
+      setUser((previous) => {
+        if (!previous) return previous
+        const field = event.detail?.code === 'PASSWORD_EXPIRED'
+          ? 'passwordChangeRequired'
+          : 'twoFactorSetupRequired'
+        const updated = { ...previous, [field]: true }
+        localStorage.setItem('user', JSON.stringify(updated))
+        return updated
+      })
+    }
+    window.addEventListener('auth:expired', handleExpired)
+    window.addEventListener('auth:requirement', handleRequirement)
+    return () => {
+      window.removeEventListener('auth:expired', handleExpired)
+      window.removeEventListener('auth:requirement', handleRequirement)
+    }
+  }, [clearAuth])
 
   useEffect(() => {
     let cancelled = false
@@ -46,8 +68,13 @@ export function AuthProvider({ children }) {
         } else {
           clearAuth()
         }
-      } catch {
+      } catch (error) {
         if (cancelled) return
+        const code = error.response?.data?.code
+        if (error.response?.status === 403 && ['PASSWORD_EXPIRED', '2FA_SETUP_REQUIRED'].includes(code)) {
+          setLoading(false)
+          return
+        }
         clearAuth()
       } finally {
         if (!cancelled) setLoading(false)
@@ -58,16 +85,12 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const setAuth = useCallback((newToken, newUser, rememberMe) => {
-    localStorage.setItem('token', newToken)
+  const setAuth = useCallback(({ user: newUser, refreshToken, rememberMe = true }) => {
+    localStorage.setItem('token', 'cookie')
     localStorage.setItem('user', JSON.stringify(newUser))
     localStorage.setItem(AUTH_FLAG, 'true')
-    if (rememberMe) {
-      localStorage.setItem('rememberMe', 'true')
-    } else {
-      localStorage.removeItem('rememberMe')
-    }
-    setToken(newToken)
+    storeRefreshToken(refreshToken, rememberMe)
+    setToken('cookie')
     setUser(newUser)
     setCookieAuth(true)
   }, [])
@@ -77,10 +100,16 @@ export function AuthProvider({ children }) {
     setUser(newUser)
   }, [])
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('refreshToken')
-    localStorage.removeItem('rememberMe')
-    clearAuth()
+  const logout = useCallback(async () => {
+    const refreshToken = getStoredRefreshToken()
+    try {
+      await api.post('/auth/logout', refreshToken ? { refreshToken } : {}, { timeout: 5000 })
+    } catch {
+      // Local sign-out still completes if the server is unavailable.
+    } finally {
+      clearStoredRefreshToken()
+      clearAuth()
+    }
   }, [clearAuth])
 
   const isAuthenticated = useMemo(() => !!(token || cookieAuth), [token, cookieAuth])

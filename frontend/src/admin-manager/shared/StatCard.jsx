@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 
-function AnimatedCounter({ value, duration = 1.5 }) {
+function AnimatedCounter({ value, duration = 1.2 }) {
   const [display, setDisplay] = useState(0)
   const startRef = useRef(null)
   const rafRef = useRef(null)
@@ -26,91 +26,98 @@ function AnimatedCounter({ value, duration = 1.5 }) {
 }
 
 const accentConfig = {
-  primary: { bg: 'bg-indigo-600', light: 'bg-indigo-50', text: 'text-indigo-600', darkText: 'dark:text-indigo-400' },
-  green: { bg: 'bg-emerald-600', light: 'bg-emerald-50', text: 'text-emerald-600', darkText: 'dark:text-emerald-400' },
-  blue: { bg: 'bg-blue-600', light: 'bg-blue-50', text: 'text-blue-600', darkText: 'dark:text-blue-400' },
-  purple: { bg: 'bg-purple-600', light: 'bg-purple-50', text: 'text-purple-600', darkText: 'dark:text-purple-400' },
-  amber: { bg: 'bg-amber-600', light: 'bg-amber-50', text: 'text-amber-600', darkText: 'dark:text-amber-400' },
-  cyan: { bg: 'bg-cyan-600', light: 'bg-cyan-50', text: 'text-cyan-600', darkText: 'dark:text-cyan-400' },
+  primary: {
+    bg: 'bg-[#6C2BFF] text-white shadow-[#6C2BFF]/25',
+    pill: 'bg-purple-50 dark:bg-purple-950/40 text-[#6C2BFF] dark:text-purple-300 border-purple-200/50 dark:border-purple-800/50',
+    indicator: 'from-[#6C2BFF] to-[#8B5CF6]',
+  },
+  emerald: {
+    bg: 'bg-emerald-600 text-white shadow-emerald-600/25',
+    pill: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-300 border-emerald-200/50 dark:border-emerald-800/50',
+    indicator: 'from-emerald-500 to-teal-500',
+  },
+  blue: {
+    bg: 'bg-blue-600 text-white shadow-blue-600/25',
+    pill: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 border-blue-200/50 dark:border-blue-800/50',
+    indicator: 'from-blue-500 to-cyan-500',
+  },
+  amber: {
+    bg: 'bg-amber-500 text-white shadow-amber-500/25',
+    pill: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-300 border-amber-200/50 dark:border-amber-800/50',
+    indicator: 'from-amber-500 to-orange-500',
+  },
 }
 
-export default function StatCard({ title, value, icon: Icon, trend, loading, delay = 0, accent = 'primary', subtitle }) {
-  const config = accentConfig.primary
+export default function StatCard({
+  title,
+  value,
+  icon: Icon,
+  trend,
+  trendLabel,
+  loading,
+  delay = 0,
+  accent = 'primary',
+  subtitle,
+}) {
+  const config = accentConfig[accent] || accentConfig.primary
 
   if (loading) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay, duration: 0.4 }}
-        className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-gray-200/60 dark:border-slate-800/60 shadow-premium dark:shadow-premium-dark"
-      >
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-gray-100 dark:bg-slate-800 shimmer-bg" />
-            <div className="w-14 h-6 rounded-lg bg-gray-100 dark:bg-slate-800 shimmer-bg" />
-          </div>
-          <div className="w-28 h-9 rounded-lg bg-gray-100 dark:bg-slate-800 shimmer-bg mb-2" />
-          <div className="w-24 h-4 rounded bg-gray-100 dark:bg-slate-800 shimmer-bg" />
+      <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-gray-200/70 dark:border-slate-800/80 p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <div className="w-12 h-12 rounded-xl bg-gray-100 dark:bg-slate-800 animate-pulse" />
+          <div className="w-14 h-6 rounded-lg bg-gray-100 dark:bg-slate-800 animate-pulse" />
         </div>
-      </motion.div>
+        <div className="w-28 h-8 rounded-lg bg-gray-100 dark:bg-slate-800 animate-pulse mb-2" />
+        <div className="w-24 h-4 rounded bg-gray-100 dark:bg-slate-800 animate-pulse" />
+      </div>
     )
   }
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -6, scale: 1.01 }}
-      className="group relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-gray-200/60 dark:border-slate-800/60 shadow-premium dark:shadow-premium-dark hover:shadow-premium-lg dark:hover:shadow-premium-lg-dark transition-shadow duration-300"
+      transition={{ delay, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={{ y: -4 }}
+      className="group relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-gray-200/70 dark:border-slate-800/80 p-6 shadow-sm hover:shadow-md transition-all duration-300"
     >
-      <div className="relative z-10 p-6">
+      <div className="relative z-10">
         <div className="flex items-center justify-between mb-4">
           <motion.div
-            whileHover={{ rotate: 10, scale: 1.1 }}
+            whileHover={{ scale: 1.08 }}
             transition={{ type: 'spring', stiffness: 400, damping: 10 }}
-            className={`w-12 h-12 rounded-xl ${config.bg} flex items-center justify-center text-white shadow-lg`}
+            className={`w-12 h-12 rounded-xl ${config.bg} flex items-center justify-center shadow-lg`}
           >
             <Icon size={22} />
           </motion.div>
-          {trend !== undefined && (
-            <motion.span
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: delay + 0.3, type: 'spring', stiffness: 300 }}
-              className={`text-sm font-bold px-2 py-1 rounded-lg ${
+          {trend !== undefined && trend !== null && (
+            <span
+              className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
                 trend >= 0
-                  ? 'text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-900/30'
-                  : 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-900/30'
+                  ? 'text-emerald-700 bg-emerald-50 border-emerald-200/60 dark:text-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-800/60'
+                  : 'text-rose-700 bg-rose-50 border-rose-200/60 dark:text-rose-300 dark:bg-rose-950/40 dark:border-rose-800/60'
               }`}
             >
-              {trend >= 0 ? '+' : ''}
-              {trend}%
-            </motion.span>
+              {trend >= 0 ? '+' : ''}{trend}%
+              {trendLabel ? ` ${trendLabel}` : ''}
+            </span>
           )}
         </div>
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: delay + 0.2 }}
-          className="text-3xl font-black text-gray-900 dark:text-white tracking-tight tabular-nums"
-        >
+
+        <p className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight tabular-nums">
           <AnimatedCounter value={value} />
-        </motion.p>
-        <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">{title}</p>
+        </p>
+        <p className="text-sm font-medium text-gray-600 dark:text-gray-300 mt-1">{title}</p>
         {subtitle && (
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: delay + 0.3 }}
-            className="text-xs text-gray-400 dark:text-gray-500 mt-0.5"
-          >
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
             {subtitle}
-          </motion.p>
+          </p>
         )}
       </div>
-      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gray-200 dark:bg-slate-700" />
+
+      {/* Decorative gradient bar on bottom */}
+      <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${config.indicator} opacity-80 group-hover:opacity-100 transition-opacity`} />
     </motion.div>
   )
 }

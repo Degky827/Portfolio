@@ -91,8 +91,6 @@ const experienceSchema = new mongoose.Schema(
   },
 )
 
-experienceSchema.index({ status: 1, displayOrder: 1 })
-
 // Index for filtering by status and display order
 experienceSchema.index({ status: 1, displayOrder: 1 })
 

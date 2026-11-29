@@ -8,20 +8,17 @@ import { getNavigation, getNavbarSettings } from '../../shared/services/navigati
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
 import { resolveNavPath, isNavPathActive } from '../shared/navUtils'
 
-const FALLBACK_NAV_IDS = ['home', 'about', 'skills', 'projects', 'experience', 'contact']
+const FALLBACK_NAV_IDS = ['home', 'about', 'skills', 'experience', 'projects', 'contact']
 
 function buildFallbackItems() {
-  return FALLBACK_NAV_IDS.map((id) => ({
-    _id: id,
-    title: id.charAt(0).toUpperCase() + id.slice(1),
-    sectionId: id,
-    url: id === 'home' ? '/' : `/${id}`,
-    order: 0,
-    visible: true,
-    active: true,
-    isExternal: false,
-    openNewTab: false,
-  }))
+  return [
+    { _id: 'home', title: 'Home', sectionId: 'home', url: '/', order: 0, visible: true, active: true },
+    { _id: 'about', title: 'About', sectionId: 'about', url: '/about', order: 1, visible: true, active: true },
+    { _id: 'experience', title: 'Experience', sectionId: 'experience', url: '/experience', order: 2, visible: true, active: true },
+    { _id: 'skills', title: 'Skills', sectionId: 'skills', url: '/skills', order: 3, visible: true, active: true },
+    { _id: 'projects', title: 'Work', sectionId: 'projects', url: '/projects', order: 4, visible: true, active: true },
+    { _id: 'contact', title: 'Contact', sectionId: 'contact', url: '/contact', order: 5, visible: true, active: true },
+  ]
 }
 
 export default function Navbar({ darkMode, onToggleDark }) {
@@ -73,16 +70,94 @@ export default function Navbar({ darkMode, onToggleDark }) {
   // Theme is controlled by useDarkMode hook (backend is default, user toggle persists)
 
   const displayNavItems = useMemo(() => {
-    if (!navLoaded) return buildFallbackItems()
-    if (navItems && navItems.length > 0) return navItems
-    return buildFallbackItems()
+    const fallback = buildFallbackItems()
+    if (!navLoaded || !navItems || navItems.length === 0) return fallback
+
+    const hasHome = navItems.some((i) => {
+      const k = (i.sectionId || i.title || i.url || '').toLowerCase()
+      return k === 'home' || k === '/' || k === '#home'
+    })
+    const hasSkills = navItems.some((i) => {
+      const k = (i.sectionId || i.title || i.url || '').toLowerCase()
+      return k.includes('skill')
+    })
+    const hasExp = navItems.some((i) => {
+      const k = (i.sectionId || i.title || i.url || '').toLowerCase()
+      return k.includes('experience')
+    })
+    const hasTestimonials = navItems.some((i) => {
+      const k = (i.sectionId || i.title || i.url || '').toLowerCase()
+      return k.includes('testimonial') || k.includes('recommend')
+    })
+
+    let merged = navItems.filter((i) => {
+      const k = (i.sectionId || i.title || i.url || '').toLowerCase()
+      return (
+        !k.includes('testimonial') &&
+        !k.includes('recommend')
+      )
+    })
+    if (!hasHome) {
+      merged.unshift({ _id: 'home', title: 'Home', sectionId: 'home', url: '/', order: 0, visible: true, active: true })
+    }
+    if (!hasExp) {
+      merged.push({ _id: 'experience', title: 'Experience', sectionId: 'experience', url: '/experience', order: 2, visible: true, active: true })
+    }
+    if (!hasSkills) {
+      merged.push({ _id: 'skills', title: 'Skills', sectionId: 'skills', url: '/skills', order: 3, visible: true, active: true })
+    }
+    return merged.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
   }, [navItems, navLoaded])
 
-  // ── Active Section Detection ──────────────────────────────────
-  const activeSection = useMemo(() => {
-    const rawPath = location.pathname.replace(/^\//, '').trim()
-    if (!rawPath || rawPath === 'home') return 'home'
-    return rawPath
+  // ── Active Section Detection (Scroll Spy + Route Detection) ──
+  const [activeSection, setActiveSection] = useState('home')
+
+  useEffect(() => {
+    const isRoot = location.pathname === '/' || location.pathname === '/home' || location.pathname === ''
+    if (!isRoot) {
+      const rawPath = location.pathname.replace(/^\//, '').trim()
+      setActiveSection(rawPath || 'home')
+      return
+    }
+
+    const sectionIds = ['home', 'about', 'experience', 'skills', 'projects', 'contact']
+    let ticking = false
+
+    const handleScrollSpy = () => {
+      if (ticking) return
+      ticking = true
+      requestAnimationFrame(() => {
+        ticking = false
+        const scrollY = window.scrollY
+        const navHeight = 90
+
+        if (scrollY < 120) {
+          setActiveSection('home')
+          return
+        }
+
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80) {
+          setActiveSection('contact')
+          return
+        }
+
+        let current = 'home'
+        for (const id of sectionIds) {
+          const el = document.getElementById(id) || (id === 'home' ? document.getElementById('hero') : null)
+          if (el) {
+            const top = el.getBoundingClientRect().top + scrollY - navHeight
+            if (scrollY >= top - 60) {
+              current = id
+            }
+          }
+        }
+        setActiveSection(current)
+      })
+    }
+
+    window.addEventListener('scroll', handleScrollSpy, { passive: true })
+    handleScrollSpy()
+    return () => window.removeEventListener('scroll', handleScrollSpy)
   }, [location.pathname])
 
   // ── Scroll Handler ────────────────────────────────────────────
@@ -121,28 +196,28 @@ export default function Navbar({ darkMode, onToggleDark }) {
       transparent: !!s.transparent,
       fixed: s.fixed !== false,
       fullWidth: !!s.fullWidth,
-      bgColor: s.bgColor || '#1a1a2e',
-      textColor: s.textColor || '#ffffff',
-      hoverColor: s.hoverColor || '#6366f1',
-      activeLinkColor: s.activeLinkColor || '#6366f1',
-      borderColor: s.borderColor || 'rgba(255,255,255,0.08)',
-      shadowColor: s.shadowColor || 'rgba(0,0,0,0.2)',
+      bgColor: s.bgColor || '#ffffff',
+      textColor: s.textColor || '#1f2937',
+      hoverColor: s.hoverColor || '#6C2BFF',
+      activeLinkColor: s.activeLinkColor || '#6C2BFF',
+      borderColor: s.borderColor || 'rgba(0,0,0,0.06)',
+      shadowColor: s.shadowColor || 'rgba(108,43,255,0.08)',
       glassmorphism: s.glassmorphism !== false,
       blurEffect: s.blurEffect !== false,
       shadow: s.shadow !== false,
       backdropFilter: s.backdropFilter !== false,
       logoMargin: s.logoMargin ?? 0,
-      menuGap: s.menuGap ?? 24,
+      menuGap: s.menuGap ?? 28,
       navbarPadding: s.navbarPadding ?? 12,
       buttonPadding: s.buttonPadding ?? 10,
       themeEnabled: s.themeEnabled !== false,
       themeMode: s.themeMode || 'auto',
       lightBg: s.lightTheme?.bgColor || '#ffffff',
       lightText: s.lightTheme?.textColor || '#1f2937',
-      lightHover: s.lightTheme?.hoverColor || '#4f46e5',
+      lightHover: s.lightTheme?.hoverColor || '#6C2BFF',
       darkBg: s.darkTheme?.bgColor || '#1a1a2e',
       darkText: s.darkTheme?.textColor || '#ffffff',
-      darkHover: s.darkTheme?.hoverColor || '#818cf8',
+      darkHover: s.darkTheme?.hoverColor || '#8B5CF6',
       hamburgerColor: s.hamburgerColor || '#374151',
       hamburgerPosition: s.hamburgerPosition || 'right',
       hamburgerWidth: s.hamburgerWidth ?? 24,
@@ -201,27 +276,44 @@ export default function Navbar({ darkMode, onToggleDark }) {
       style.margin = '0 auto'
     }
     if (isOpen) {
-      style.backgroundColor = darkMode ? 'rgba(8,11,20,1)' : 'rgba(255,255,255,1)'
+      style.backgroundColor = darkMode ? 'rgba(8,11,20,1)' : (settings.bgColor || 'rgba(255,255,255,1)')
+    } else if (settings.transparent && !scrolled) {
+      style.backgroundColor = 'transparent'
+      style.backdropFilter = 'none'
+      style.WebkitBackdropFilter = 'none'
+      style.boxShadow = 'none'
+      style.borderBottom = 'none'
     } else {
-      style.backgroundColor = darkMode ? 'rgba(8,11,20,0.85)' : 'rgba(255,255,255,0.92)'
+      style.backgroundColor = darkMode ? 'rgba(8,11,20,0.85)' : (settings.bgColor || 'rgba(255,255,255,0.92)')
     }
-    style.backdropFilter = 'blur(16px)'
-    style.WebkitBackdropFilter = 'blur(16px)'
-    style.color = darkMode ? '#ffffff' : '#1f2937'
-    if (settings.shadow) {
-      style.boxShadow = `0 4px 20px ${settings.shadowColor}`
+    if (!settings.transparent || scrolled) {
+      style.backdropFilter = settings.backdropFilter ? 'blur(16px)' : 'none'
+      style.WebkitBackdropFilter = settings.backdropFilter ? 'blur(16px)' : 'none'
+      if (settings.shadow) {
+        style.boxShadow = `0 4px 20px ${settings.shadowColor}`
+      }
+      style.borderBottom = `1px solid ${darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`
     }
-    style.borderBottom = `1px solid ${darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`
     return style
   }, [settings, ns, scrolled, darkMode, isOpen])
 
+  const activeColor = useMemo(() => {
+    return settings.activeLinkColor || '#6C2BFF'
+  }, [settings.activeLinkColor])
+
   const linkTextColor = useMemo(() => {
-    return darkMode ? '#ffffff' : '#1f2937'
-  }, [darkMode])
+    if (darkMode) {
+      return ns?.darkTheme?.textColor || settings.darkText || '#ffffff'
+    }
+    return ns?.lightTheme?.textColor || settings.lightText || settings.textColor || '#1f2937'
+  }, [darkMode, ns, settings])
 
   const linkHoverColor = useMemo(() => {
-    return settings.hoverColor || '#6366f1'
-  }, [settings])
+    if (darkMode) {
+      return ns?.darkTheme?.hoverColor || settings.darkHover || settings.hoverColor || '#8B5CF6'
+    }
+    return ns?.lightTheme?.hoverColor || settings.lightHover || settings.hoverColor || '#6C2BFF'
+  }, [darkMode, ns, settings])
 
   const drawerBg = useMemo(() => {
     return darkMode
@@ -244,33 +336,145 @@ export default function Navbar({ darkMode, onToggleDark }) {
   }), [])
 
   const drawerTransition = { type: 'spring', damping: 30, stiffness: 150 }
-  const drawerWidthClass = 'w-full'
+  const drawerWidthClass = 'w-full max-w-sm sm:max-w-md'
   const rightControlsGap = Math.round(settings.menuGap / 3)
 
+  const isItemActive = useCallback((item) => {
+    const isRoot = location.pathname === '/' || location.pathname === '/home' || location.pathname === ''
+    if (!isRoot) {
+      const targetPath = resolveNavPath(item)
+      return isNavPathActive(targetPath, location.pathname)
+    }
+    const rawId = (item.sectionId || item.title || '').toLowerCase()
+    const mappedId = rawId.includes('home') || rawId === 'hero' ? 'home'
+      : rawId.includes('about') ? 'about'
+      : rawId.includes('exp') ? 'experience'
+      : rawId.includes('skill') ? 'skills'
+      : rawId.includes('project') || rawId.includes('work') ? 'projects'
+      : rawId.includes('contact') ? 'contact'
+      : rawId
+    return activeSection === mappedId
+  }, [location.pathname, activeSection])
+
   const handleNavClick = useCallback((e, item) => {
-    if (item?.isExternal || item?.openNewTab) return
     e.preventDefault()
     setIsOpen(false)
     if (item?.active === false) return
 
-    const targetPath = resolveNavPath(item)
-    navigate(targetPath)
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+    const url = (item?.url || '').trim()
+    const isHttpExternal = url.startsWith('http://') || url.startsWith('https://') || url.startsWith('mailto:')
+
+    // If it's an external link
+    if (isHttpExternal) {
+      if (item?.openNewTab) {
+        window.open(url, '_blank', 'noopener,noreferrer')
+      } else {
+        window.location.href = url
+      }
+      return
     }
-  }, [navigate])
+
+    const rawId = (item.sectionId || item.title || '').toLowerCase()
+    const targetId = rawId.includes('home') || rawId === 'hero' ? 'home'
+      : rawId.includes('about') ? 'about'
+      : rawId.includes('exp') ? 'experience'
+      : rawId.includes('skill') ? 'skills'
+      : rawId.includes('project') || rawId.includes('work') ? 'projects'
+      : rawId.includes('contact') ? 'contact'
+      : rawId
+
+    // When "Open in New Tab" toggle is ON for an internal item (e.g. About):
+    // Navigate in the SAME tab to its dedicated standalone route (e.g. /about, /skills, /experience, /projects, /contact, /cv)
+    if (item?.openNewTab) {
+      if (targetId === 'home') {
+        navigate('/')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      } else if (targetId === 'projects') {
+        navigate('/projects')
+      } else if (targetId === 'experience') {
+        navigate('/experience')
+      } else if (targetId === 'skills') {
+        navigate('/skills')
+      } else if (targetId === 'about') {
+        navigate('/about')
+      } else if (targetId === 'contact') {
+        navigate('/contact')
+      } else {
+        const cleanPath = url.startsWith('/') ? url : `/${url}`
+        navigate(cleanPath)
+      }
+      return
+    }
+
+    // When "Open Standalone Page" (openNewTab) is OFF:
+    // Smooth scroll across the single-page portfolio directly to that section
+    const cleanUrl = url.replace(/^\/?#?\/?/, '')
+    if (cleanUrl === 'cv') {
+      navigate('/cv')
+      return
+    }
+
+    if (cleanUrl.startsWith('page/')) {
+      navigate(`/${cleanUrl}`)
+      return
+    }
+
+    const scrollToSection = (id) => {
+      if (id === 'home') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        setActiveSection('home')
+        return
+      }
+
+      let attempts = 0
+      const maxAttempts = 15
+      const interval = setInterval(() => {
+        attempts++
+        const el = document.getElementById(id) ||
+          (id === 'home' ? document.getElementById('hero') : null) ||
+          document.querySelector(`[data-section="${id}"]`)
+
+        if (el) {
+          clearInterval(interval)
+          const navHeight = 75
+          const top = el.getBoundingClientRect().top + window.scrollY - navHeight
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+          setActiveSection(id)
+        } else if (attempts >= maxAttempts) {
+          clearInterval(interval)
+        }
+      }, 50)
+    }
+
+    const isRoot = location.pathname === '/' || location.pathname === '/home' || location.pathname === ''
+
+    if (isRoot) {
+      scrollToSection(targetId)
+      return
+    }
+
+    // If currently on a standalone sub-page (like /cv or /about), navigate to home with hash
+    navigate(`/#${targetId}`)
+    setTimeout(() => {
+      scrollToSection(targetId)
+    }, 100)
+  }, [location.pathname, navigate])
 
   const hoverUnderlineStyle = useMemo(() => ({
-    backgroundColor: linkHoverColor || '#6366f1',
+    backgroundColor: linkHoverColor || '#6C2BFF',
   }), [linkHoverColor])
 
   const controlBg = useMemo(() => {
-    return darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'
+    return darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.04)'
   }, [darkMode])
 
   const controlTextColor = useMemo(() => {
     return darkMode ? '#ffffff' : '#374151'
   }, [darkMode])
+
+  const desktopNavItems = useMemo(() => {
+    return displayNavItems.filter((i) => i.visible !== false)
+  }, [displayNavItems])
 
   return (
     <motion.nav
@@ -281,125 +485,202 @@ export default function Navbar({ darkMode, onToggleDark }) {
       className={`${positionClass} top-0 z-[1000] transition-[background-color,box-shadow,padding] duration-300 py-3 sm:py-3.5`}
     >
       <div
-        className={`${settings.fullWidth ? 'w-full' : 'container'} mx-auto px-4 sm:px-6 flex justify-between items-center`}
+        className={`${settings.fullWidth ? 'w-full' : 'container'} mx-auto px-4 sm:px-8 flex justify-between items-center`}
         style={settings.fullWidth ? {} : { maxWidth: settings.containerWidth }}
       >
-        {/* Logo — left */}
-        <div className="shrink-0" style={settings.logoMargin ? { marginLeft: settings.logoMargin + 'px', marginRight: settings.logoMargin + 'px' } : {}}>
+        {/* Top Left Corner: Logo */}
+        <div className="shrink-0 flex items-center" style={settings.logoMargin ? { marginLeft: settings.logoMargin + 'px', marginRight: settings.logoMargin + 'px' } : {}}>
           <Logo settings={mergedSettings} linkTo="/" onNavClick={(e) => {
             e.preventDefault()
-            navigate('/')
-            if (typeof window !== 'undefined') {
+            if (location.pathname === '/' || location.pathname === '/home') {
               window.scrollTo({ top: 0, behavior: 'smooth' })
+            } else {
+              navigate('/')
             }
             setIsOpen(false)
           }} />
         </div>
 
-        {/* Mobile Menu Toggle */}
-        <button
-          className="md:hidden w-10 h-10 flex items-center justify-center cursor-pointer z-[1002] rounded-lg hover:bg-indigo-600 hover:text-white transition-colors relative"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-label="Toggle menu"
-          style={{ ...hamburgerBtnStyle, backgroundColor: controlBg }}
-        >
-          {isOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        {/* Center: Desktop Navigation links */}
+        <div className="hidden md:flex items-center justify-center flex-1 mx-6 lg:mx-8">
+          <ul
+            className="flex items-center"
+            style={{ gap: Math.min(settings.menuGap || 28, 28) + 'px' }}
+          >
+            {desktopNavItems.map((item, idx) => {
+              const targetPath = resolveNavPath(item)
+              const isActive = isItemActive(item)
+              const displayTitle = item.title === 'Projects' ? 'Work' : item.title
 
-        {/* Desktop: center nav links */}
-        <ul
-          className="hidden md:flex items-center justify-center flex-1"
-          style={{ gap: settings.menuGap + 'px' }}
-        >
-          {displayNavItems.map((item, idx) => {
-            const targetPath = resolveNavPath(item)
-            const isActive = isNavPathActive(targetPath, location.pathname)
-            const isClickable = item.active !== false
-
-            return (
-              <motion.li
-                key={item._id || item.sectionId || targetPath}
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.05 * idx + 0.2 }}
-              >
-                <a
-                  href={item.isExternal ? item.url : `#${targetPath}`}
-                  target={item.openNewTab ? '_blank' : undefined}
-                  rel={item.openNewTab ? 'noopener noreferrer' : undefined}
-                  className="text-xs font-bold uppercase tracking-widest transition-colors relative group whitespace-nowrap cursor-pointer"
-                  style={{
-                    color: isActive ? settings.activeLinkColor : linkTextColor,
-                  }}
-                  onMouseEnter={(e) => {
-                    if (isClickable && linkHoverColor && !isActive) {
-                      e.currentTarget.style.color = linkHoverColor
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = isActive
-                      ? settings.activeLinkColor
-                      : linkTextColor || ''
-                  }}
-                  onClick={(e) => handleNavClick(e, item)}
+              return (
+                <motion.li
+                  key={item._id || item.sectionId || targetPath}
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.04 * idx + 0.15 }}
                 >
-                  {item.title}
-                  {isActive ? (
-                    <motion.span
-                      layoutId="activeNavPill"
-                      className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-10 h-[3px] rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-500 shadow-[0_0_12px_rgba(129,140,248,0.8)]"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                    />
-                  ) : (
-                    settings.hoverEffect === 'underline' && (
+                  <a
+                    href={item.isExternal ? item.url : `#${targetPath}`}
+                    target={item.isExternal && item.openNewTab ? '_blank' : undefined}
+                    rel={item.isExternal && item.openNewTab ? 'noopener noreferrer' : undefined}
+                    className="text-sm lg:text-[15px] font-medium transition-colors relative group whitespace-nowrap cursor-pointer pb-1"
+                    style={{
+                      color: isActive ? activeColor : undefined,
+                    }}
+                    onClick={(e) => handleNavClick(e, item)}
+                  >
+                    {displayTitle}
+                    {isActive ? (
                       <motion.span
-                        className="absolute -bottom-1.5 left-0 w-0 h-0.5 group-hover:w-full transition-all duration-300"
-                        style={hoverUnderlineStyle}
+                        layoutId="activeNavLine"
+                        className="absolute -bottom-0.5 left-0 right-0 h-[2.5px] rounded-full"
+                        style={{ backgroundColor: activeColor }}
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       />
-                    )
-                  )}
-                </a>
-              </motion.li>
-            )
-          })}
-        </ul>
+                    ) : (
+                      <span
+                        className="absolute -bottom-0.5 left-0 w-0 h-[2px] rounded-full group-hover:w-full transition-all duration-200"
+                        style={{ backgroundColor: activeColor }}
+                      />
+                    )}
+                  </a>
+                </motion.li>
+              )
+            })}
+          </ul>
+        </div>
 
-        {/* Desktop: right controls — CV link + theme toggle */}
-        <div className="hidden md:flex items-center shrink-0" style={{ gap: rightControlsGap + 'px' }}>
+        {/* Top Right Corner: Desktop Actions (CV + Theme toggle) */}
+        <div className="hidden md:flex items-center gap-3 shrink-0">
           {ns?.resumeEnabled !== false && (
-            <a
-              href="#/cv"
-              onClick={(e) => {
-                e.preventDefault()
-                navigate('/cv')
-                if (typeof window !== 'undefined') {
-                  window.scrollTo({ top: 0, behavior: 'smooth' })
-                }
-              }}
-              className="text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-              style={{ color: location.pathname === '/cv' ? settings.activeLinkColor : linkTextColor }}
-              onMouseEnter={(e) => { if (location.pathname !== '/cv') e.currentTarget.style.color = linkHoverColor }}
-              onMouseLeave={(e) => { e.currentTarget.style.color = location.pathname === '/cv' ? settings.activeLinkColor : linkTextColor }}
-            >
-              <FileText size={13} />
-              {ns?.resumeText || 'CV'}
-            </a>
+            ns?.resumeFileUrl ? (
+              <a
+                href={ns.resumeFileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer shadow-sm text-white"
+                style={{
+                  backgroundColor: ns?.resumeBgColor || '#6C2BFF',
+                  color: ns?.resumeTextColor || '#ffffff',
+                }}
+                title={ns?.resumeText || 'Download CV'}
+              >
+                <FileText size={14} />
+                <span>{ns?.resumeText || 'Download CV'}</span>
+              </a>
+            ) : (
+              <a
+                href="#/cv"
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigate('/cv')
+                }}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer ${
+                  location.pathname === '/cv'
+                    ? 'bg-[#6C2BFF] text-white shadow-sm shadow-[#6C2BFF]/30'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-[#6C2BFF] dark:hover:text-[#6C2BFF] bg-slate-100 dark:bg-white/10 hover:bg-[#6C2BFF]/10'
+                }`}
+                title="View CV / Resume"
+              >
+                <FileText size={14} className={location.pathname === '/cv' ? 'text-white' : 'text-[#6C2BFF]'} />
+                <span>{ns?.resumeText || 'CV'}</span>
+              </a>
+            )
           )}
+
           {settings.themeEnabled && (
-            <motion.button
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4 }}
-              whileHover={{ scale: 1.08 }}
-              whileTap={{ scale: 0.92 }}
+            <button
               onClick={onToggleDark}
-              className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-indigo-600 hover:text-white transition-colors"
+              className="w-9 h-9 flex items-center justify-center rounded-full transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-slate-200/80 dark:border-white/10 hover:border-[#6C2BFF]/50 relative overflow-hidden"
               style={{ backgroundColor: controlBg, color: controlTextColor }}
               aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {darkMode ? <Sun size={16} /> : <Moon size={16} />}
-            </motion.button>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={darkMode ? 'desktop-dark' : 'desktop-light'}
+                  initial={{ rotate: -90, scale: 0.5, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 90, scale: 0.5, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: 'easeOut' }}
+                  className="flex items-center justify-center"
+                >
+                  {darkMode ? (
+                    <Sun size={16} className="text-amber-400" />
+                  ) : (
+                    <Moon size={16} className="text-indigo-400" />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </button>
           )}
+        </div>
+
+        {/* Mobile Controls: CV + Theme toggle + Hamburger */}
+        <div className="md:hidden flex items-center gap-2">
+          {ns?.resumeEnabled !== false && (
+            ns?.resumeFileUrl ? (
+              <a
+                href={ns.resumeFileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="h-9 px-2.5 flex items-center gap-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-white"
+                style={{ backgroundColor: ns?.resumeBgColor || '#6C2BFF' }}
+                aria-label={ns?.resumeText || 'Download CV'}
+              >
+                <FileText size={14} />
+                <span>{ns?.resumeText || 'CV'}</span>
+              </a>
+            ) : (
+              <button
+                onClick={() => {
+                  navigate('/cv')
+                  setIsOpen(false)
+                }}
+                className={`h-9 px-2.5 flex items-center gap-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  location.pathname === '/cv'
+                    ? 'bg-[#6C2BFF] text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-[#6C2BFF]'
+                }`}
+                style={{ backgroundColor: location.pathname === '/cv' ? '#6C2BFF' : controlBg }}
+                aria-label="View CV"
+              >
+                <FileText size={14} />
+                <span>{ns?.resumeText || 'CV'}</span>
+              </button>
+            )
+          )}
+
+          {settings.themeEnabled && (
+            <button
+              onClick={onToggleDark}
+              className="w-9 h-9 flex items-center justify-center rounded-lg transition-colors cursor-pointer relative overflow-hidden"
+              style={{ backgroundColor: controlBg, color: controlTextColor }}
+              aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={darkMode ? 'mob-dark' : 'mob-light'}
+                  initial={{ rotate: -90, scale: 0.5, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 90, scale: 0.5, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: 'easeOut' }}
+                  className="flex items-center justify-center"
+                >
+                  {darkMode ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} className="text-indigo-400" />}
+                </motion.div>
+              </AnimatePresence>
+            </button>
+          )}
+          <button
+            className="w-10 h-10 flex items-center justify-center cursor-pointer z-[1002] rounded-lg hover:bg-[#6C2BFF] hover:text-white transition-colors relative"
+            onClick={() => setIsOpen(!isOpen)}
+            aria-label="Toggle menu"
+            style={{ ...hamburgerBtnStyle, backgroundColor: controlBg }}
+          >
+            {isOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
 
         {/* Mobile Sidebar */}
@@ -430,7 +711,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                     whileHover={{ scale: 1.1, rotate: 90 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setIsOpen(false)}
-                    className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-indigo-600 hover:text-white transition-all"
+                    className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#6C2BFF] hover:text-white transition-all cursor-pointer"
                     style={{ backgroundColor: controlBg, color: controlTextColor }}
                   >
                     <X size={20} />
@@ -440,7 +721,8 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 <ul className="flex flex-col gap-5">
                   {displayNavItems.map((item, idx) => {
                     const targetPath = resolveNavPath(item)
-                    const isActive = isNavPathActive(targetPath, location.pathname)
+                    const isActive = isItemActive(item)
+                    const displayTitle = item.title === 'Projects' ? 'Work' : item.title
 
                     return (
                       <motion.li
@@ -451,20 +733,20 @@ export default function Navbar({ darkMode, onToggleDark }) {
                       >
                         <a
                           href={item.isExternal ? item.url : `#${targetPath}`}
-                          target={item.openNewTab ? '_blank' : undefined}
-                          rel={item.openNewTab ? 'noopener noreferrer' : undefined}
-                          className="text-2xl font-black transition-all flex items-center justify-between group font-display tracking-tight cursor-pointer"
+                          target={item.isExternal && item.openNewTab ? '_blank' : undefined}
+                          rel={item.isExternal && item.openNewTab ? 'noopener noreferrer' : undefined}
+                          className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight cursor-pointer"
                           style={{
-                            color: isActive ? settings.activeLinkColor : linkTextColor,
+                            color: isActive ? '#6C2BFF' : linkTextColor,
                           }}
                           onClick={(e) => handleNavClick(e, item)}
                         >
                           <span className="group-hover:translate-x-2 transition-transform duration-300">
-                            {item.title}
+                            {displayTitle}
                           </span>
                           <ChevronRight
-                            className={`transition-all duration-300 w-5 h-5 ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
-                            style={{ color: linkHoverColor }}
+                            className={`transition-all duration-300 w-5 h-5 ${isActive ? 'opacity-100 text-[#6C2BFF]' : 'opacity-0 group-hover:opacity-100'}`}
+                            style={{ color: isActive ? '#6C2BFF' : linkHoverColor }}
                           />
                         </a>
                       </motion.li>
@@ -473,39 +755,71 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 </ul>
 
                 {ns?.resumeEnabled !== false && (
-                <a
-                  href="#/cv"
-                  className="text-2xl font-black transition-all flex items-center justify-between group font-display tracking-tight mt-2 cursor-pointer"
-                  style={{ color: location.pathname === '/cv' ? settings.activeLinkColor : linkTextColor }}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    navigate('/cv')
-                    setIsOpen(false)
-                    if (typeof window !== 'undefined') {
-                      window.scrollTo({ top: 0, behavior: 'smooth' })
-                    }
-                  }}
-                >
-                  <span className="group-hover:translate-x-2 transition-transform duration-300 flex items-center gap-2">
-                    <FileText size={22} />
-                    {ns?.resumeText || 'CV'}
-                  </span>
-                  <ChevronRight
-                    className={`transition-all duration-300 w-5 h-5 ${location.pathname === '/cv' ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
-                    style={{ color: linkHoverColor }}
-                  />
-                </a>
+                  ns?.resumeFileUrl ? (
+                    <a
+                      href={ns.resumeFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight mt-2 cursor-pointer"
+                      style={{ color: linkTextColor }}
+                      onClick={() => setIsOpen(false)}
+                    >
+                      <span className="group-hover:translate-x-2 transition-transform duration-300 flex items-center gap-2">
+                        <FileText size={20} />
+                        {ns?.resumeText || 'Download CV'}
+                      </span>
+                      <ChevronRight
+                        className="transition-all duration-300 w-5 h-5 opacity-0 group-hover:opacity-100"
+                        style={{ color: linkHoverColor }}
+                      />
+                    </a>
+                  ) : (
+                    <a
+                      href="#/cv"
+                      className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight mt-2 cursor-pointer"
+                      style={{ color: location.pathname === '/cv' ? activeColor : linkTextColor }}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        navigate('/cv')
+                        setIsOpen(false)
+                      }}
+                    >
+                      <span className="group-hover:translate-x-2 transition-transform duration-300 flex items-center gap-2">
+                        <FileText size={20} />
+                        {ns?.resumeText || 'CV'}
+                      </span>
+                      <ChevronRight
+                        className={`transition-all duration-300 w-5 h-5 ${location.pathname === '/cv' ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                        style={{ color: location.pathname === '/cv' ? activeColor : linkHoverColor }}
+                      />
+                    </a>
+                  )
                 )}
 
-                <div className="mt-auto pt-8">
-                  <div className="flex justify-center">
+                <div className="mt-auto pt-6 border-t border-slate-200/60 dark:border-white/10">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                      {darkMode ? 'Dark Theme' : 'Light Theme'}
+                    </span>
                     <button
                       onClick={onToggleDark}
-                      className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-indigo-600 hover:text-white transition-all"
+                      className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-[#6C2BFF] hover:text-white transition-all cursor-pointer border border-slate-200/80 dark:border-white/10 relative overflow-hidden"
                       style={{ backgroundColor: controlBg, color: controlTextColor }}
                       aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+                      title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                     >
-                      {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                          key={darkMode ? 'drawer-dark' : 'drawer-light'}
+                          initial={{ rotate: -90, scale: 0.5, opacity: 0 }}
+                          animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                          exit={{ rotate: 90, scale: 0.5, opacity: 0 }}
+                          transition={{ duration: 0.3, ease: 'easeOut' }}
+                          className="flex items-center justify-center"
+                        >
+                          {darkMode ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} className="text-indigo-400" />}
+                        </motion.div>
+                      </AnimatePresence>
                     </button>
                   </div>
                 </div>

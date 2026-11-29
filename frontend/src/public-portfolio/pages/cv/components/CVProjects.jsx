@@ -8,9 +8,9 @@ export default function CVProjects({ projects }) {
     <section className="mb-6" aria-label="Selected projects">
       <h2 className="cv-section-title">Selected Projects</h2>
       <div className="space-y-4">
-        {projects.map((project) => (
+        {projects.map((project, index) => (
           <div
-            key={project.id}
+            key={project._id || project.id || `${project.name}-${index}`}
             className="rounded-lg border border-slate-200 dark:border-slate-700/50 bg-slate-50/50 dark:bg-white/[0.02] p-4"
           >
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-3">

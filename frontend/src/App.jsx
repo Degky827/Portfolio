@@ -1,9 +1,10 @@
 import { Suspense, useCallback, useState, useEffect, lazy } from 'react'
 import { Routes, Route, useLocation, Outlet } from 'react-router-dom'
 import { useDarkMode, usePageTracking } from './shared/hooks'
-import ErrorBoundary from './shared/components/ErrorBoundary'
+import ErrorBoundary, { PageErrorBoundary } from './shared/components/ErrorBoundary'
 import ScrollProgressBar from './public-portfolio/shared/ScrollProgressBar'
 import ScrollDrivenEffects from './public-portfolio/shared/ScrollDrivenEffects'
+import PageFlipTransition from './public-portfolio/shared/PageFlipTransition'
 import IntroSystem from './public-portfolio/intro/IntroSystem'
 import CursorSystem from './components/cursor/CursorSystem'
 import { ScrollProvider } from './shared/context/ScrollContext'
@@ -16,6 +17,8 @@ const SkillsPage = lazy(() => import('./public-portfolio/pages/SkillsPage'))
 const ProjectsPage = lazy(() => import('./public-portfolio/pages/ProjectsPage'))
 const ExperiencePage = lazy(() => import('./public-portfolio/pages/ExperiencePage'))
 const ContactPage = lazy(() => import('./public-portfolio/pages/ContactPage'))
+const RecommendationsPage = lazy(() => import('./public-portfolio/pages/RecommendationsPage'))
+const CertificationsPage = lazy(() => import('./public-portfolio/pages/CertificationsPage'))
 const CVPage = lazy(() => import('./public-portfolio/pages/cv/CVPage'))
 const DynamicCustomPage = lazy(() => import('./public-portfolio/pages/DynamicCustomPage'))
 const AIButton = lazy(() => import('./ai/components/AIButton'))
@@ -23,6 +26,12 @@ const ChatWindow = lazy(() => import('./ai/components/ChatWindow'))
 const LoginPage = lazy(() => import('./admin-manager/authentication/LoginPage'))
 const AdminRoutes = lazy(() => import('./admin-manager/routes/AdminRoutes'))
 const WorkspaceScene = lazy(() => import('./public-portfolio/components/3d/WorkspaceScene'))
+
+const pageElement = (pageName, element) => (
+  <PageErrorBoundary pageName={pageName}>
+    {element}
+  </PageErrorBoundary>
+)
 
 const layoutSpinner = (
   <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
@@ -37,12 +46,44 @@ const sectionSpinner = (
 )
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
+
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'instant' })
+    if (typeof window === 'undefined') return
+
+    // If there is a target hash (e.g. #about, #projects, #experience, #skills, #contact)
+    if (hash) {
+      const targetId = hash.replace(/^#/, '').toLowerCase()
+      if (targetId === 'home' || targetId === 'hero') {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        return
+      }
+
+      let attempts = 0
+      const maxAttempts = 20 // try up to 2 seconds as components mount
+      const interval = setInterval(() => {
+        attempts++
+        const el = document.getElementById(targetId) ||
+          (targetId === 'home' ? document.getElementById('hero') : null) ||
+          document.querySelector(`[data-section="${targetId}"]`)
+
+        if (el) {
+          clearInterval(interval)
+          const navHeight = 75
+          const top = el.getBoundingClientRect().top + window.scrollY - navHeight
+          window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+        } else if (attempts >= maxAttempts) {
+          clearInterval(interval)
+        }
+      }, 100)
+
+      return () => clearInterval(interval)
     }
-  }, [pathname])
+
+    // Normal page navigation without hash: scroll to top
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [pathname, hash])
+
   return null
 }
 
@@ -54,23 +95,32 @@ function PublicLayout() {
   const handleChatClose = useCallback(() => setChatOpen(false), [])
 
   return (
-    <div className="min-h-screen transition-colors duration-300" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div
+      className="min-h-screen transition-colors duration-300 overflow-x-hidden"
+      style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}
+    >
       <ScrollProgressBar />
-      <Suspense fallback={null}>
-        <Navbar darkMode={darkMode} onToggleDark={toggleDarkMode} />
-      </Suspense>
+      <PageErrorBoundary pageName="Navigation">
+        <Suspense fallback={null}>
+          <Navbar darkMode={darkMode} onToggleDark={toggleDarkMode} />
+        </Suspense>
+      </PageErrorBoundary>
       <ScrollDrivenEffects>
-        <main className="pt-28 sm:pt-32">
-          <Outlet />
+        <main className="pt-20 sm:pt-24 relative">
+          <PageFlipTransition />
         </main>
       </ScrollDrivenEffects>
-      <Suspense fallback={null}>
-        <Footer />
-      </Suspense>
-      <Suspense fallback={null}>
-        <AIButton isOpen={chatOpen} onClick={handleChatToggle} />
-        <ChatWindow isOpen={chatOpen} onClose={handleChatClose} />
-      </Suspense>
+      <PageErrorBoundary pageName="Footer">
+        <Suspense fallback={null}>
+          <Footer />
+        </Suspense>
+      </PageErrorBoundary>
+      <PageErrorBoundary pageName="Chat">
+        <Suspense fallback={null}>
+          <AIButton isOpen={chatOpen} onClick={handleChatToggle} />
+          <ChatWindow isOpen={chatOpen} onClose={handleChatClose} />
+        </Suspense>
+      </PageErrorBoundary>
     </div>
   )
 }
@@ -81,57 +131,71 @@ function App() {
   return (
     <ErrorBoundary>
       <ScrollProvider>
-        <CursorSystem />
         <ScrollToTop />
         <IntroSystem />
         <Suspense fallback={layoutSpinner}>
           <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/admin/*" element={<AdminRoutes />} />
+            <Route path="/login" element={pageElement('Login', <LoginPage />)} />
+            <Route path="/admin/*" element={pageElement('Administration', <AdminRoutes />)} />
             <Route element={<PublicLayout />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/about" element={
+              <Route path="/" element={pageElement('Home', <HomePage />)} />
+              <Route path="/about" element={pageElement('About', (
                 <Suspense fallback={sectionSpinner}>
                   <AboutPage />
                 </Suspense>
-              } />
-              <Route path="/skills" element={
+              ))} />
+              <Route path="/skills" element={pageElement('Skills', (
                 <Suspense fallback={sectionSpinner}>
                   <SkillsPage />
                 </Suspense>
-              } />
-              <Route path="/projects" element={
+              ))} />
+              <Route path="/projects" element={pageElement('Projects', (
                 <Suspense fallback={sectionSpinner}>
                   <ProjectsPage />
                 </Suspense>
-              } />
-              <Route path="/experience" element={
+              ))} />
+              <Route path="/experience" element={pageElement('Experience', (
                 <Suspense fallback={sectionSpinner}>
                   <ExperiencePage />
                 </Suspense>
-              } />
-              <Route path="/contact" element={
+              ))} />
+              <Route path="/contact" element={pageElement('Contact', (
                 <Suspense fallback={sectionSpinner}>
                   <ContactPage />
                 </Suspense>
-              } />
-              <Route path="/cv" element={
+              ))} />
+              <Route path="/recommendations" element={pageElement('Recommendations', (
+                <Suspense fallback={sectionSpinner}>
+                  <RecommendationsPage />
+                </Suspense>
+              ))} />
+              <Route path="/testimonials" element={pageElement('Testimonials', (
+                <Suspense fallback={sectionSpinner}>
+                  <RecommendationsPage />
+                </Suspense>
+              ))} />
+              <Route path="/certifications" element={pageElement('Certifications', (
+                <Suspense fallback={sectionSpinner}>
+                  <CertificationsPage />
+                </Suspense>
+              ))} />
+              <Route path="/cv" element={pageElement('CV', (
                 <Suspense fallback={sectionSpinner}>
                   <CVPage />
                 </Suspense>
-              } />
-              <Route path="/:customSlug" element={<DynamicCustomPage />} />
+              ))} />
+              <Route path="/:customSlug" element={pageElement('Custom page', <DynamicCustomPage />)} />
             </Route>
-            <Route path="/workspace" element={
+            <Route path="/workspace" element={pageElement('Workspace', (
               <Suspense fallback={<div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#1a1a2e' }}><div className="w-10 h-10 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" /></div>}>
                 <WorkspaceScene />
               </Suspense>
-            } />
-            <Route path="/workspace/:section" element={
+            ))} />
+            <Route path="/workspace/:section" element={pageElement('Workspace', (
               <Suspense fallback={<div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#1a1a2e' }}><div className="w-10 h-10 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" /></div>}>
                 <WorkspaceScene />
               </Suspense>
-            } />
+            ))} />
           </Routes>
         </Suspense>
       </ScrollProvider>

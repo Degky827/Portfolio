@@ -23,6 +23,15 @@ export async function executeImport(type, items) {
   return data
 }
 
+export async function previewUPSSnapshot(file) {
+  const fd = new FormData()
+  fd.append('file', file)
+  const { data } = await api.post('/import-export/preview-ups', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
+}
+
 export async function importUPSSnapshot(file) {
   const fd = new FormData()
   fd.append('file', file)

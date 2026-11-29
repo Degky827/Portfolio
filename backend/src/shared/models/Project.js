@@ -130,7 +130,6 @@ projectSchema.pre('findOneAndUpdate', function () {
 })
 
 projectSchema.index({ published: 1, archived: 1, featured: -1, displayOrder: 1 })
-projectSchema.index({ slug: 1 })
 projectSchema.index({ status: 1 })
 projectSchema.index({ technologies: 1 })
 

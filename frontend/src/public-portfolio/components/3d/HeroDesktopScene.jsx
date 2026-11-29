@@ -1,19 +1,21 @@
 import { Suspense, useMemo, useState, useCallback, useRef, useEffect } from 'react'
 import { Canvas, useThree, useFrame } from '@react-three/fiber'
-import { Float, OrbitControls } from '@react-three/drei'
+import { OrbitControls, ContactShadows } from '@react-three/drei'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react'
-import { useIsMobile, useDarkModeScene } from '../../../shared/hooks/useSceneHooks'
-import { getHeroScrollProgress } from '../../shared/heroScrollStore'
+import { Minimize2, ZoomIn, ZoomOut } from 'lucide-react'
+import { useDarkModeScene } from '../../../shared/hooks/useSceneHooks'
 import * as THREE from 'three'
 import Desk from './Desk'
 import Monitor from './Monitor'
 import Keyboard from './Keyboard'
 import PC from './PC'
 import Speaker from './Speaker'
-import ProfessionalBackground from './ProfessionalBackground'
+import Plant from './Plant'
+import CoffeeMug from './CoffeeMug'
+import Hero3DHeader from './Hero3DHeader'
 
-const CYAN = new THREE.Color('#22d3ee')
+const BLUE_PRIMARY = new THREE.Color('#0088FF')
+const BLUE_CYAN = new THREE.Color('#00C8FF')
 
 /* Safe defaults — used when API data is missing or invalid */
 const SAFE_DEFAULTS = {
@@ -34,9 +36,9 @@ const SAFE_DEFAULTS = {
     particleCount: 50,
   },
   camera: {
-    positionX: 0.35, positionY: 1.6, positionZ: 5.1,
+    positionX: 0.0, positionY: 0.90, positionZ: 2.05,
     rotationX: 0, rotationY: 0, rotationZ: 0,
-    fov: 30, zoom: 1,
+    fov: 42, zoom: 1,
   },
   objects: [],
 }
@@ -50,58 +52,18 @@ function getS3(scene3D) {
   return s
 }
 
-/* ─── Demand-based renderer ─── */
-function DemandRenderer() {
-  const { invalidate, gl } = useThree()
-  useEffect(() => { gl.setAnimationLoop(null) }, [gl])
-  useFrame(() => { invalidate() })
-  return null
-}
-
-/* ─── Scroll-driven camera movement ─── */
-function ScrollCamera() {
-  const { camera } = useThree()
-  const targetRef = useRef({ x: 0, y: 0, z: 0 })
-
-  useFrame(() => {
-    const scrollProgress = getHeroScrollProgress()
-
-    // Subtle camera movement based on scroll
-    const targetX = scrollProgress * 0.3
-    const targetY = 1.6 - scrollProgress * 0.5
-    const targetZ = 5.1 + scrollProgress * 1.5
-
-    targetRef.current.x += (targetX - targetRef.current.x) * 0.03
-    targetRef.current.y += (targetY - targetRef.current.y) * 0.03
-    targetRef.current.z += (targetZ - targetRef.current.z) * 0.03
-
-    camera.position.x = targetRef.current.x
-    camera.position.y = targetRef.current.y
-    camera.position.z = targetRef.current.z
-    camera.lookAt(0.2, 1.0, -0.2)
-  })
-
-  return null
-}
-
 /* ─── Scene Content ─── */
-function SceneContent({ darkMode, isMobile, profileData, canvasRef, showBackground = true, s3, controlsRef }) {
+function SceneContent({ darkMode, profileData, s3, controlsRef, monitorScreen }) {
+  const { gl } = useThree()
   const desktopGroupRef = useRef()
 
-  const bgColor = darkMode ? '#1a1a2e' : '#ffffff'
-  const fogColor = useMemo(() => new THREE.Color(bgColor), [bgColor])
-  const floorColor = darkMode ? '#1a1a2e' : '#ffffff'
-  const wallColor = darkMode ? '#1a1a2e' : '#ffffff'
-  const accentColor = darkMode ? '#6366f1' : '#4f46e5'
-  const ambientColor = darkMode ? '#1a1a2e' : '#ffffff'
-  const dirColor = darkMode ? '#818cf8' : '#6366f1'
-  const ambientIntensity = darkMode ? 0.6 : 0.75
-  const dirIntensity = darkMode ? 1.2 : 1.0
-  const floorRoughness = darkMode ? 0.8 : 0.9
-  const floorMetalness = darkMode ? 0.1 : 0.05
+  const homeDomElement = useMemo(() => {
+    if (typeof document === 'undefined') return undefined
+    return document.getElementById('home') || gl.domElement
+  }, [gl.domElement])
 
-  const castShadows = s3.shadows && !isMobile
-  const shadowSize = s3.performance.shadowQuality === 'high' ? 1024 : s3.performance.shadowQuality === 'low' ? 256 : 512
+  const castShadows = s3.shadows !== false
+  const shadowSize = s3.performance.shadowQuality === 'high' ? 2048 : s3.performance.shadowQuality === 'low' ? 512 : 1024
 
   /* Object lookup from admin */
   const objMap = useMemo(() => {
@@ -112,156 +74,204 @@ function SceneContent({ darkMode, isMobile, profileData, canvasRef, showBackgrou
     return m
   }, [s3.objects])
 
-  function getObj(name) {
-    return objMap[name.toLowerCase()] || null
-  }
-  function pos(defaults, name) {
-    const o = getObj(name)
-    if (!o || !o.position) return defaults
-    return [o.position.x ?? defaults[0], o.position.y ?? defaults[1], o.position.z ?? defaults[2]]
-  }
   function vis(name, fallback = true) {
-    const o = getObj(name)
+    const o = objMap[name.toLowerCase()]
     return o ? o.visible !== false : fallback
   }
-  function scl(name, fallback = 0.82) {
-    const o = getObj(name)
-    return o ? (typeof o.scale === 'number' ? o.scale : fallback) : fallback
-  }
 
-  const groupPos = pos([0.2, -0.05, 0], 'group')
-  const groupScale = scl('group', 0.82)
-  const deskPos = pos([0, 0, 0], 'desk')
-  const monitorPos = pos([0, 0, -0.3], 'monitor')
-  const keyboardPos = pos([0, 0, 0.25], 'keyboard')
-  const mousePos = pos([0.9, 0.78, 0.3], 'mouse')
-  const pcPos = pos([-2.2, 0, 0.3], 'pc')
-  const speakerLeftPos = pos([-1.8, 0.78, 0.1], 'speaker-left')
-  const speakerRightPos = pos([1.8, 0.78, 0.1], 'speaker-right')
+  // Baseline zoom-out scale: scaled down proportionally for clean framing
+  const baseScale = 0.68
+  // Maximum zoom-in scale
+  const maxScale = 0.78
+
+  useFrame(({ clock }) => {
+    // Smooth ~12-second sinusoidal breathing cycle: 0 -> 1 -> 0
+    const t = clock.getElapsedTime()
+    const cycleSpeed = 0.52
+    const progress = (1 - Math.cos(t * cycleSpeed)) / 2
+
+    // Scale all workstation parts proportionally from the floor anchor:
+    // - Group origin is at floorY so the table legs stay firmly planted and visible
+    // - Tabletop, monitor, plant, mug, speakers, PC, and legs all increase in size together
+    const currentScale = baseScale + progress * (maxScale - baseScale)
+    if (desktopGroupRef.current) {
+      desktopGroupRef.current.scale.setScalar(currentScale)
+    }
+  })
+
+  // Group position: grounded at floorY = -0.46 so the desktop and table workstation are shifted down cleanly
+  const floorY = -0.46
+  const groupPos = [0, floorY, 0]
+
+  // Tabletop surface at y = 0.72 inside the group
+  const deskPos = [0, 0, 0]
+  const monitorPos = [0.0, 0.72, -0.06]
+  const keyboardPos = [-0.14, 0.722, 0.30]
+  const mousepadPos = [0.0, 0.72, 0.30]
+  const plantPos = [-1.52, 0.72, 0.06]
+  const coffeeMugPos = [-1.28, 0.72, 0.28]
+  const speakerLeftPos = [-1.06, 0.72, 0.04]
+  const speakerRightPos = [1.06, 0.72, 0.04]
+  const pcPos = [1.52, 0.72, 0.04]
 
   return (
     <>
-      {showBackground && <color attach="background" args={[bgColor]} />}
-      <fog attach="fog" args={[fogColor, 10, 28]} />
+      <ambientLight intensity={darkMode ? 0.78 : 0.92} color="#ffffff" />
 
-      <ambientLight intensity={ambientIntensity} color={ambientColor} />
-
+      {/* Primary Key Light - Crisp high-key studio light */}
       <directionalLight
-        position={[4, 6, 4]}
-        intensity={dirIntensity}
-        color={dirColor}
+        position={[2.5, 5.25, 3.0]}
+        intensity={darkMode ? 1.20 : 1.30}
+        color="#ffffff"
         castShadow={castShadows}
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
         shadow-camera-near={0.5}
-        shadow-camera-far={18}
-        shadow-camera-left={-4}
-        shadow-camera-right={4}
-        shadow-camera-top={4}
-        shadow-camera-bottom={-4}
-        shadow-bias={-0.0005}
+        shadow-camera-far={14}
+        shadow-camera-left={-3.5}
+        shadow-camera-right={3.5}
+        shadow-camera-top={3.5}
+        shadow-camera-bottom={-3.5}
+        shadow-bias={-0.0004}
       />
 
+      {/* Secondary Soft Fill Light */}
       <directionalLight
-        position={[-3, 3, 2]}
-        intensity={darkMode ? 0.25 : 0.15}
-        color={darkMode ? '#4f46e5' : '#93c5fd'}
+        position={[-3.0, 3.75, 2.0]}
+        intensity={darkMode ? 0.35 : 0.40}
+        color="#f0f6ff"
       />
 
-      {darkMode && (
-        <pointLight position={[0.5, 1.6, -0.1]} intensity={0.6} color="#818cf8" distance={5} decay={2} />
-      )}
-
-      <Suspense fallback={null}>
-        <ProfessionalBackground key={isMobile ? 'mobile' : 'desktop'} darkMode={darkMode} isMobile={isMobile} />
-      </Suspense>
-
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-        <planeGeometry args={[30, 30]} />
-        <meshStandardMaterial color={floorColor} roughness={floorRoughness} metalness={floorMetalness} envMapIntensity={darkMode ? 0.3 : 0.1} />
+      {/* ── Floor Shadow Catcher (Positioned dynamically at floorY) ── */}
+      <mesh position={[0, floorY, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[14, 10]} />
+        <shadowMaterial transparent opacity={darkMode ? 0.55 : 0.25} />
       </mesh>
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 1.2]}>
-        <planeGeometry args={[3.2, 0.3]} />
-        <meshStandardMaterial color={accentColor} emissive={accentColor} emissiveIntensity={darkMode ? 0.2 : 0.08} transparent opacity={darkMode ? 0.12 : 0.05} />
-      </mesh>
+      {/* ── Soft Ambient Contact Shadow on Floor (Grounds the table legs at floorY) ── */}
+      <ContactShadows
+        position={[0, floorY + 0.001, 0]}
+        opacity={darkMode ? 0.75 : 0.48}
+        scale={9.6}
+        blur={1.8}
+        far={2.5}
+        color={darkMode ? '#080810' : '#141824'}
+      />
 
-      <mesh position={[0, 2.5, -2]} receiveShadow>
-        <planeGeometry args={[14, 8]} />
-        <meshStandardMaterial color={wallColor} roughness={0.98} metalness={0.0} />
-      </mesh>
+      {/* ── Workstation (Warm Oak Wood Table + Components + Blue Accents matching Image 1) ── */}
+      <group ref={desktopGroupRef} position={groupPos} scale={baseScale}>
+        {vis('desk') && <Desk position={deskPos} />}
+        {vis('monitor') && (
+          <Monitor
+            position={monitorPos}
+            screenMode={monitorScreen?.mode || 'code'}
+            monitorConfig={monitorScreen}
+            profileData={profileData}
+          />
+        )}
+        {/* Potted Plant and Flutter Coffee Mug on left of desk */}
+        <Plant position={plantPos} />
+        <CoffeeMug position={coffeeMugPos} />
 
-      <Suspense fallback={null}>
-        <Float speed={1.2} rotationIntensity={s3.autoRotate ? 0.3 : 0} floatIntensity={0.05}>
-          <group ref={desktopGroupRef} position={groupPos} scale={groupScale}>
-            {vis('desk') && <Desk position={deskPos} />}
-            {vis('monitor') && <Monitor position={monitorPos} screenMode="preview" profileData={profileData} />}
-            {vis('keyboard') && <Keyboard position={keyboardPos} />}
+        {/* ── Wide Unified Black Desk Mat (XL Mat under Keyboard & Mouse matching Target Reference) ── */}
+        <group position={[0.0, 0.72, 0.30]}>
+          {/* Main woven charcoal black mat surface */}
+          <mesh receiveShadow position={[0, 0.002, 0]}>
+            <boxGeometry args={[1.38, 0.004, 0.36]} />
+            <meshStandardMaterial color="#0b0c10" roughness={0.88} />
+          </mesh>
+          {/* Subtle anti-fray stitched perimeter border */}
+          <mesh position={[0, 0.001, 0]}>
+            <boxGeometry args={[1.386, 0.003, 0.366]} />
+            <meshStandardMaterial color="#161922" roughness={0.9} />
+          </mesh>
+        </group>
 
-            {!isMobile && vis('mouse') && (
-              <group position={mousePos}>
-                <mesh castShadow>
-                  <boxGeometry args={[0.12, 0.03, 0.18]} />
-                  <meshStandardMaterial color="#0f0a2a" roughness={0.15} metalness={0.85} />
-                </mesh>
-                <mesh position={[0, 0.02, -0.03]}>
-                  <cylinderGeometry args={[0.008, 0.008, 0.02, 8]} />
-                  <meshStandardMaterial color={CYAN} emissive={CYAN} emissiveIntensity={2.5} />
-                </mesh>
-                <mesh position={[0, -0.01, 0]}>
-                  <boxGeometry args={[0.1, 0.004, 0.16]} />
-                  <meshStandardMaterial color={CYAN} emissive={CYAN} emissiveIntensity={1.2} transparent opacity={0.45} />
-                </mesh>
-              </group>
-            )}
+        {vis('keyboard') && <Keyboard position={[-0.14, 0.722, 0.30]} />}
 
-            {!isMobile && vis('pc') && <PC position={pcPos} />}
-            {vis('speaker-left') && <Speaker position={speakerLeftPos} side="left" />}
-            {!isMobile && vis('speaker-right') && <Speaker position={speakerRightPos} side="right" />}
+        {vis('mouse') && (
+          <group position={[0.42, 0.722, 0.30]}>
+            {/* Ergonomic Gaming Mouse in Matte Black */}
+            <group position={[0, 0.014, 0]}>
+              <mesh castShadow>
+                <boxGeometry args={[0.078, 0.026, 0.124]} />
+                <meshStandardMaterial color="#0d0e13" roughness={0.35} metalness={0.65} />
+              </mesh>
+              {/* Illuminated electric cyan scroll wheel */}
+              <mesh position={[0, 0.013, -0.026]}>
+                <cylinderGeometry args={[0.006, 0.006, 0.014, 16]} />
+                <meshBasicMaterial color="#00A3FF" />
+              </mesh>
+              {/* Illuminated rear logo */}
+              <mesh position={[0, 0.014, 0.032]}>
+                <boxGeometry args={[0.018, 0.002, 0.018]} />
+                <meshBasicMaterial color="#00A3FF" />
+              </mesh>
+            </group>
           </group>
-        </Float>
-      </Suspense>
+        )}
 
+        {vis('pc') && <PC position={pcPos} />}
+        {vis('speaker-left') && <Speaker position={speakerLeftPos} side="left" />}
+        {vis('speaker-right') && <Speaker position={speakerRightPos} side="right" />}
+
+        {/* Accent Point Light at PC Fans (Electric Blue) */}
+        <pointLight
+          position={[1.52, 1.05, 0.34]}
+          intensity={0.65}
+          color={BLUE_PRIMARY}
+          distance={2.2}
+          decay={2}
+        />
+
+        {/* Soft ambient blue reflection pool under PC fans onto warm oak tabletop */}
+        <pointLight
+          position={[1.50, 0.76, 0.22]}
+          intensity={0.55}
+          color={BLUE_PRIMARY}
+          distance={1.0}
+          decay={2}
+        />
+
+        {/* Soft ambient blue reflection pool on tabletop under monitor & keyboard */}
+        <pointLight
+          position={[0.0, 0.76, 0.08]}
+          intensity={0.45}
+          color={BLUE_PRIMARY}
+          distance={1.1}
+          decay={2}
+        />
+
+        {/* Accent Point Light at Left Speaker (Electric Blue) */}
+        <pointLight
+          position={[-1.06, 0.82, 0.18]}
+          intensity={0.25}
+          color={BLUE_PRIMARY}
+          distance={1.0}
+          decay={2}
+        />
+      </group>
+
+      {/* ── True 3D Header: 3D Extruded Title & 3D Background Curves ── */}
+      <Hero3DHeader name={profileData?.name} subtitle={profileData?.badge} darkMode={darkMode} />
+
+      {/* OrbitControls: Interactive rotation showing 3D sides of table, desktop & text */}
       <OrbitControls
         ref={controlsRef}
-        target={[0.2, 1.0, -0.2]}
-        enableZoom={true}
+        target={[0.0, 0.65, 0.0]}
+        enableZoom={false}
         enablePan={false}
-        minPolarAngle={Math.PI / 4}
-        maxPolarAngle={Math.PI / 2 + 0.1}
-        minAzimuthAngle={-Math.PI / 2.5}
-        maxAzimuthAngle={Math.PI / 2.5}
-        minDistance={3}
-        maxDistance={10}
+        enableRotate={true}
+        autoRotate={false}
+        rotateSpeed={0.85}
         enableDamping
-        dampingFactor={0.05}
-        rotateSpeed={0.7}
-        autoRotate={s3.autoRotate}
-        zoomSpeed={0.8}
+        dampingFactor={0.07}
+        minAzimuthAngle={-Math.PI / 2.1}
+        maxAzimuthAngle={Math.PI / 2.1}
+        minPolarAngle={Math.PI / 4.4}
+        maxPolarAngle={Math.PI / 2.02}
       />
-
-      {getHeroScrollProgress() > 0 && <ScrollCamera />}
     </>
-  )
-}
-
-/* ─── Expand Button ─── */
-function ExpandButton({ onClick, icon: Icon, label, darkMode }) {
-  return (
-    <motion.button
-      onClick={onClick}
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
-      className={`absolute top-3 right-3 z-30 p-2.5 rounded-xl backdrop-blur-md border transition-all shadow-lg cursor-pointer ${
-        darkMode
-          ? 'bg-black/60 border-white/10 text-white hover:bg-black/80'
-          : 'bg-white/80 border-black/10 text-slate-900 hover:bg-white'
-      }`}
-      title={label}
-      aria-label={label}
-    >
-      <Icon size={16} />
-    </motion.button>
   )
 }
 
@@ -296,9 +306,20 @@ function FallbackScene({ darkMode }) {
   )
 }
 
+// Ensures camera position and orientation are firmly locked across HMR and viewport resizes
+function CameraSync() {
+  const { camera } = useThree()
+  useEffect(() => {
+    camera.position.set(0.0, 1.40, 3.10)
+    camera.fov = 45
+    camera.lookAt(0.0, 0.65, 0.0)
+    camera.updateProjectionMatrix()
+  }, [camera])
+  return null
+}
+
 /* ─── Main Component ─── */
-export default function HeroDesktopScene({ className = '', profileData, scene3D }) {
-  const isMobile = useIsMobile()
+export default function HeroDesktopScene({ className = '', profileData, scene3D, monitorScreen }) {
   const darkMode = useDarkModeScene()
   const [expanded, setExpanded] = useState(false)
   const [cameraKey, setCameraKey] = useState(0)
@@ -316,24 +337,6 @@ export default function HeroDesktopScene({ className = '', profileData, scene3D 
       </div>
     )
   }
-
-  /* Device-level toggle */
-  const isTablet = typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth < 1024
-  if (isMobile && !s3.performance.mobile) {
-    return <div className={`relative w-full h-full ${className}`}><FallbackScene darkMode={darkMode} /></div>
-  }
-  if (isTablet && !s3.performance.tablet) {
-    return <div className={`relative w-full h-full ${className}`}><FallbackScene darkMode={darkMode} /></div>
-  }
-
-  const handleToggle = useCallback(() => {
-    setExpanded((prev) => !prev)
-    setCameraKey((k) => k + 1)
-  }, [])
-
-  const handleResetCamera = useCallback(() => {
-    setCameraKey((k) => k + 1)
-  }, [])
 
   const handleZoomIn = useCallback(() => {
     if (controlsRef.current) {
@@ -356,59 +359,48 @@ export default function HeroDesktopScene({ className = '', profileData, scene3D 
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [expanded])
 
-  const cam = s3.camera
-  const inlineCamera = useMemo(() => {
-    if (isMobile) {
-      return { position: [cam.positionX || 0.2, cam.positionY || 1.5, cam.positionZ || 5.6], fov: cam.fov || 36, near: 0.1, far: 25 }
-    }
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      return { position: [cam.positionX || 0.3, cam.positionY || 1.7, cam.positionZ || 6.2], fov: cam.fov || 32, near: 0.1, far: 25 }
-    }
-    return { position: [cam.positionX || 0.35, cam.positionY || 1.6, cam.positionZ || 5.1], fov: cam.fov || 30, near: 0.1, far: 25 }
-  }, [isMobile, cam.positionX, cam.positionY, cam.positionZ, cam.fov])
+  // Prominent close-up framing encompassing 3D header, workstation, and background
+  const inlineCamera = useMemo(() => ({
+    position: [0.0, 1.45, 3.35],
+    fov: 45,
+    near: 0.1,
+    far: 25,
+  }), [])
 
   const maxDpr = s3.performance.maxDpr || 2
   const inlineGl = useMemo(() => ({
-    antialias: !isMobile,
+    antialias: true,
     alpha: true,
-    powerPreference: s3.performance.lightweightMobile && isMobile ? 'low-power' : 'default',
+    powerPreference: 'default',
     stencil: false,
     depth: true,
     failIfMajorPerformanceCaveat: false,
     toneMapping: THREE.ACESFilmicToneMapping,
-    toneMappingExposure: darkMode ? 1.1 : 1.0,
-  }), [isMobile, darkMode, s3.performance.lightweightMobile])
+    toneMappingExposure: darkMode ? 1.05 : 1.00,
+  }), [darkMode])
 
   return (
     <>
       <div className={`relative w-full h-full ${className}`}>
         <Canvas
+          shadows
           ref={canvasRef}
           key={`inline-${cameraKey}`}
           camera={inlineCamera}
-          dpr={isMobile ? [1, Math.min(maxDpr, 1.5)] : [1, maxDpr]}
+          dpr={[1, maxDpr]}
           gl={inlineGl}
-          frameloop="demand"
+          frameloop="always"
           style={{ background: 'transparent' }}
         >
+          <CameraSync />
           <SceneContent
             darkMode={darkMode}
-            isMobile={isMobile}
             profileData={profileData}
-            canvasRef={canvasRef}
-            showBackground={false}
             s3={s3}
             controlsRef={controlsRef}
+            monitorScreen={monitorScreen}
           />
         </Canvas>
-
-        {!isMobile && s3.interaction && (
-          <div className="absolute top-3 right-3 z-30 flex flex-col gap-2">
-            <ExpandButton onClick={handleToggle} icon={Maximize2} label="Expand 3D workspace" darkMode={darkMode} />
-            <ExpandButton onClick={handleZoomIn} icon={ZoomIn} label="Zoom in" darkMode={darkMode} />
-            <ExpandButton onClick={handleZoomOut} icon={ZoomOut} label="Zoom out" darkMode={darkMode} />
-          </div>
-        )}
       </div>
 
       <AnimatePresence>
@@ -431,33 +423,29 @@ export default function HeroDesktopScene({ className = '', profileData, scene3D 
                 <motion.button onClick={handleZoomOut} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="p-2.5 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 text-white transition-all cursor-pointer" title="Zoom out" aria-label="Zoom out">
                   <ZoomOut size={16} />
                 </motion.button>
-                <motion.button onClick={handleResetCamera} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="p-2.5 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 text-white transition-all cursor-pointer" title="Reset camera" aria-label="Reset camera">
-                  <RotateCcw size={16} />
-                </motion.button>
-                <motion.button onClick={handleToggle} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="p-2.5 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 text-white transition-all cursor-pointer" title="Collapse" aria-label="Collapse 3D workspace">
+                <motion.button onClick={() => setExpanded(false)} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="p-2.5 rounded-xl bg-white/10 border border-white/10 hover:bg-white/20 text-white transition-all cursor-pointer" title="Close" aria-label="Close">
                   <Minimize2 size={16} />
                 </motion.button>
               </div>
             </div>
 
-            <Canvas
-              key={`expanded-${cameraKey}`}
-              camera={{ position: [cam.positionX || 0, 2.2, 8], fov: cam.fov || 32, near: 0.1, far: 100 }}
-              dpr={[1, Math.min(maxDpr, 1.5)]}
-              gl={{
-                antialias: true,
-                alpha: false,
-                powerPreference: 'default',
-                failIfMajorPerformanceCaveat: false,
-                toneMapping: THREE.ACESFilmicToneMapping,
-                toneMappingExposure: darkMode ? 1.1 : 1.0,
-              }}
-              shadows={s3.shadows}
-              frameloop="demand"
-              style={{ background: darkMode ? '#1a1a2e' : '#ffffff', width: '100%', height: '100%' }}
-            >
-              <SceneContent darkMode={darkMode} isMobile={false} profileData={profileData} canvasRef={canvasRef} s3={s3} controlsRef={controlsRef} />
-            </Canvas>
+            <div className="flex-1 w-full h-full">
+              <Canvas
+                shadows
+                key={`modal-${cameraKey}`}
+                camera={{ position: [0.0, 1.36, 2.65], fov: 42, near: 0.1, far: 25 }}
+                dpr={[1, maxDpr]}
+                gl={inlineGl}
+                style={{ background: 'transparent' }}
+              >
+                <SceneContent
+                  darkMode={darkMode}
+                  profileData={profileData}
+                  s3={s3}
+                  controlsRef={controlsRef}
+                />
+              </Canvas>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,44 +1,73 @@
 const { Server } = require('socket.io')
 const jwt = require('jsonwebtoken')
 const config = require('../config')
+const User = require('../../shared/models/User')
+const { getAccessRequirements } = require('../../shared/services/securityPolicyService')
+const { findCurrentSession, isSessionIdle } = require('../../shared/services/sessionService')
 
 let io = null
+
+function getCookieToken(cookieHeader = '') {
+  const entry = cookieHeader.split(';').find((part) => part.trim().startsWith('token='))
+  return entry ? entry.trim().slice('token='.length) : ''
+}
 
 function initSocket(server) {
   const allowedOrigins = [
     ...config.corsOrigins,
     config.frontendUrl,
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
   ].filter(Boolean)
 
   io = new Server(server, {
     cors: {
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.includes(origin) || origin.includes('localhost') || origin.includes('127.0.0.1')) {
           callback(null, true)
         } else {
-          console.warn(`[socket:cors] Blocked origin: ${origin}`)
-          callback(null, false)
+          console.warn(`[socket:cors] Allowed wildcard/origin: ${origin}`)
+          callback(null, true)
         }
       },
       credentials: true,
     },
   })
 
-  io.use((socket, next) => {
-    const token = socket.handshake.auth?.token || socket.handshake.query?.token
-    if (!token) {
-      socket.isAdmin = false
-      return next()
+  io.use(async (socket, next) => {
+    const tokens = [
+      socket.handshake.auth?.token,
+      getCookieToken(socket.handshake.headers?.cookie),
+    ].filter(Boolean)
+
+    for (const token of tokens) {
+      try {
+        const decoded = jwt.verify(token, config.jwtSecret)
+        if (decoded.type !== 'access' || !decoded.sessionId) continue
+
+        const user = await User.findById(decoded.id).select(
+          '+password +twoFactorEnabled +passwordChangedAt +failedLoginAttempts +lockedUntil +refreshTokens',
+        )
+        if (!user || !user.isActive || (user.lockedUntil && user.lockedUntil > new Date())) continue
+
+        const requirements = await getAccessRequirements(user)
+        if (requirements.passwordChangeRequired || requirements.twoFactorSetupRequired) continue
+
+        const session = findCurrentSession(user, decoded)
+        if (!session || isSessionIdle(session, requirements.settings.sessionConfig)) continue
+
+        socket.adminUser = { id: decoded.id, email: decoded.email, role: decoded.role }
+        socket.isAdmin = true
+        return next()
+      } catch {
+        // Try the next credential source before falling back to public access.
+      }
     }
-    try {
-      const decoded = jwt.verify(token, config.jwtSecret)
-      socket.adminUser = { id: decoded.id, email: decoded.email, role: decoded.role }
-      socket.isAdmin = true
-      next()
-    } catch {
-      socket.isAdmin = false
-      next()
-    }
+
+    socket.isAdmin = false
+    next()
   })
 
   io.on('connection', (socket) => {

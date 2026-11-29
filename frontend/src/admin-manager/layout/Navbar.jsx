@@ -7,7 +7,6 @@ import {
 import { useAuth } from '../authentication/AuthContext'
 import { useAdmin } from '../context/AdminContext'
 import { useSocket } from '../../shared/context/SocketContext'
-import { logout as logoutApi } from '../../shared/services/authService'
 import { getMediaUrl } from '../../shared/services/api'
 import ThemeToggle from './ThemeToggle'
 import NotificationBell from '../shared/NotificationBell'
@@ -19,10 +18,11 @@ const breadcrumbMap = {
   '/admin/home': { parent: 'Portfolio CMS', label: 'Home' },
   '/admin/about': { parent: 'Portfolio CMS', label: 'About' },
   '/admin/skills': { parent: 'Portfolio CMS', label: 'Skills' },
+  '/admin/certificates': { parent: 'Portfolio CMS', label: 'Certificates' },
   '/admin/projects': { parent: 'Portfolio CMS', label: 'Projects' },
   '/admin/projects/new': { parent: 'Projects', label: 'New Project' },
   '/admin/media': { parent: 'Portfolio CMS', label: 'Media Library' },
-  '/admin/footer': { parent: 'Portfolio CMS', label: 'Footer' },
+  '/admin/footer': { parent: 'Portfolio CMS', label: 'Footer & Contact' },
   '/admin/navigation': { parent: 'Portfolio CMS', label: 'Navigation' },
   '/admin/contact': { parent: 'Portfolio CMS', label: 'Contact Settings' },
   '/admin/messages': { parent: 'Portfolio CMS', label: 'Messages' },
@@ -41,12 +41,13 @@ const searchableRoutes = [
   { path: '/admin/analytics', label: 'Analytics', keywords: 'analytics metrics visits' },
   { path: '/admin/projects', label: 'Projects', keywords: 'projects portfolio work' },
   { path: '/admin/projects/new', label: 'New Project', keywords: 'add project create' },
-  { path: '/admin/skills', label: 'Skills', keywords: 'skills technologies certificates credentials' },
+  { path: '/admin/skills', label: 'Skills', keywords: 'skills technologies stack' },
+  { path: '/admin/certificates', label: 'Certificates', keywords: 'certificates credentials degrees awards recognitions' },
   { path: '/admin/home', label: 'Home Content', keywords: 'home hero banner' },
   { path: '/admin/about', label: 'About Content', keywords: 'about biography' },
   { path: '/admin/contact', label: 'Contact Settings', keywords: 'contact settings social channels' },
   { path: '/admin/messages', label: 'Messages', keywords: 'messages inbox inquiries contact submissions' },
-  { path: '/admin/footer', label: 'Footer Content', keywords: 'footer links' },
+  { path: '/admin/footer', label: 'Footer & Contact Content', keywords: 'footer contact links email phone location' },
   { path: '/admin/navigation', label: 'Navigation', keywords: 'navigation menu navbar links' },
   { path: '/admin/media', label: 'Media Library', keywords: 'media images files upload' },
   { path: '/admin/activity-logs', label: 'Activity Logs', keywords: 'logs activity history' },
@@ -101,8 +102,7 @@ export default function Navbar() {
   }, [on])
 
   const handleLogout = useCallback(async () => {
-    try { await logoutApi() } catch { /* noop */ }
-    logout()
+    await logout()
     navigate('/login', { replace: true })
   }, [logout, navigate])
 

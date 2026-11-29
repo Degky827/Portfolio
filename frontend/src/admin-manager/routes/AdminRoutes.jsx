@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { PageErrorBoundary } from '../../shared/components/ErrorBoundary'
 import ProtectedRoute from '../authentication/ProtectedRoute'
 import AdminLayout from '../layout/AdminLayout'
 
@@ -30,6 +31,13 @@ const CustomPageForm = lazy(() => import('../custom-pages-management/CustomPageF
 const TestimonialsList = lazy(() => import('../testimonials-management/TestimonialsList'))
 const ExperienceList = lazy(() => import('../experience-management/ExperienceList'))
 const CVManagement = lazy(() => import('../cv-management/CVManagement'))
+const CertificatesManagement = lazy(() => import('../certificates-management/CertificatesManagement'))
+
+const adminPage = (pageName, element) => (
+  <PageErrorBoundary pageName={pageName}>
+    {element}
+  </PageErrorBoundary>
+)
 
 export default function AdminRoutes() {
   return (
@@ -38,36 +46,37 @@ export default function AdminRoutes() {
         <Routes>
           <Route element={<AdminLayout />}>
           <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="analytics" element={<Analytics />} />
-          <Route path="activity-logs" element={<ActivityLogs />} />
-          <Route path="messages" element={<MessageCenter />} />
-          <Route path="projects" element={<Projects />} />
-          <Route path="projects/new" element={<ProjectForm />} />
-          <Route path="projects/:id" element={<ProjectForm />} />
-          <Route path="custom-pages" element={<CustomPagesList />} />
-          <Route path="custom-pages/new" element={<CustomPageForm />} />
-          <Route path="custom-pages/:id" element={<CustomPageForm />} />
-          <Route path="media" element={<MediaLibrary />} />
-          <Route path="import-export" element={<ImportExport />} />
-          <Route path="maintenance" element={<Maintenance />} />
-          <Route path="skills" element={<Skills />} />
-          <Route path="skills/new" element={<SkillForm />} />
-          <Route path="skills/:id" element={<SkillForm />} />
-          <Route path="home" element={<HomeContent />} />
-          <Route path="navigation" element={<NavigationManagement />} />
-          <Route path="about" element={<AboutContent />} />
-          <Route path="contact" element={<ContactContent />} />
-          <Route path="footer" element={<FooterContent />} />
-          <Route path="users" element={<UserManagement />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="theme" element={<ThemeSettings />} />
-          <Route path="system-config" element={<SystemConfig />} />
-          <Route path="backup" element={<Backup />} />
-          <Route path="security" element={<Security />} />
-          <Route path="testimonials" element={<TestimonialsList />} />
-          <Route path="experience" element={<ExperienceList />} />
-          <Route path="cv" element={<CVManagement />} />
+          <Route path="dashboard" element={adminPage('Dashboard', <Dashboard />)} />
+          <Route path="analytics" element={adminPage('Analytics', <Analytics />)} />
+          <Route path="activity-logs" element={adminPage('Activity logs', <ActivityLogs />)} />
+          <Route path="messages" element={adminPage('Messages', <MessageCenter />)} />
+          <Route path="projects" element={adminPage('Projects', <Projects />)} />
+          <Route path="projects/new" element={adminPage('Project editor', <ProjectForm />)} />
+          <Route path="projects/:id" element={adminPage('Project editor', <ProjectForm />)} />
+          <Route path="custom-pages" element={adminPage('Custom pages', <CustomPagesList />)} />
+          <Route path="custom-pages/new" element={adminPage('Custom page editor', <CustomPageForm />)} />
+          <Route path="custom-pages/:id" element={adminPage('Custom page editor', <CustomPageForm />)} />
+          <Route path="media" element={adminPage('Media library', <MediaLibrary />)} />
+          <Route path="import-export" element={adminPage('Import and export', <ImportExport />)} />
+          <Route path="maintenance" element={adminPage('Maintenance', <Maintenance />)} />
+          <Route path="skills" element={adminPage('Skills', <Skills />)} />
+          <Route path="skills/new" element={adminPage('Skill editor', <SkillForm />)} />
+          <Route path="skills/:id" element={adminPage('Skill editor', <SkillForm />)} />
+          <Route path="certificates" element={adminPage('Certificates', <CertificatesManagement />)} />
+          <Route path="home" element={adminPage('Home content', <HomeContent />)} />
+          <Route path="navigation" element={adminPage('Navigation', <NavigationManagement />)} />
+          <Route path="about" element={adminPage('About content', <AboutContent />)} />
+          <Route path="contact" element={adminPage('Contact content', <ContactContent />)} />
+          <Route path="footer" element={adminPage('Footer content', <FooterContent />)} />
+          <Route path="users" element={adminPage('User management', <UserManagement />)} />
+          <Route path="profile" element={adminPage('Profile', <Profile />)} />
+          <Route path="theme" element={adminPage('Theme settings', <ThemeSettings />)} />
+          <Route path="system-config" element={adminPage('System configuration', <SystemConfig />)} />
+          <Route path="backup" element={adminPage('Backup', <Backup />)} />
+          <Route path="security" element={adminPage('Security', <Security />)} />
+          <Route path="testimonials" element={adminPage('Testimonials', <TestimonialsList />)} />
+          <Route path="experience" element={adminPage('Experience', <ExperienceList />)} />
+          <Route path="cv" element={adminPage('CV management', <CVManagement />)} />
         </Route>
       </Routes>
       </Suspense>

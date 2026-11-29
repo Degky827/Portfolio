@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import About from './sections/About'
 import SectionDepth from '../shared/SectionDepth'
-import PageNavigationHeader from '../shared/PageNavigationHeader'
 import { getAboutContent } from '../../shared/services/aboutService'
 import { getHomeContent } from '../../shared/services/homeContentService'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
@@ -25,10 +24,13 @@ export default function AboutPage() {
 
   useSocketRefresh('content:updated', fetchContent, { type: 'about' })
   useSocketRefresh('content:updated', fetchContent, { type: 'homepage' })
+  useSocketRefresh('about:updated', fetchContent)
+  useSocketRefresh('about:draft-updated', fetchContent)
+  useSocketRefresh('home-content:updated', fetchContent)
+  useSocketRefresh('home-content:draft-updated', fetchContent)
 
   return (
     <SectionDepth sectionId="about" className="py-4 sm:py-8">
-      <PageNavigationHeader title="About" subtitle="Bio & Background" />
       <About
         content={homeContent?.about}
         hero={homeContent?.hero}

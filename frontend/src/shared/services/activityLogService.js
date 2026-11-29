@@ -12,7 +12,7 @@ export async function getLog(id) {
 
 export async function exportLogs(params) {
   const { data } = await api.get('/activity-logs/export', {
-    params,
+    params: { ...params, format: 'csv' },
     responseType: 'blob',
   })
   return data

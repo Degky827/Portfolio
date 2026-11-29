@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import api, { getMediaUrl } from '../../shared/services/api'
 import { sanitizeHtml } from '../../shared/utils/sanitize'
+import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
 
 export default function DynamicCustomPage() {
   const { customSlug } = useParams()
@@ -10,28 +11,25 @@ export default function DynamicCustomPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  useEffect(() => {
-    let cancelled = false
-    async function fetchPage() {
-      try {
-        setLoading(true)
-        setError(null)
-        const res = await api.get(`/custom-pages/public/${customSlug}`)
-        const data = res.data
-        if (!cancelled) {
-          setPage(data.page)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err.message)
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
+  const fetchPage = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      const res = await api.get(`/custom-pages/public/${customSlug}`)
+      const data = res.data
+      setPage(data.page)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
     }
-    fetchPage()
-    return () => { cancelled = true }
   }, [customSlug])
+
+  useEffect(() => {
+    fetchPage()
+  }, [fetchPage])
+
+  useSocketRefresh('content:updated', fetchPage, { type: 'custom-pages' })
 
   if (loading) {
     return (

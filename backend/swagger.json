@@ -92,28 +92,69 @@
         "required": ["email", "password"],
         "properties": {
           "email": { "type": "string", "format": "email", "example": "admin@example.com" },
-          "password": { "type": "string", "format": "password", "example": "password123" }
+          "password": { "type": "string", "format": "password", "example": "password123" },
+          "rememberMe": { "type": "boolean", "description": "Extend the authentication cookie lifetime", "default": true }
         }
       },
       "Verify2FARequest": {
         "type": "object",
         "required": ["totpCode"],
         "properties": {
-          "totpCode": { "type": "string", "description": "6-digit TOTP code from authenticator app" },
-          "rememberMe": { "type": "boolean", "description": "Whether to extend token expiry", "default": false }
+          "totpCode": { "type": "string", "pattern": "^\\d{6}$", "description": "6-digit TOTP code from authenticator app" },
+          "rememberMe": { "type": "boolean", "description": "Extend the authentication cookie lifetime", "default": true }
         }
       },
       "GoogleLoginRequest": {
         "type": "object",
-        "required": ["credential"],
+        "required": ["idToken"],
         "properties": {
-          "credential": { "type": "string", "description": "Google OAuth ID token" }
+          "idToken": { "type": "string", "description": "Google OAuth ID token" },
+          "rememberMe": { "type": "boolean", "description": "Extend the authentication cookie lifetime", "default": true }
         }
       },
       "RefreshRequest": {
         "type": "object",
+        "required": ["refreshToken"],
         "properties": {
           "refreshToken": { "type": "string" }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "name": { "type": "string" },
+          "displayName": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "role": { "type": "string", "enum": ["super_admin"] },
+          "avatar": { "type": "string" },
+          "provider": { "type": "string", "enum": ["local", "google"] },
+          "hasPassword": { "type": "boolean" },
+          "isActive": { "type": "boolean" },
+          "twoFactorEnabled": { "type": "boolean" },
+          "passwordChangedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "passwordChangeRequired": { "type": "boolean" },
+          "twoFactorSetupRequired": { "type": "boolean" },
+          "phone": { "type": "string" },
+          "bio": { "type": "string" },
+          "location": { "type": "string" },
+          "socialLinks": { "type": "object" },
+          "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+          "lastLogin": { "type": "string", "format": "date-time", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "AuthenticationResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean" },
+          "require2FA": { "type": "boolean" },
+          "tempToken": { "type": "string", "description": "Temporary Bearer token required by /api/auth/verify-2fa" },
+          "accessToken": { "type": "string" },
+          "refreshToken": { "type": "string" },
+          "user": { "$ref": "#/components/schemas/User" },
+          "message": { "type": "string" }
         }
       },
       "Skill": {
@@ -189,8 +230,12 @@
           "name": { "type": "string", "example": "John Doe" },
           "email": { "type": "string", "format": "email" },
           "phone": { "type": "string" },
+          "subject": { "type": "string" },
           "message": { "type": "string" },
           "read": { "type": "boolean" },
+          "replied": { "type": "boolean" },
+          "replyText": { "type": "string" },
+          "replyDate": { "type": "string", "format": "date-time" },
           "createdAt": { "type": "string", "format": "date-time" }
         }
       },
@@ -201,6 +246,7 @@
           "name": { "type": "string", "maxLength": 100, "example": "John Doe" },
           "email": { "type": "string", "format": "email", "maxLength": 254, "example": "john@example.com" },
           "phone": { "type": "string", "maxLength": 30, "example": "+1234567890" },
+          "subject": { "type": "string", "maxLength": 200, "example": "Project inquiry" },
           "message": { "type": "string", "maxLength": 5000, "example": "Hello, I'd like to discuss a project." }
         }
       },
@@ -338,18 +384,87 @@
       "SecuritySettings": {
         "type": "object",
         "properties": {
-          "twoFactorRequired": { "type": "boolean" },
-          "sessionTimeout": { "type": "integer" },
-          "maxLoginAttempts": { "type": "integer" }
+          "passwordPolicy": {
+            "type": "object",
+            "properties": {
+              "minLength": { "type": "integer", "minimum": 6, "maximum": 128, "default": 8 },
+              "requireUppercase": { "type": "boolean", "default": true },
+              "requireLowercase": { "type": "boolean", "default": true },
+              "requireNumbers": { "type": "boolean", "default": true },
+              "requireSpecialChars": { "type": "boolean", "default": true },
+              "maxAgeDays": { "type": "integer", "minimum": 0, "maximum": 365, "default": 90 },
+              "preventReuseCount": { "type": "integer", "minimum": 0, "maximum": 24, "default": 5 }
+            }
+          },
+          "sessionConfig": {
+            "type": "object",
+            "properties": {
+              "maxConcurrentSessions": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 },
+              "idleTimeoutMinutes": { "type": "integer", "minimum": 5, "maximum": 1440, "default": 30 },
+              "enforceSessionTimeout": { "type": "boolean", "default": true }
+            }
+          },
+          "twoFactorConfig": {
+            "type": "object",
+            "properties": {
+              "enforceForAll": { "type": "boolean", "default": false },
+              "allowedMethods": { "type": "array", "items": { "type": "string", "enum": ["authenticator"] }, "default": ["authenticator"] }
+            }
+          },
+          "loginSecurity": {
+            "type": "object",
+            "properties": {
+              "maxFailedAttempts": { "type": "integer", "minimum": 3, "maximum": 20, "default": 5 },
+              "lockDurationMinutes": { "type": "integer", "minimum": 5, "maximum": 1440, "default": 15 },
+              "cooldownBetweenAttempts": { "type": "integer", "minimum": 0, "maximum": 60, "default": 0 }
+            }
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "Session": {
         "type": "object",
         "properties": {
-          "index": { "type": "integer" },
-          "userAgent": { "type": "string" },
-          "ip": { "type": "string" },
-          "createdAt": { "type": "string", "format": "date-time" }
+          "id": { "type": "string" },
+          "token": { "type": "string", "description": "Short, non-sensitive refresh-token fingerprint" },
+          "device": { "type": "string" },
+          "browser": { "type": "string" },
+          "os": { "type": "string" },
+          "ipAddress": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "lastActiveAt": { "type": "string", "format": "date-time" },
+          "isCurrent": { "type": "boolean" }
+        }
+      },
+      "SecurityAudit": {
+        "type": "object",
+        "properties": {
+          "checks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "label": { "type": "string" },
+                "status": { "type": "string", "enum": ["pass", "warn", "fail"] },
+                "detail": { "type": "string" }
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "totalUsers": { "type": "integer" },
+              "usersWith2FA": { "type": "integer" },
+              "lockedUsers": { "type": "integer" },
+              "disabledUsers": { "type": "integer" },
+              "expiredPasswords": { "type": "integer" },
+              "recentFailures": { "type": "integer" },
+              "score": { "type": "integer" },
+              "total": { "type": "integer" }
+            }
+          }
         }
       },
       "SystemConfig": {
@@ -373,7 +488,6 @@
     }
   },
   "security": [
-    { "bearerAuth": [] },
     { "bearerAuth": [] }
   ],
   "paths": {
@@ -396,11 +510,23 @@
       }
     },
 
+    "/api/auth/csrf": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Bootstrap a CSRF token",
+        "description": "Returns a signed token in the x-csrf-token response header. Send it as x-csrf-token on cookie-authenticated mutations.",
+        "security": [],
+        "responses": {
+          "200": { "description": "CSRF token issued" }
+        }
+      }
+    },
+
     "/api/auth/login": {
       "post": {
         "tags": ["Auth"],
         "summary": "Email/password login",
-        "description": "Rate limited: 10 requests per 15 minutes. If 2FA is enabled, returns a tempToken — put it in Authorize as Bearer, then call verify-2fa.",
+        "description": "Applies the configured lockout and retry cooldown policy. If 2FA is enabled, returns a tempToken — use it as Bearer in Authorize, then call verify-2fa.",
         "security": [],
         "x-ms-ratelimit-scope": "10 requests / 15 minutes",
         "requestBody": {
@@ -416,23 +542,15 @@
             "description": "Login successful (or 2FA required)",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": { "type": "boolean" },
-                    "require2FA": { "type": "boolean", "description": "True when 2FA is enabled" },
-                    "tempToken": { "type": "string", "description": "15-minute temp token for verify-2fa. Use as Bearer token in Authorize." },
-                    "accessToken": { "type": "string", "description": "JWT access token. Use as Bearer token in Authorize for authenticated endpoints." },
-                    "refreshToken": { "type": "string", "description": "JWT refresh token. Use with /api/auth/refresh to get a new access token." },
-                    "user": { "type": "object", "description": "User object (only when require2FA is false)" },
-                    "message": { "type": "string" }
-                  }
-                }
+                "schema": { "$ref": "#/components/schemas/AuthenticationResponse" }
               }
             }
           },
+          "400": { "description": "Missing email or password" },
           "401": { "description": "Invalid credentials" },
-          "429": { "description": "Too many login attempts" }
+          "403": { "description": "Account disabled" },
+          "423": { "description": "Account locked by the login security policy" },
+          "429": { "description": "Rate limit or retry cooldown exceeded" }
         }
       }
     },
@@ -457,21 +575,15 @@
             "description": "2FA verified, JWT returned",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": { "type": "boolean" },
-                    "accessToken": { "type": "string", "description": "JWT access token. Use as Bearer token in Authorize for authenticated endpoints like logout." },
-                    "refreshToken": { "type": "string", "description": "JWT refresh token. Use with /api/auth/refresh to get a new access token." },
-                    "user": { "type": "object" },
-                    "message": { "type": "string" }
-                  }
-                }
+                "schema": { "$ref": "#/components/schemas/AuthenticationResponse" }
               }
             }
           },
-          "401": { "description": "Invalid 2FA code or expired temp token" },
-          "429": { "description": "Too many attempts" }
+          "400": { "description": "Invalid code format or 2FA is not configured" },
+          "401": { "description": "Invalid 2FA code, user, or expired temporary token" },
+          "403": { "description": "Account disabled" },
+          "423": { "description": "Account locked by the login security policy" },
+          "429": { "description": "Too many attempts or retry cooldown active" }
         }
       }
     },
@@ -480,9 +592,9 @@
       "post": {
         "tags": ["Auth"],
         "summary": "Google OAuth login",
-        "description": "Rate limited: 5 requests per 15 minutes",
+        "description": "Rate limited: 15 requests per 15 minutes. Returns the same temporary-token challenge when the account has 2FA enabled.",
         "security": [],
-        "x-ms-ratelimit-scope": "5 requests / 15 minutes",
+        "x-ms-ratelimit-scope": "15 requests / 15 minutes",
         "requestBody": {
           "required": true,
           "content": {
@@ -492,9 +604,20 @@
           }
         },
         "responses": {
-          "200": { "description": "Google login successful" },
+          "200": {
+            "description": "Google login successful (or 2FA required)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthenticationResponse" }
+              }
+            }
+          },
+          "400": { "description": "Missing ID token or Google account email" },
           "401": { "description": "Invalid Google credential" },
-          "429": { "description": "Too many attempts" }
+          "403": { "description": "Account missing, unauthorized, or disabled" },
+          "423": { "description": "Account locked by the login security policy" },
+          "429": { "description": "Too many attempts" },
+          "500": { "description": "Google authentication is not configured" }
         }
       }
     },
@@ -539,8 +662,25 @@
           }
         },
         "responses": {
-          "200": { "description": "New JWT token issued" },
-          "401": { "description": "Invalid refresh token" }
+          "200": {
+            "description": "Rotated tokens issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "token": { "type": "string", "description": "New JWT access token" },
+                    "refreshToken": { "type": "string", "description": "New refresh token; the previous token is revoked" },
+                    "rememberMe": { "type": "boolean", "description": "Whether the rotated refresh token uses persistent or browser-session storage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Refresh token is required" },
+          "401": { "description": "Invalid, revoked, or idle-expired refresh token" },
+          "403": { "description": "Password has expired or mandatory 2FA setup is required", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } } }
         }
       }
     },
@@ -555,11 +695,18 @@
             "description": "Current user info",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/User" }
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "user": { "$ref": "#/components/schemas/User" }
+                  }
+                }
               }
             }
           },
-          "401": { "description": "Not authenticated" }
+          "401": { "description": "Not authenticated or session revoked" },
+          "403": { "description": "Password change or 2FA setup required" }
         }
       },
       "patch": {
@@ -587,17 +734,32 @@
                     }
                   },
                   "theme": { "type": "string" },
-                  "currentPassword": { "type": "string", "description": "Required when changing password" },
-                  "password": { "type": "string", "description": "New password (requires currentPassword)" }
+                  "currentPassword": { "type": "string", "description": "Required when changing an existing local password; omitted for accounts without one" },
+                  "password": { "type": "string", "description": "New password validated against the live password policy and reuse history" }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "Profile updated" },
-          "400": { "description": "No valid fields or wrong password" },
-          "401": { "description": "Not authenticated" }
+          "200": {
+            "description": "Profile updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "user": { "$ref": "#/components/schemas/User" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "No valid fields, invalid password policy, password reuse, or incorrect current password" },
+          "401": { "description": "Not authenticated or session revoked" },
+          "403": { "description": "Password change or 2FA setup required" }
         }
       }
     },
@@ -638,17 +800,31 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["code"],
+                "required": ["totpCode"],
                 "properties": {
-                  "code": { "type": "string", "description": "6-digit TOTP code from authenticator" }
+                  "totpCode": { "type": "string", "pattern": "^\\d{6}$", "description": "6-digit TOTP code from authenticator" }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "2FA enabled" },
-          "400": { "description": "Invalid code" }
+          "200": {
+            "description": "2FA enabled, other sessions revoked, and current user state returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "message": { "type": "string" },
+                    "user": { "$ref": "#/components/schemas/User" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid code or setup was not initialized" }
         }
       }
     },
@@ -664,17 +840,19 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["code"],
+                "required": ["totpCode"],
                 "properties": {
-                  "code": { "type": "string", "description": "Current TOTP code to confirm" }
+                  "totpCode": { "type": "string", "pattern": "^\\d{6}$", "description": "Current TOTP code to confirm" },
+                  "currentPassword": { "type": "string", "description": "Required when the account has a local password" }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": { "description": "2FA disabled" },
-          "400": { "description": "Invalid code" }
+          "200": { "description": "2FA disabled and other sessions revoked" },
+          "400": { "description": "Invalid code, missing current password, or 2FA is not enabled" },
+          "403": { "description": "Two-factor authentication is required by policy" }
         }
       }
     },
@@ -1369,6 +1547,51 @@
         ],
         "responses": {
           "200": { "description": "Marked as unread" }
+        }
+      }
+    },
+
+    "/api/contact-messages/{id}/reply": {
+      "post": {
+        "tags": ["Contact Messages"],
+        "summary": "Reply to a contact message by email",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["replyText"],
+                "properties": {
+                  "replyText": { "type": "string", "maxLength": 5000, "example": "Thanks for reaching out. Let's schedule a call." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reply emailed and saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "emailSent": { "type": "boolean", "example": true },
+                    "message": { "$ref": "#/components/schemas/ContactMessage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Validation error" },
+          "404": { "description": "Message not found" },
+          "502": { "description": "Reply email could not be sent" }
         }
       }
     },
@@ -2297,11 +2520,11 @@
     "/api/import-export/export": {
       "get": {
         "tags": ["Import/Export"],
-        "summary": "Export all data",
+        "summary": "Export projects, skills, or a complete UPS snapshot",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
-          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["all", "projects", "skills", "settings"], "default": "all" } },
-          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv"], "default": "json" } }
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["all", "projects", "skills", "ups"], "default": "all" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["json", "csv", "ups"], "default": "json" } }
         ],
         "responses": {
           "200": { "description": "Exported data file" }
@@ -2319,9 +2542,10 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["file"],
+                "required": ["file", "type"],
                 "properties": {
-                  "file": { "type": "string", "format": "binary", "description": "Data file to preview" }
+                  "file": { "type": "string", "format": "binary", "description": "JSON or CSV data file to preview" },
+                  "type": { "type": "string", "enum": ["projects", "skills"] }
                 }
               }
             }
@@ -2343,9 +2567,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": ["type", "items"],
                 "properties": {
-                  "data": { "type": "object", "description": "Import data payload" },
-                  "overwrite": { "type": "boolean", "default": false }
+                  "type": { "type": "string", "enum": ["projects", "skills"] },
+                  "items": { "type": "array", "items": { "type": "object" } }
                 }
               }
             }
@@ -2357,10 +2582,10 @@
       }
     },
 
-    "/api/import-export/import-ups": {
+    "/api/import-export/preview-ups": {
       "post": {
         "tags": ["Import/Export"],
-        "summary": "Import UPS snapshot",
+        "summary": "Validate and preview a UPS snapshot without applying it",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "content": {
@@ -2376,7 +2601,34 @@
           }
         },
         "responses": {
-          "200": { "description": "UPS snapshot imported" }
+          "200": { "description": "Snapshot validation summary and collection counts" },
+          "400": { "description": "Invalid or unsupported snapshot" }
+        }
+      }
+    },
+
+    "/api/import-export/import-ups": {
+      "post": {
+        "tags": ["Import/Export"],
+        "summary": "Restore a UPS snapshot after creating an automatic restore point",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "UPS snapshot restored with automatic restore point" },
+          "400": { "description": "Invalid or unsupported snapshot" },
+          "500": { "description": "Restore failed; restorePointId is returned when recovery data exists" }
         }
       }
     },
@@ -2645,7 +2897,20 @@
         "summary": "Get security settings",
         "security": [{ "bearerAuth": [] }],
         "responses": {
-          "200": { "description": "Security settings", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SecuritySettings" } } } }
+          "200": {
+            "description": "Security settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "settings": { "$ref": "#/components/schemas/SecuritySettings" }
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "put": {
@@ -2653,6 +2918,7 @@
         "summary": "Update security settings",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": { "$ref": "#/components/schemas/SecuritySettings" }
@@ -2660,7 +2926,22 @@
           }
         },
         "responses": {
-          "200": { "description": "Security settings updated" }
+          "200": {
+            "description": "Security settings updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "settings": { "$ref": "#/components/schemas/SecuritySettings" },
+                    "message": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "No valid settings or validation failed" }
         }
       }
     },
@@ -2675,7 +2956,13 @@
             "description": "Active sessions",
             "content": {
               "application/json": {
-                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Session" } }
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "sessions": { "type": "array", "items": { "$ref": "#/components/schemas/Session" } }
+                  }
+                }
               }
             }
           }
@@ -2683,7 +2970,7 @@
       },
       "delete": {
         "tags": ["Security"],
-        "summary": "Revoke all sessions (force re-login)",
+        "summary": "Revoke all other sessions (keep the current session)",
         "security": [{ "bearerAuth": [] }],
         "responses": {
           "200": { "description": "All sessions revoked" }
@@ -2691,13 +2978,13 @@
       }
     },
 
-    "/api/security/sessions/{sessionIndex}": {
+    "/api/security/sessions/{sessionId}": {
       "delete": {
         "tags": ["Security"],
         "summary": "Revoke a specific session",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
-          { "name": "sessionIndex", "in": "path", "required": true, "schema": { "type": "integer" }, "description": "Session index from the sessions list" }
+          { "name": "sessionId", "in": "path", "required": true, "schema": { "type": "string" }, "description": "Session id from the active sessions list" }
         ],
         "responses": {
           "200": { "description": "Session revoked" },
@@ -2713,19 +3000,14 @@
         "security": [{ "bearerAuth": [] }],
         "responses": {
           "200": {
-            "description": "Security audit entries",
+            "description": "Security audit posture and checks",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "event": { "type": "string" },
-                      "ip": { "type": "string" },
-                      "userAgent": { "type": "string" },
-                      "timestamp": { "type": "string", "format": "date-time" }
-                    }
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "audit": { "$ref": "#/components/schemas/SecurityAudit" }
                   }
                 }
               }

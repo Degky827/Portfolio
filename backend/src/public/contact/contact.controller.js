@@ -4,6 +4,7 @@ const SiteSettings = require('../../shared/models/SiteSettings')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { syncContactSocial } = require('../../shared/utilities/socialSync')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 async function getContactContent(_req, res) {
   try {
@@ -88,7 +89,11 @@ async function updateContactContent(req, res) {
       try { await syncContactSocial(content.socialChannels) } catch (e) { console.error('[contact] syncContactSocial:', e.message) }
     }
 
+    emitToAll('contact:updated')
+    emitToAll('footer:updated')
     emitToAll('content:updated', { type: 'contact' })
+    emitToAll('content:updated', { type: 'footer' })
+    await syncCVContent(['personal'])
   } catch (error) {
     console.error('[contact] update error:', error.message, error.errors || '')
     res.status(500).json({ success: false, message: 'Failed to update contact content' })

@@ -83,7 +83,6 @@ customPageSchema.pre('findOneAndUpdate', function () {
   }
 })
 
-customPageSchema.index({ slug: 1 })
 customPageSchema.index({ status: 1 })
 customPageSchema.index({ createdAt: -1 })
 

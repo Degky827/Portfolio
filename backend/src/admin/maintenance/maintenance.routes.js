@@ -1,7 +1,13 @@
 const { Router } = require('express')
 const { authenticateToken } = require('../../shared/middleware/auth')
 const {
-  healthCheck, storageUsage, collectionStats, indexStatus, orphanFiles,
+  healthCheck,
+  storageUsage,
+  collectionStats,
+  indexStatus,
+  orphanFiles,
+  deleteOrphanFile,
+  cleanAllOrphanFiles,
 } = require('./maintenance.controller')
 
 const router = Router()
@@ -13,5 +19,7 @@ router.get('/storage', storageUsage)
 router.get('/collections', collectionStats)
 router.get('/indexes', indexStatus)
 router.get('/orphan-files', orphanFiles)
+router.delete('/orphan-files/file', deleteOrphanFile)
+router.delete('/orphan-files', cleanAllOrphanFiles)
 
 module.exports = router

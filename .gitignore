@@ -33,6 +33,10 @@ yarn-error.log*
 # Backups
 backend/backups/
 
+# Uploads
+uploads/
+backend/uploads/
+
 # Documentation
 docs/
 

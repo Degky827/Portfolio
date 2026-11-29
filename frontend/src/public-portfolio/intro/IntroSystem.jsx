@@ -1,9 +1,8 @@
-import { lazy, useCallback, useEffect, useRef, memo, Suspense, useMemo } from 'react'
+import { lazy, useEffect, useRef, memo, Suspense, useMemo } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, Vignette } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 import SafeEffectComposer from '../../components/projects3d/SafeEffectComposer'
-import { motion } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
 import { useIntro } from './IntroContext'
 import { useIntroAudio } from './audio/useIntroAudio'
@@ -136,7 +135,7 @@ function CameraController() {
 }
 
 function SceneRenderer() {
-  const { currentScene, sceneProgress, nextScene } = useIntro()
+  const { currentScene, sceneProgress } = useIntro()
   const audio = useIntroAudio()
   const hasPlayedAudio = useRef({})
 
@@ -163,15 +162,9 @@ function SceneRenderer() {
 
   const SceneComponent = SCENE_COMPONENTS[currentScene]
 
-  const handleSceneComplete = useCallback(() => {
-    nextScene()
-  }, [nextScene])
-
   return (
     <Suspense fallback={null}>
-      {SceneComponent && (
-        <SceneComponent progress={sceneProgress} onComplete={handleSceneComplete} />
-      )}
+      {SceneComponent && <SceneComponent progress={sceneProgress} />}
     </Suspense>
   )
 }
@@ -235,54 +228,67 @@ function IntroOverlay() {
   )
 }
 
+import WebGLErrorBoundary from '../../shared/components/WebGLErrorBoundary'
+
+function isPrivateRoute(pathname) {
+  return ['/login', '/admin', '/workspace'].some((route) => (
+    pathname === route || pathname.startsWith(`${route}/`)
+  ))
+}
+
 function IntroSystem() {
-  const { currentScene, introComplete, isPlaying, playIntro } = useIntro()
+  const { introComplete, isPlaying, playIntro } = useIntro()
   const { pathname } = useLocation()
+  const isHome = pathname === '/' || pathname === ''
+  const isPrivate = isPrivateRoute(pathname)
 
   useEffect(() => {
-    const isRoot = pathname === '/' || pathname === ''
-    const isPublic = !pathname.startsWith('/admin') && !pathname.startsWith('/workspace') && !pathname.startsWith('/login')
-    if (!introComplete && !isPlaying && isRoot && isPublic) {
+    if (!introComplete && !isPlaying && isHome && !isPrivate) {
       playIntro()
     }
-  }, [pathname, introComplete, isPlaying, playIntro])
+  }, [pathname, introComplete, isPlaying, isHome, isPrivate, playIntro])
 
-  const hideIntro = pathname.startsWith('/login') || pathname.startsWith('/admin') || pathname.startsWith('/workspace')
-  if (introComplete || hideIntro) return null
+  if (introComplete) {
+    return isHome && !isPrivate ? <IntroControls /> : null
+  }
+
+  if (!isHome || isPrivate || !isPlaying) return null
 
   return (
-    <div className="fixed inset-0 z-[9999]" style={{ backgroundColor: '#000000' }}>
-      <Canvas
-        camera={{ position: [0, 0.5, 5], fov: 50, near: 0.1, far: 100 }}
-        dpr={[1, 1.5]}
-        gl={{
-          antialias: true,
-          alpha: false,
-          powerPreference: 'high-performance',
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.3,
-        }}
-        style={{ background: '#000000' }}
-      >
-        <color attach="background" args={['#000000']} />
-        <fog attach="fog" args={['#000000', 6, 22]} />
+    <WebGLErrorBoundary fallback={null}>
+      <div className="fixed inset-0 z-[9999]" style={{ backgroundColor: '#000000' }}>
+        <Canvas
+          camera={{ position: [0, 0.5, 5], fov: 50, near: 0.1, far: 100 }}
+          dpr={[1, 1.5]}
+          gl={{
+            antialias: true,
+            alpha: false,
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.3,
+          }}
+          style={{ background: '#000000' }}
+        >
+          <color attach="background" args={['#000000']} />
+          <fog attach="fog" args={['#000000', 6, 22]} />
 
-        <CameraController />
-        <SceneRenderer />
-        <FloatingDust count={120} />
-        <PostProcessing />
-      </Canvas>
+          <CameraController />
+          <SceneRenderer />
+          <FloatingDust count={120} />
+          <PostProcessing />
+        </Canvas>
 
-      <IntroOverlay />
-      <IntroControls />
+        <IntroOverlay />
+        <IntroControls />
 
-      <div className="absolute top-5 left-5 z-50 font-mono text-[10px] tracking-[0.2em] uppercase" style={{ color: '#06b6d418' }}>
-        DESALEGN OS v3.0
+        <div className="absolute top-5 left-5 z-50 font-mono text-[10px] tracking-[0.2em] uppercase" style={{ color: '#06b6d418' }}>
+          DESALEGN OS v3.0
+        </div>
+        <div className="absolute top-5 right-5 z-50 font-mono text-[10px] tracking-[0.2em] uppercase" style={{ color: '#06b6d418' }}>
+          {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+        </div>
       </div>
-      <div className="absolute top-5 right-5 z-50 font-mono text-[10px] tracking-[0.2em] uppercase" style={{ color: '#06b6d418' }}>
-        {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-      </div>
-    </div>
+    </WebGLErrorBoundary>
   )
 }
 

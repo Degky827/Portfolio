@@ -34,6 +34,7 @@ const footerContentSchema = new mongoose.Schema({
   phoneNumber: { type: String, default: '' },
   phoneProtocol: { type: String, enum: ['tel', 'whatsapp', 'telegram', 'custom'], default: 'tel' },
   phoneCustomUrl: { type: String, default: '' },
+  contactFormEnabled: { type: Boolean, default: true },
 
   // ── Footer Bottom Bar ──
   copyrightText: { type: String, default: '' },

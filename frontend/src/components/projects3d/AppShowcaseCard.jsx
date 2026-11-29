@@ -1,70 +1,50 @@
-import { useRef, useState, useCallback, useMemo } from 'react'
-import { motion, useMotionValue, useTransform, useSpring, useMotionTemplate, AnimatePresence } from 'framer-motion'
-import { Star, Download, Globe, Play, Apple, Smartphone, Heart, BookOpen, ShoppingBag, MessageCircle, Wallet, Info, X, ExternalLink } from 'lucide-react'
+import { useRef, useState, useCallback } from 'react'
+import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion'
+import { Star, Smartphone, ExternalLink, Info } from 'lucide-react'
 import SmartphoneDevice from './SmartphoneDevice'
-import RotatingShowcasePlatform from './RotatingShowcasePlatform'
-import HolographicLighting from './HolographicLighting'
+import ProjectDetailsModal from './ProjectDetailsModal'
+import ProjectTechPill from './ProjectTechPill'
 
-const SPRING = { stiffness: 300, damping: 30, mass: 0.5 }
+const SPRING = { stiffness: 300, damping: 25, mass: 0.5 }
 
-const mobileIconMap = { Smartphone, Heart, BookOpen, ShoppingBag, MessageCircle, Wallet }
+// Flutter Icon
+const FlutterIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <path d="M14.28 2.06L3.92 12.42l3.41 3.41 13.78-13.77h-6.83z" fill="#02569B" />
+    <path d="M14.28 12.42L8.52 18.18l3.41 3.41 2.35-2.35 5.76-5.76h-5.76v-.06z" fill="#0175C2" />
+    <path d="M10.87 15.83l2.84 2.84h5.68l-5.68-5.68-2.84 2.84z" fill="#29B6F6" />
+  </svg>
+)
 
-function RatingStars({ rating, color }) {
-  return (
-    <div className="flex items-center justify-center gap-1.5">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <motion.div
-          key={star}
-          whileHover={{ scale: 1.2, rotate: 15 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-        >
-          <Star
-            size={12}
-            style={{ color: 'var(--text-primary)', fill: star <= Math.floor(rating) ? 'var(--text-primary)' : 'none' }}
-          />
-        </motion.div>
-      ))}
-      <span className="text-[10px] font-bold ml-1" style={{ color: 'var(--text-primary)' }}>{rating}</span>
-    </div>
-  )
-}
+// Apple Icon
+const AppleIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 4.14c.66-.8 1.11-1.92.99-3.04-1 .04-2.16.66-2.83 1.45-.59.68-1.11 1.77-.97 2.87 1.11.09 2.19-.57 2.81-1.28z" />
+  </svg>
+)
 
-function FeaturePills({ features, color }) {
-  return (
-    <div className="flex flex-wrap justify-center gap-1.5" role="list" aria-label="App features">
-      {features.map((feature, i) => (
-        <motion.span
-          key={i}
-          role="listitem"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.05 }}
-          className="px-2 py-0.5 text-[9px] font-medium rounded-full border transition-all duration-200"
-          style={{
-            background: `${color}12`,
-            color: `${color}cc`,
-            borderColor: `${color}25`,
-          }}
-        >
-          {feature}
-        </motion.span>
-      ))}
-    </div>
-  )
-}
+// GitHub Icon
+const GithubIcon = ({ size = 16, className = '' }) => (
+  <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+    />
+  </svg>
+)
 
-export default function AppShowcaseCard({ app, index, shouldReduceMotion, onOpen, getMediaUrl }) {
+export default function AppShowcaseCard({ app, index = 0, shouldReduceMotion, getMediaUrl }) {
   const cardRef = useRef(null)
   const [isHovered, setIsHovered] = useState(false)
-  const [showDetails, setShowDetails] = useState(false)
+  const [showModal, setShowModal] = useState(false)
 
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
 
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [8, -8]), SPRING)
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-8, 8]), SPRING)
-  const scale = useSpring(isHovered ? 1.02 : 1, SPRING)
-  const translateZ = useSpring(isHovered ? 30 : 0, SPRING)
+  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [5, -5]), SPRING)
+  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-5, 5]), SPRING)
+  const scale = useSpring(isHovered ? 1.015 : 1, SPRING)
 
   const handleMouseMove = useCallback((e) => {
     if (!cardRef.current) return
@@ -82,276 +62,215 @@ export default function AppShowcaseCard({ app, index, shouldReduceMotion, onOpen
     mouseY.set(0)
   }, [mouseX, mouseY])
 
-  const color = '#6366f1'
-  const thumbUrl = app.thumbnail ? (getMediaUrl ? getMediaUrl(app.thumbnail) : app.thumbnail) : ''
-  const floatDelay = useMemo(() => index * 0.4, [index])
+  const color = '#6C2BFF'
+  const thumbUrl = app?.thumbnail ? (getMediaUrl ? getMediaUrl(app.thumbnail) : app.thumbnail) : ''
+  const title = app?.title || 'Digital Grade Report Locker'
+  const desc = app?.shortDescription || app?.description || 'A modern mobile application for grade reports and student services.'
+  const rating = app?.rating || 4.5
+  const liveUrl = app?.appUrl || app?.liveDemoUrl || app?.liveUrl || ''
+  const repoUrl = app?.githubUrl || app?.repoUrl || ''
 
-  const platformIcon = app.platform === 'iOS' ? Apple : app.platform === 'Android' ? Play : Globe
-  const platformLabel = app.platform === 'iOS' ? 'iOS' : app.platform === 'Android' ? 'Android' : 'Web'
+  const techs = (app?.features && app?.features.length > 0)
+    ? app.features
+    : (app?.tags || ['Flutter', 'Dart', 'Firebase', 'Mobile UI'])
 
-  // Calculate alternating slide direction: even indices slide from left, odd from right
-  const slideDirection = index % 2 === 0 ? -60 : 60
+  // Alternating entry offsets: cards arrive in distinct ordered positions
+  const initialOffset = index % 3 === 0 ? { x: -35, y: 35 } : index % 3 === 1 ? { x: 0, y: 55 } : { x: 35, y: 35 }
 
   return (
-    <motion.div
-      ref={cardRef}
-      variants={{
-        hidden: { 
-          opacity: 0, 
-          x: shouldReduceMotion ? 0 : slideDirection,
-          y: 0 
-        },
-        visible: {
-          opacity: 1,
-          x: 0,
-          y: 0,
-          transition: {
-            type: 'spring',
-            stiffness: 100,
-            damping: 15,
-            delay: shouldReduceMotion ? 0 : index * 0.15,
-          },
-        },
-      }}
-      custom={index}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        rotateX,
-        rotateY,
-        scale,
-        translateZ,
-        transformStyle: 'preserve-3d',
-      }}
-      animate={{ y: [0, -6, 0] }}
-      transition={{
-        y: { duration: 5 + index * 0.5, repeat: Infinity, ease: 'easeInOut', delay: floatDelay },
-      }}
-      className="relative group cursor-pointer flex flex-col items-center"
-      role="button"
-      tabIndex={0}
-      aria-label={app.title}
-    >
-      {/* Card container */}
-      <div
-        className="relative rounded-3xl overflow-hidden transition-all duration-500 w-full max-w-[280px]"
-        style={{
-          background: `linear-gradient(145deg, ${color}08 0%, rgba(255,255,255,0.06) 30%, rgba(255,255,255,0.03) 70%, ${color}05 100%)`,
-          backdropFilter: 'blur(20px)',
-          border: `1px solid ${isHovered ? `${color}30` : 'rgba(255,255,255,0.08)'}`,
-          boxShadow: isHovered
-            ? `0 20px 60px rgba(0,0,0,0.3), 0 0 30px ${color}10`
-            : '0 8px 32px rgba(0,0,0,0.2)',
-        }}
-      >
-        {/* Holographic lighting */}
-        <HolographicLighting color={color} isHovered={isHovered} />
-
-        {/* Content */}
-        <div className="relative z-10 pt-8 pb-6 px-4 flex flex-col items-center">
-          {/* Smartphone device */}
-          <div className="relative mb-6">
-            <SmartphoneDevice
-              app={app}
-              isHovered={isHovered}
-              mouseX={mouseX}
-              mouseY={mouseY}
-              color={color}
-              thumbUrl={thumbUrl}
-            />
-          </div>
-
-          {/* Rotating platform */}
-          <div className="relative -mt-4 mb-4">
-            <RotatingShowcasePlatform color={color} isHovered={isHovered} />
-          </div>
-
-          {/* App info */}
-          <div className="text-center space-y-3 w-full">
-            {/* Title */}
-            <h3 className="text-sm sm:text-base font-bold leading-tight font-display line-clamp-2 text-white">
-              {app.title}
-            </h3>
-
-            {/* Platform badge */}
-            <div className="flex items-center justify-center gap-2">
-              <div
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider"
-                style={{
-                  background: `${color}15`,
-                  color: color,
-                  border: `1px solid ${color}25`,
-                }}
-              >
-                {(() => {
-                  const PlatformIcon = platformIcon
-                  return <><PlatformIcon size={10} /> {platformLabel}</>
-                })()}
+    <>
+      <div className="relative flex flex-col items-center justify-between p-1 sm:p-2 select-none w-full h-full">
+        {/* ── 3D Thin Mobile-Shaped Card Container ── */}
+        <motion.div
+          ref={cardRef}
+          initial={{ opacity: 0, x: shouldReduceMotion ? 0 : initialOffset.x, y: shouldReduceMotion ? 0 : initialOffset.y, scale: 0.92 }}
+          whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{
+            duration: 0.65,
+            delay: shouldReduceMotion ? 0 : index * 0.14,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          onMouseMove={handleMouseMove}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          style={{
+            rotateX: shouldReduceMotion ? 0 : rotateX,
+            rotateY: shouldReduceMotion ? 0 : rotateY,
+            scale,
+            transformStyle: 'preserve-3d',
+            perspective: 1000,
+          }}
+          className="relative z-10 w-full max-w-[300px] sm:max-w-[315px] mx-auto flex-1 flex flex-col justify-between"
+        >
+          {/* Mobile Chassis Body - Thin Rounded Smartphone Silhouette */}
+          <div
+            className="w-full h-full rounded-[38px] p-3 sm:p-3.5 bg-[#f8fafc] dark:bg-[#111827] border-2 border-slate-300 dark:border-slate-800 flex flex-col justify-between transition-all duration-300"
+            style={{
+              boxShadow: isHovered
+                ? '0 18px 40px rgba(0, 0, 0, 0.2), 0 4px 12px rgba(0, 0, 0, 0.1)'
+                : '0 10px 25px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04)',
+            }}
+          >
+            {/* Top: Mobile Speaker / Dynamic Island */}
+            <div className="flex items-center justify-center mb-2">
+              <div className="w-16 h-3.5 rounded-full bg-slate-900 dark:bg-black border border-slate-700/60 flex items-center justify-center gap-1.5 shadow-inner">
+                <div className="w-1.5 h-1.5 rounded-full bg-slate-800 ring-1 ring-slate-600/50" />
+                <div className="w-4 h-1 rounded-full bg-slate-800" />
               </div>
             </div>
 
-            {/* Rating */}
-            <RatingStars rating={app.rating} color={color} />
-
-            {/* Features */}
-            <FeaturePills features={app.features} color={color} />
-
-            {/* Action buttons */}
-            <div className="flex items-center justify-center gap-2 mt-3">
-              {app.repoUrl && app.repoUrl !== '#' && (
-                <a
-                  href={app.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold rounded-lg transition-all duration-200 hover:scale-105"
-                  style={{
-                    background: `${color}15`,
-                    color: color,
-                    border: `1px solid ${color}25`,
-                  }}
-                  onClick={(e) => e.stopPropagation()}
+            {/* Top: 3D Smartphone Device Screen Stage */}
+            <div className="relative w-full h-[255px] sm:h-[270px] rounded-[24px] overflow-hidden mb-3 bg-slate-950 flex items-center justify-center shadow-inner shrink-0 border border-slate-800">
+              {/* Flutter badge */}
+              <div className="absolute top-2 left-2 z-20">
+                <div
+                  className="w-6 h-6 rounded-lg bg-white/95 dark:bg-slate-800/95 shadow-sm flex items-center justify-center p-0.5 border border-white/60"
+                  title="Built with Flutter"
                 >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/>
-                  </svg>
-                  GitHub
-                </a>
-              )}
-              <button
-                className="flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-semibold rounded-lg transition-all duration-200 hover:scale-105"
-                style={{
-                  background: showDetails ? `${color}25` : `${color}15`,
-                  color: color,
-                  border: `1px solid ${showDetails ? `${color}40` : `${color}25`}`,
-                }}
-                onClick={(e) => { e.stopPropagation(); setShowDetails(!showDetails) }}
-              >
-                {showDetails ? <X size={12} /> : <Info size={12} />}
-                {showDetails ? 'Close' : 'Details'}
-              </button>
+                  <FlutterIcon size={14} />
+                </div>
+              </div>
+
+              {/* iOS badge */}
+              <div className="absolute top-2 right-2 z-20">
+                <div
+                  className="w-6 h-6 rounded-lg bg-white/95 dark:bg-slate-800/95 shadow-sm flex items-center justify-center p-0.5 border border-white/60 text-slate-800 dark:text-slate-100"
+                  title="iOS & Android Supported"
+                >
+                  <AppleIcon size={13} />
+                </div>
+              </div>
+
+              {/* The 3D phone device scaled to fit the mobile frame */}
+              <div className="transform scale-[0.56] sm:scale-[0.59] origin-center -my-20">
+                <SmartphoneDevice
+                  app={app}
+                  isHovered={isHovered}
+                  mouseX={mouseX}
+                  mouseY={mouseY}
+                  color={color}
+                  thumbUrl={thumbUrl}
+                />
+              </div>
             </div>
 
-            {/* CTA button */}
-            <motion.a
-              href={app.appUrl}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              whileHover={{ scale: 1.03, y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              className="inline-flex items-center gap-1.5 px-5 py-2 text-[11px] font-bold rounded-full transition-all duration-200 mt-2"
-              style={{
-                background: `linear-gradient(135deg, ${color} 0%, ${color}cc 100%)`,
-                color: 'white',
-                boxShadow: isHovered ? `0 8px 24px ${color}40` : `0 4px 12px ${color}25`,
-              }}
-              aria-label={`Open ${app.title}`}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Download size={12} />
-              Open App
-            </motion.a>
-          </div>
-        </div>
-
-        {/* Expanded Details Card */}
-        <AnimatePresence>
-          {showDetails && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: 'easeInOut' }}
-              className="relative z-10 overflow-hidden"
-            >
-              <div className="px-4 pb-6 pt-4 border-t border-white/10">
-                {/* Full Description */}
-                <div className="mb-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: color }}>
-                    Description
-                  </h4>
-                  <p className="text-[11px] leading-relaxed whitespace-pre-wrap" style={{ color: '#d1d5db' }}>
-                    {app.description}
-                  </p>
+            {/* Bottom: Card Content with Name, Status, and Action Buttons */}
+            <div className="px-1 text-left flex-1 flex flex-col justify-between pt-1">
+              <div>
+                {/* Header Tag + Rating */}
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    <Smartphone size={12} className="text-indigo-500" />
+                    <span>Mobile App</span>
+                  </div>
+                  <div className="flex items-center gap-1 text-amber-500 font-extrabold text-xs">
+                    <Star size={12} className="fill-amber-400 text-amber-500" />
+                    <span>{rating}</span>
+                  </div>
                 </div>
 
-                {/* All Features */}
-                {app.features && app.features.length > 0 && (
-                  <div className="mb-4">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: color }}>
-                      Features
-                    </h4>
-                    <div className="flex flex-wrap gap-1">
-                      {app.features.map((feature, i) => (
-                        <span
-                          key={i}
-                          className="px-2 py-0.5 text-[9px] font-medium rounded-full"
-                          style={{
-                            background: `${color}12`,
-                            color: `${color}cc`,
-                            border: `1px solid ${color}25`,
-                          }}
-                        >
-                          {feature}
-                        </span>
-                      ))}
-                    </div>
+                {/* Headline & Status Badge */}
+                <div className="flex items-start justify-between gap-1.5 mb-1.5">
+                  <h3
+                    className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight select-none line-clamp-1 leading-snug flex-1"
+                    title={title}
+                  >
+                    {title}
+                  </h3>
+
+                  {/* Status Indicator Badge */}
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>{app?.status || 'Active'}</span>
+                  </span>
+                </div>
+
+                {/* Technologies / Languages with Auto Brand Icons */}
+                {techs && techs.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 mb-2">
+                    {techs.slice(0, 4).map((tech, i) => (
+                      <ProjectTechPill key={i} name={tech} size="sm" />
+                    ))}
+                    {techs.length > 4 && (
+                      <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
+                        +{techs.length - 4}
+                      </span>
+                    )}
                   </div>
                 )}
+              </div>
 
-                {/* App Links */}
-                <div className="flex items-center gap-2">
-                  {app.repoUrl && app.repoUrl !== '#' && (
+              {/* Bottom Actions Section */}
+              <div className="mt-2.5">
+                {/* Inset Divider Line */}
+                <div className="h-[1px] w-full bg-slate-200 dark:bg-slate-700/80 mb-2.5" />
+
+                {/* 3D Action Buttons Row */}
+                <div className="flex items-center gap-1.5">
+                  {/* 1. View App Button */}
+                  {liveUrl && liveUrl !== '#' && (
                     <a
-                      href={app.repoUrl}
+                      href={liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center gap-1 px-3 py-1.5 text-[10px] font-semibold rounded-lg transition-all duration-200 hover:scale-105"
+                      className="flex-1 py-2 px-2.5 rounded-xl bg-[#1e293b] hover:bg-[#0f172a] text-white text-xs font-bold flex items-center justify-center gap-1 active:translate-y-0.5 transition-all select-none cursor-pointer"
                       style={{
-                        background: `${color}15`,
-                        color: color,
-                        border: `1px solid ${color}25`,
+                        boxShadow: '0 3.5px 0 #0a0d11, 0 5px 12px rgba(0,0,0,0.3)',
                       }}
+                      aria-label={`View app ${title}`}
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/>
-                      </svg>
-                      GitHub
+                      <ExternalLink size={13} />
+                      <span>App</span>
                     </a>
                   )}
-                  <a
-                    href={app.appUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 px-3 py-1.5 text-[10px] font-semibold rounded-lg transition-all duration-200 hover:scale-105"
+
+                  {/* 2. Circular Coin Button: [ GitHub ] */}
+                  {repoUrl && repoUrl !== '#' && (
+                    <a
+                      href={repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-9 h-9 rounded-full bg-white dark:bg-[#1e293b] text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center active:translate-y-0.5 transition-all select-none cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700"
+                      style={{
+                        boxShadow: '0 3px 0 #cbd5e1, 0 3px 8px rgba(0,0,0,0.08)',
+                      }}
+                      title="View Source Code"
+                      aria-label={`Source code for ${title}`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <GithubIcon size={15} />
+                    </a>
+                  )}
+
+                  {/* 3. Solid Pill Button: [ Details ] */}
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(true)}
+                    className="py-2 px-2.5 rounded-xl bg-white dark:bg-[#1e293b] text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1 active:translate-y-0.5 transition-all select-none cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700"
                     style={{
-                      background: `linear-gradient(135deg, ${color} 0%, ${color}cc 100%)`,
-                      color: 'white',
+                      boxShadow: '0 3px 0 #cbd5e1, 0 3px 8px rgba(0,0,0,0.08)',
                     }}
+                    title="View full project details"
                   >
-                    <ExternalLink size={12} />
-                    Open App
-                  </a>
+                    <Info size={13} />
+                    <span>Details</span>
+                  </button>
                 </div>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Bottom ambient glow */}
-        <motion.div
-          className="absolute -bottom-10 left-1/2 -translate-x-1/2 w-32 h-20 rounded-full pointer-events-none z-0"
-          style={{
-            background: `radial-gradient(ellipse, ${color}15 0%, transparent 70%)`,
-            filter: 'blur(20px)',
-          }}
-          animate={{
-            opacity: isHovered ? [0.3, 0.6, 0.3] : 0.1,
-            scaleX: isHovered ? [1, 1.2, 1] : 1,
-          }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-        />
+            </div>
+          </div>
+        </motion.div>
       </div>
-    </motion.div>
+
+      {/* Details Modal */}
+      <ProjectDetailsModal
+        project={app}
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        getMediaUrl={getMediaUrl}
+      />
+    </>
   )
 }

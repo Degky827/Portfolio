@@ -6,6 +6,7 @@ const SiteSettings = require('../../shared/models/SiteSettings')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { syncHomeSocial } = require('../../shared/utilities/socialSync')
 const { emitToAll } = require('../../infrastructure/socket')
+const { syncCVContent } = require('../../shared/services/cvSyncService')
 
 const socialKeys = [
   'github', 'linkedin', 'telegram', 'twitter',
@@ -58,6 +59,7 @@ async function publishHomeContent(req, res) {
     await auditLog({ userId: req.user?._id, action: 'PUBLISH', resource: 'HomeContent', resourceId: content._id, details: { publishedAt: content.lastPublishedAt }, req })
     emitToAll('content:updated', { type: 'homepage' })
     emitToAll('home-content:updated')
+    await syncCVContent(['personal', 'summary', 'achievements'])
   } catch (error) {
     console.error('[homepage] publish error:', error)
     res.status(500).json({ success: false, message: 'Failed to publish content' })
@@ -133,6 +135,37 @@ async function updateHomeContent(req, res) {
           openNewTab: Boolean(b.openNewTab),
           icon: b.icon || 'ArrowRight',
         }))
+      }
+      if (h.leftButton !== undefined) {
+        content.hero.leftButton = {
+          text: h.leftButton.text !== undefined ? String(h.leftButton.text) : (content.hero.leftButton?.text ?? 'View Work'),
+          subtitle: h.leftButton.subtitle !== undefined ? String(h.leftButton.subtitle) : (content.hero.leftButton?.subtitle ?? 'Portfolio'),
+          link: h.leftButton.link !== undefined ? String(h.leftButton.link) : (content.hero.leftButton?.link ?? '#projects'),
+          icon: h.leftButton.icon !== undefined ? String(h.leftButton.icon) : (content.hero.leftButton?.icon ?? 'Briefcase'),
+          visible: h.leftButton.visible !== undefined ? Boolean(h.leftButton.visible) : true,
+        }
+      }
+      if (h.rightButton !== undefined) {
+        content.hero.rightButton = {
+          text: h.rightButton.text !== undefined ? String(h.rightButton.text) : (content.hero.rightButton?.text ?? 'Contact Me'),
+          subtitle: h.rightButton.subtitle !== undefined ? String(h.rightButton.subtitle) : (content.hero.rightButton?.subtitle ?? 'Get In Touch'),
+          link: h.rightButton.link !== undefined ? String(h.rightButton.link) : (content.hero.rightButton?.link ?? '#contact'),
+          icon: h.rightButton.icon !== undefined ? String(h.rightButton.icon) : (content.hero.rightButton?.icon ?? 'Send'),
+          visible: h.rightButton.visible !== undefined ? Boolean(h.rightButton.visible) : true,
+        }
+      }
+      if (h.monitorScreen !== undefined) {
+        content.hero.monitorScreen = {
+          mode: h.monitorScreen.mode || content.hero.monitorScreen?.mode || 'code',
+          code: h.monitorScreen.code !== undefined ? String(h.monitorScreen.code) : (content.hero.monitorScreen?.code ?? ''),
+          codeLanguage: h.monitorScreen.codeLanguage || content.hero.monitorScreen?.codeLanguage || 'javascript',
+          textTitle: h.monitorScreen.textTitle !== undefined ? String(h.monitorScreen.textTitle) : (content.hero.monitorScreen?.textTitle ?? ''),
+          textContent: h.monitorScreen.textContent !== undefined ? String(h.monitorScreen.textContent) : (content.hero.monitorScreen?.textContent ?? ''),
+          imageUrl: h.monitorScreen.imageUrl !== undefined ? String(h.monitorScreen.imageUrl) : (content.hero.monitorScreen?.imageUrl ?? ''),
+          videoUrl: h.monitorScreen.videoUrl !== undefined ? String(h.monitorScreen.videoUrl) : (content.hero.monitorScreen?.videoUrl ?? ''),
+          soonTitle: h.monitorScreen.soonTitle !== undefined ? String(h.monitorScreen.soonTitle) : (content.hero.monitorScreen?.soonTitle ?? 'Coming Soon'),
+          soonMessage: h.monitorScreen.soonMessage !== undefined ? String(h.monitorScreen.soonMessage) : (content.hero.monitorScreen?.soonMessage ?? 'New project showcase loading...'),
+        }
       }
       if (h.profilePhoto) {
         content.hero.profilePhoto = {
@@ -313,19 +346,12 @@ async function updateHomeContent(req, res) {
 
     await content.save()
 
-    // Sync draft to publishedContent so public site shows latest data
-    const draftForPublic = content.toObject()
-    delete draftForPublic._id
-    delete draftForPublic.__v
-    delete draftForPublic.createdAt
-    delete draftForPublic.updatedAt
-    content.publishedContent = draftForPublic
-    await content.save()
-
     res.json({ success: true, content })
     await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'HomeContent', resourceId: content._id, details: { updatedFields: Object.keys(body) }, req })
-    emitToAll('home-content:updated')
+    // Emit content update for public visitors and draft update for admin preview listeners
     emitToAll('content:updated', { type: 'homepage' })
+    emitToAll('home-content:updated')
+    emitToAll('home-content:draft-updated')
 
     const updatedName = body.hero?.fullName
     if (updatedName !== undefined) {

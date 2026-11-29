@@ -6,122 +6,92 @@ import * as THREE from 'three'
 /**
  * Speaker
  *
- * Desktop speaker with pulsing RGB ring light.
+ * Studio monitor desktop speaker matching Image 1:
+ * - Sleek matte black cabinet
+ * - Circular glowing electric cyan-blue (#00C8FF) driver ring
  */
 export default function Speaker({ position = [0, 0, 0], side = 'left' }) {
   const workspace = useWorkspace()
-  const ringRef = useRef()
-  const purpleColor = useMemo(() => new THREE.Color('#8b5cf6'), [])
-  const cyanColor = useMemo(() => new THREE.Color('#22d3ee'), [])
-  const bodyColor = useMemo(() => new THREE.Color('#0f0a2a'), [])
+  const wooferRingRef = useRef()
 
-  const mirrorX = side === 'right' ? -1 : 1
+  const cyanNeon = useMemo(() => new THREE.Color('#00A3FF'), [])
+  const cyanCore = useMemo(() => new THREE.Color('#70D6FF'), [])
+  const blueGlow = useMemo(() => new THREE.Color('#0077EE'), [])
+  const bodyColor = useMemo(() => new THREE.Color('#0a0c10'), [])
+  const baffleColor = useMemo(() => new THREE.Color('#06070a'), [])
+  const coneColor = useMemo(() => new THREE.Color('#101217'), [])
+
+  // Inward rotation slightly towards user (matching acoustic studio monitors)
+  const inwardRotation = side === 'left' ? 0.15 : -0.15
 
   useFrame((state) => {
-    if (!ringRef.current) return
+    if (!wooferRingRef.current) return
     const t = state.clock.getElapsedTime()
-    ringRef.current.material.emissiveIntensity = 1.5 + Math.sin(t * 2) * 0.5
+    wooferRingRef.current.material.emissiveIntensity = 1.8 + Math.sin(t * 2.0) * 0.25
   })
 
   return (
-    <group position={position} scale={[mirrorX, 1, 1]}>
-      {/* Speaker body */}
-      <mesh position={[0, 0.45, 0]} castShadow>
-        <boxGeometry args={[0.2, 0.9, 0.2]} />
+    <group position={position} rotation={[0, inwardRotation, 0]}>
+      {/* ── Speaker Cabinet in Matte Charcoal Black ── */}
+      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.24, 0.44, 0.24]} />
         <meshStandardMaterial
           color={bodyColor}
-          roughness={0.3}
-          metalness={0.7}
+          roughness={0.45}
+          metalness={0.4}
         />
       </mesh>
 
-      {/* Speaker grille - front */}
-      <mesh position={[0, 0.45, 0.101]}>
-        <planeGeometry args={[0.18, 0.85]} />
+      {/* ── Front Baffle in Deep Charcoal Black ── */}
+      <mesh position={[0, 0.22, 0.121]} castShadow>
+        <planeGeometry args={[0.22, 0.42]} />
         <meshStandardMaterial
-          color="#0a0520"
-          roughness={0.5}
+          color={baffleColor}
+          roughness={0.35}
           metalness={0.3}
         />
       </mesh>
 
-      {/* Grille pattern lines */}
-      {[-0.3, -0.15, 0, 0.15, 0.3].map((y, i) => (
-        <mesh key={i} position={[0, 0.45 + y, 0.102]}>
-          <boxGeometry args={[0.16, 0.008, 0.001]} />
+      {/* ── Tweeter (Top small driver at y = 0.32) ── */}
+      <group position={[0, 0.32, 0.122]}>
+        <mesh>
+          <ringGeometry args={[0.024, 0.038, 32]} />
+          <meshStandardMaterial color="#1f212a" roughness={0.5} metalness={0.6} />
+        </mesh>
+        <mesh position={[0, 0, 0.004]}>
+          <sphereGeometry args={[0.016, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#0a0a0d" roughness={0.2} metalness={0.8} />
+        </mesh>
+      </group>
+
+      {/* ── Woofer (Bottom driver with Electric Cyan-Blue Halo Ring matching Image 2) ── */}
+      <group position={[0, 0.15, 0.122]}>
+        {/* Outer illuminated halo ring */}
+        <mesh ref={wooferRingRef}>
+          <ringGeometry args={[0.060, 0.090, 40]} />
           <meshStandardMaterial
-            color={bodyColor}
-            roughness={0.4}
+            color={cyanCore}
+            emissive={cyanNeon}
+            emissiveIntensity={1.8}
+            side={THREE.DoubleSide}
           />
         </mesh>
-      ))}
+        {/* Dark inner acoustic cone */}
+        <mesh position={[0, 0, -0.008]}>
+          <cylinderGeometry args={[0.058, 0.026, 0.020, 28]} />
+          <meshStandardMaterial color={coneColor} roughness={0.55} />
+        </mesh>
+        {/* Center dust cap */}
+        <mesh position={[0, 0, 0.002]}>
+          <sphereGeometry args={[0.022, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial color="#06070a" roughness={0.25} />
+        </mesh>
+      </group>
 
-      {/* RGB ring light - top */}
-      <mesh ref={ringRef} position={[0, 0.82, 0.101]}>
-        <ringGeometry args={[0.04, 0.06, 32]} />
-        <meshStandardMaterial
-          color={cyanColor}
-          emissive={cyanColor}
-          emissiveIntensity={2}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* Volume knob glow */}
-      <mesh position={[0, 0.15, 0.101]}>
-        <circleGeometry args={[0.03, 16]} />
-        <meshStandardMaterial
-          color={purpleColor}
-          emissive={purpleColor}
-          emissiveIntensity={2}
-        />
-      </mesh>
-
-      {/* Side accent strip */}
-      <mesh position={[0.101, 0.45, 0]}>
-        <boxGeometry args={[0.01, 0.85, 0.01]} />
-        <meshStandardMaterial
-          color={purpleColor}
-          emissive={purpleColor}
-          emissiveIntensity={1.5}
-        />
-      </mesh>
-
-      {/* Speaker internal glow */}
-      <pointLight
-        position={[0, 0.45, 0.15]}
-        intensity={0.2}
-        color={purpleColor}
-        distance={1}
-      />
-
-      {/* Base pad */}
-      <mesh position={[0, 0.01, 0]}>
-        <boxGeometry args={[0.22, 0.02, 0.22]} />
-        <meshStandardMaterial
-          color={bodyColor}
-          roughness={0.2}
-          metalness={0.8}
-        />
-      </mesh>
-
-      {/* Clickable hitbox */}
-      <mesh
-        position={[0, 0.45, 0]}
-          onClick={(e) => {
-            e.stopPropagation()
-            workspace?.openByObject?.(side === 'right' ? 'speaker-right' : 'speaker')
-          }}
-        onPointerOver={(e) => {
-          e.stopPropagation()
-          document.body.style.cursor = 'pointer'
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = 'auto'
-        }}
-      >
-        <boxGeometry args={[0.25, 1, 0.25]} />
-        <meshStandardMaterial transparent opacity={0} depthWrite={false} />
+      {/* ── Bottom LED Status Indicator Dot in Electric Cyan ── */}
+      <mesh position={[0, 0.024, 0.123]}>
+        <circleGeometry args={[0.0035, 14]} />
+        <meshBasicMaterial color={cyanNeon} />
       </mesh>
     </group>
   )

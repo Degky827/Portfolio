@@ -1,586 +1,974 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Save, RefreshCw, Plus, Trash2, ArrowUp, ArrowDown,
-  Award, Eye, EyeOff, Link, GripVertical, Terminal,
-  BookOpen, Cpu, Globe, Zap, Code2, X, GraduationCap, Target,
-  Briefcase, CheckCircle,
+  Save, RefreshCw, Undo2, ExternalLink, Send as SendIcon,
+  Eye, Type, Layers, Image as ImageIcon, Upload,
+  GraduationCap, Briefcase, Gem, Target, BookOpen,
+  Award, Cpu, Code2, Globe, Zap, Terminal, Sparkles,
+  Check, X, Plus, Trash2, CheckCircle2,
 } from 'lucide-react'
-import ReactQuill from 'react-quill'
-import 'react-quill/dist/quill.snow.css'
-import PageHeader from '../shared/PageHeader'
 import Toast from '../shared/Toast'
-import ConfirmModal from '../shared/ConfirmModal'
-import ImageUpload from '../shared/ImageUpload'
-import { getAboutContent, updateAboutContent } from '../../shared/services/aboutService'
+import RichTextarea from '../shared/RichTextarea'
+import {
+  getAboutContentDraft,
+  updateAboutContent,
+  publishAboutContent,
+} from '../../shared/services/aboutService'
+import { uploadMedia } from '../../shared/services/mediaService'
 import { getMediaUrl } from '../../shared/services/api'
+import About from '../../public-portfolio/pages/sections/About'
 
-const STORY_PILLARS = [
-  { key: 'educationBackground', title: 'Education & Background', icon: GraduationCap, color: 'indigo' },
-  { key: 'professionalFocus', title: 'Professional Focus', icon: Briefcase, color: 'cyan' },
-  { key: 'expertiseAreas', title: 'Expertise Areas', icon: Cpu, color: 'violet' },
-  { key: 'missionApproach', title: 'Mission & Approach', icon: Target, color: 'emerald' },
+const TABS = [
+  { id: 'preview', label: 'Live Preview', icon: Eye, description: 'Interactive draft preview of the About section' },
+  { id: 'header', label: 'Title & Description', icon: Type, description: 'Section title, subtitle, and location' },
+  { id: 'pillars', label: 'Four Cards Editor', icon: Layers, description: 'Education, Focus, Expertise, and Mission cards' },
+  { id: 'photo', label: 'Photo & Bottom Bar', icon: ImageIcon, description: 'Full-length photo, top space fix & editable bottom identity bar' },
 ]
 
-const PILLAR_COLORS = {
-  indigo: { bg: 'bg-indigo-50 dark:bg-indigo-500/10', text: 'text-indigo-600 dark:text-indigo-400', border: 'border-indigo-200 dark:border-indigo-800' },
-  cyan: { bg: 'bg-cyan-50 dark:bg-cyan-500/10', text: 'text-cyan-600 dark:text-cyan-400', border: 'border-cyan-200 dark:border-cyan-800' },
-  violet: { bg: 'bg-violet-50 dark:bg-violet-500/10', text: 'text-violet-600 dark:text-violet-400', border: 'border-violet-200 dark:border-violet-800' },
-  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400', border: 'border-emerald-200 dark:border-emerald-800' },
-}
-
-const PILLAR_ICONS_HTML = ['🎓', '💼', '⚡', '🎯']
-
-const quillModules = {
-  toolbar: [
-    [{ header: [2, 3, false] }],
-    ['bold', 'italic', 'underline', 'strike'],
-    [{ color: [] }, { background: [] }],
-    [{ list: 'ordered' }, { list: 'bullet' }],
-    ['blockquote', 'code-block'],
-    [{ align: [] }],
-    ['link', 'image'],
-    ['clean'],
-  ],
-}
-
-const quillFormats = [
-  'header', 'bold', 'italic', 'underline', 'strike',
-  'color', 'background',
-  'list', 'bullet', 'blockquote', 'code-block',
-  'align', 'link', 'image',
+const ICON_OPTIONS = [
+  { id: 'GraduationCap', label: 'Education', icon: GraduationCap },
+  { id: 'Briefcase', label: 'Briefcase', icon: Briefcase },
+  { id: 'Gem', label: 'Gem', icon: Gem },
+  { id: 'Target', label: 'Target', icon: Target },
+  { id: 'BookOpen', label: 'Book', icon: BookOpen },
+  { id: 'Award', label: 'Award', icon: Award },
+  { id: 'Cpu', label: 'System', icon: Cpu },
+  { id: 'Code2', label: 'Code', icon: Code2 },
+  { id: 'Globe', label: 'Globe', icon: Globe },
+  { id: 'Zap', label: 'Zap', icon: Zap },
+  { id: 'Terminal', label: 'Terminal', icon: Terminal },
+  { id: 'Sparkles', label: 'Sparkles', icon: Sparkles },
 ]
 
-/* ─── Shared Components ─── */
+const defaultPillars = [
+  {
+    id: 'education',
+    number: '01.',
+    title: 'Education & Background',
+    icon: 'GraduationCap',
+    description: "I hold a Bachelor's degree in Computer Science, providing a deep foundation in both software systems and digital protection.",
+    details: [
+      'Bachelor of Science in Computer Science from Bahir Dar University (BDU)',
+      'Strong theoretical foundation in algorithms, data structures & operating systems',
+      'Specialized training in software architecture & enterprise cyber-defense',
+    ],
+    targetUrl: '/skills',
+    targetLabel: 'View Academic & Tech Stack',
+    position: 'top-left',
+  },
+  {
+    id: 'focus',
+    number: '02.',
+    title: 'Professional Focus',
+    icon: 'Briefcase',
+    description: 'I specialize in full-stack development and secure network architecture, bridging the gap between elegant user experiences and robust back-end security.',
+    details: [
+      'End-to-End Web Applications: React, Vite, Node.js, Express, MongoDB & Tailwind',
+      'Network Infrastructure: Secure routing, VLAN configurations, VPNs & firewall policies',
+      'Clean Code Architecture: RESTful & WebSocket real-time systems, modular codebases',
+    ],
+    targetUrl: '/experience',
+    targetLabel: 'Explore Experience Timeline',
+    position: 'bottom-left',
+  },
+  {
+    id: 'expertise',
+    number: '03.',
+    title: 'Expertise Areas',
+    icon: 'Gem',
+    description: 'From designing scalable cloud infrastructures to crafting interactive front-end applications, I focus on delivering performance-driven technology solutions.',
+    details: [
+      'Interactive 3D & Modern UI: Three.js, React Three Fiber, Framer Motion animations',
+      'Scalable Backend Services: Distributed APIs, JWT auth, MongoDB indexing & Docker',
+      'Performance & SEO: Sub-second initial render, responsive mobile-first layouts',
+    ],
+    targetUrl: '/projects',
+    targetLabel: 'View Featured Projects',
+    position: 'top-right',
+  },
+  {
+    id: 'mission',
+    number: '04.',
+    title: 'Mission & Approach',
+    icon: 'Target',
+    description: 'My approach combines clean code practices with a security-first mindset, ensuring that every digital product I build is safe, reliable, and user-focused.',
+    details: [
+      'Security-First Engineering: Proactive threat prevention, data sanitization & zero-trust',
+      'Human-Centered Design: Intuitive navigation, aesthetic precision & accessible UI',
+      'Continuous Innovation: Constantly exploring bleeding-edge web & networking tech',
+    ],
+    targetUrl: '/contact',
+    targetLabel: 'Get In Touch',
+    position: 'bottom-right',
+  },
+]
 
-function Field({ label, children, hint }) {
-  return (
-    <div>
-      <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
-        {label}
-      </label>
-      {children}
-      {hint && <p className="text-[10px] text-gray-400 mt-1">{hint}</p>}
-    </div>
-  )
+const defaultAboutState = {
+  title: 'WHO AM I ?',
+  subtitle: 'A passionate developer and network designer dedicated to building secure and scalable digital experiences.',
+  location: 'Bahir Dar, Ethiopia',
+  yearsOfExperience: 5,
+  profileImage: '/desalegn-editor.jpg',
+  badgeName: 'Desalegn Kasaye',
+  badgeTitle: 'Fullstack and Flutter Developer, Bahirdar',
+  showBottomBadge: true,
+  photoFit: 'cover',
+  photoPosition: 'top',
+  storyPillars: defaultPillars,
 }
-
-function Input({ className = '', ...props }) {
-  return (
-    <input
-      className={`w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-shadow ${className}`}
-      {...props}
-    />
-  )
-}
-
-function EntryActions({ onRemove, onMoveUp, onMoveDown, isFirst, isLast }) {
-  return (
-    <div className="flex items-center gap-1">
-      {onMoveUp && (
-        <button type="button" onClick={onMoveUp} disabled={isFirst} className="p-1 rounded text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-          <ArrowUp size={14} />
-        </button>
-      )}
-      {onMoveDown && (
-        <button type="button" onClick={onMoveDown} disabled={isLast} className="p-1 rounded text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-          <ArrowDown size={14} />
-        </button>
-      )}
-      {onRemove && (
-        <button type="button" onClick={onRemove} className="p-1 rounded text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-          <Trash2 size={14} />
-        </button>
-      )}
-    </div>
-  )
-}
-
-/* ─── Main Component ─── */
 
 export default function AboutContent() {
-  const [form, setForm] = useState({
-    title: 'Get to Know Me',
-    subtitle: '',
-    profileImage: '',
-    storyPillars: STORY_PILLARS.map((p) => ({ title: p.title, content: '' })),
-    idePresentation: { skills: ['React', 'Node'], available: true, location: '' },
-    certifications: [],
-  })
+  const [activeTab, setActiveTab] = useState('preview')
+  const [activePillarIdx, setActivePillarIdx] = useState(0)
+  const [form, setForm] = useState(defaultAboutState)
   const [initialForm, setInitialForm] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [fetching, setFetching] = useState(true)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [lastPublished, setLastPublished] = useState(null)
   const [toast, setToast] = useState(null)
-  const [showPreview, setShowPreview] = useState(false)
-  const [confirmSave, setConfirmSave] = useState(false)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
 
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const { content } = await getAboutContent()
-        if (content) {
-          const loaded = {
-            title: content.title || 'Get to Know Me',
-            subtitle: content.subtitle || '',
-            profileImage: content.profileImage || '',
-            storyPillars: STORY_PILLARS.map((tpl, i) => ({
-              title: content.storyPillars?.[i]?.title || tpl.title,
-              content: content.storyPillars?.[i]?.content || '',
-            })),
-            idePresentation: content.idePresentation || { skills: ['React', 'Node'], available: true, location: '' },
-            certifications: content.certifications || [],
-          }
-          setForm(loaded)
-          setInitialForm(JSON.parse(JSON.stringify(loaded)))
-        }
-      } catch {
-        setToast({ message: 'Failed to load about content', type: 'error' })
-      } finally {
-        setFetching(false)
-      }
-    })()
-  }, [])
+  // Photo upload states
+  const [photoUploading, setPhotoUploading] = useState(false)
+  const [photoProgress, setPhotoProgress] = useState(0)
+  const photoInputRef = useRef(null)
 
-  const isDirty = initialForm && JSON.stringify(form) !== JSON.stringify(initialForm)
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type })
+  }
 
-  const set = useCallback((field) => (e) => {
-    setForm((prev) => ({ ...prev, [field]: e.target.value }))
-  }, [])
-
-  const updatePillarContent = useCallback((idx, value) => {
-    setForm((prev) => {
-      const pillars = [...prev.storyPillars]
-      pillars[idx] = { ...pillars[idx], content: value }
-      return { ...prev, storyPillars: pillars }
-    })
-  }, [])
-
-  const addSkill = useCallback(() => {
-    setForm((prev) => ({
-      ...prev,
-      idePresentation: { ...prev.idePresentation, skills: [...prev.idePresentation.skills, ''] },
-    }))
-  }, [])
-
-  const updateSkill = useCallback((idx, value) => {
-    setForm((prev) => {
-      const skills = [...prev.idePresentation.skills]
-      skills[idx] = value
-      return { ...prev, idePresentation: { ...prev.idePresentation, skills } }
-    })
-  }, [])
-
-  const removeSkill = useCallback((idx) => {
-    setForm((prev) => ({
-      ...prev,
-      idePresentation: { ...prev.idePresentation, skills: prev.idePresentation.skills.filter((_, i) => i !== idx) },
-    }))
-  }, [])
-
-  const addCert = useCallback(() => {
-    setForm((prev) => ({
-      ...prev,
-      certifications: [...prev.certifications, { title: '', verificationUrl: '', displayOrder: prev.certifications.length + 1 }],
-    }))
-  }, [])
-
-  const updateCert = useCallback((idx, field) => (e) => {
-    setForm((prev) => {
-      const certs = [...prev.certifications]
-      certs[idx] = { ...certs[idx], [field]: field === 'displayOrder' ? parseInt(e.target.value) || 0 : e.target.value }
-      return { ...prev, certifications: certs }
-    })
-  }, [])
-
-  const removeCert = useCallback((idx) => {
-    setForm((prev) => ({
-      ...prev,
-      certifications: prev.certifications.filter((_, i) => i !== idx),
-    }))
-  }, [])
-
-  const moveCert = useCallback((idx, dir) => {
-    setForm((prev) => {
-      const certs = [...prev.certifications]
-      const target = idx + dir
-      if (target < 0 || target >= certs.length) return prev
-      ;[certs[idx], certs[target]] = [certs[target], certs[idx]]
-      return { ...prev, certifications: certs }
-    })
-  }, [])
-
-  const handleDiscard = useCallback(() => {
-    if (initialForm) setForm(JSON.parse(JSON.stringify(initialForm)))
-    setConfirmDiscard(false)
-    setToast({ message: 'Changes discarded', type: 'info' })
-  }, [initialForm])
-
-  const handleSubmit = async () => {
-    setConfirmSave(false)
-    setLoading(true)
-    const fd = new FormData()
-    fd.append('title', form.title)
-    fd.append('subtitle', form.subtitle)
-    fd.append('profileImage', form.profileImage)
-    fd.append('storyPillars', JSON.stringify(form.storyPillars))
-    fd.append('idePresentation', JSON.stringify(form.idePresentation))
-    fd.append('certifications', JSON.stringify(form.certifications))
+  const loadData = useCallback(async () => {
     try {
-      await updateAboutContent(fd)
-      setInitialForm(JSON.parse(JSON.stringify(form)))
-      setToast({ message: 'About content saved successfully', type: 'success' })
+      setLoading(true)
+      const res = await getAboutContentDraft()
+      if (res?.success && res.content) {
+        const raw = res.content
+        const existingPillars = Array.isArray(raw.storyPillars) && raw.storyPillars.length >= 4
+          ? raw.storyPillars.slice(0, 4).map((p, i) => ({
+              ...defaultPillars[i],
+              ...p,
+              details: Array.isArray(p.details) && p.details.length > 0 ? p.details : defaultPillars[i].details,
+            }))
+          : defaultPillars
+
+        const merged = {
+          ...defaultAboutState,
+          ...raw,
+          storyPillars: existingPillars,
+          profileImage: raw.profileImage || defaultAboutState.profileImage,
+          badgeName: raw.badgeName !== undefined ? raw.badgeName : defaultAboutState.badgeName,
+          badgeTitle: raw.badgeTitle !== undefined ? raw.badgeTitle : defaultAboutState.badgeTitle,
+          showBottomBadge: raw.showBottomBadge !== undefined ? Boolean(raw.showBottomBadge) : true,
+          photoFit: raw.photoFit || 'cover',
+          photoPosition: raw.photoPosition || 'top',
+        }
+
+        setForm(merged)
+        setInitialForm(JSON.parse(JSON.stringify(merged)))
+        if (raw.lastPublishedAt) {
+          setLastPublished(new Date(raw.lastPublishedAt))
+        }
+      }
     } catch (err) {
-      setToast({ message: err.response?.data?.message || 'Failed to save', type: 'error' })
+      console.error('Failed to load about draft:', err)
+      showToast('Failed to load About page draft', 'error')
     } finally {
       setLoading(false)
     }
+  }, [])
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  const updateField = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }))
   }
 
-  if (fetching) {
+  const updatePillar = (idx, field, value) => {
+    setForm((prev) => {
+      const copy = [...(prev.storyPillars || defaultPillars)]
+      copy[idx] = { ...copy[idx], [field]: value }
+      return { ...prev, storyPillars: copy }
+    })
+  }
+
+  const updatePillarDetail = (pillarIdx, detailIdx, value) => {
+    setForm((prev) => {
+      const copy = [...(prev.storyPillars || defaultPillars)]
+      const details = [...(copy[pillarIdx].details || [])]
+      details[detailIdx] = value
+      copy[pillarIdx] = { ...copy[pillarIdx], details }
+      return { ...prev, storyPillars: copy }
+    })
+  }
+
+  const addPillarDetail = (pillarIdx) => {
+    setForm((prev) => {
+      const copy = [...(prev.storyPillars || defaultPillars)]
+      const details = [...(copy[pillarIdx].details || []), '']
+      copy[pillarIdx] = { ...copy[pillarIdx], details }
+      return { ...prev, storyPillars: copy }
+    })
+  }
+
+  const removePillarDetail = (pillarIdx, detailIdx) => {
+    setForm((prev) => {
+      const copy = [...(prev.storyPillars || defaultPillars)]
+      const details = copy[pillarIdx].details.filter((_, i) => i !== detailIdx)
+      copy[pillarIdx] = { ...copy[pillarIdx], details }
+      return { ...prev, storyPillars: copy }
+    })
+  }
+
+  // 1. Save Draft (Updates DB draft & preview ONLY, leaves public site untouched)
+  const handleSaveDraft = async () => {
+    try {
+      setSaving(true)
+      const res = await updateAboutContent(form)
+      if (res?.success) {
+        setInitialForm(JSON.parse(JSON.stringify(form)))
+        showToast('Draft saved! Preview updated (Public site unchanged until you Publish)', 'success')
+      } else {
+        showToast(res?.message || 'Failed to save draft', 'error')
+      }
+    } catch (err) {
+      console.error('Save error:', err)
+      const msg = err.response?.data?.message || err.message || 'Error saving draft'
+      showToast(msg, 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // 2. Publish to Live Site (Copies draft to public content & updates public visitors)
+  const handlePublish = async () => {
+    try {
+      setPublishing(true)
+      // Save any pending changes to draft first
+      await updateAboutContent(form)
+      // Call publish endpoint
+      const res = await publishAboutContent()
+      if (res?.success) {
+        setLastPublished(new Date())
+        setInitialForm(JSON.parse(JSON.stringify(form)))
+        showToast('🚀 About section published live! All public visitors updated.', 'success')
+      } else {
+        showToast(res?.message || 'Failed to publish to live site', 'error')
+      }
+    } catch (err) {
+      console.error('Publish error:', err)
+      const msg = err.response?.data?.message || err.message || 'Error publishing to live site'
+      showToast(msg, 'error')
+    } finally {
+      setPublishing(false)
+    }
+  }
+
+  const handleReset = () => {
+    if (initialForm) {
+      setForm(JSON.parse(JSON.stringify(initialForm)))
+      showToast('Changes discarded', 'info')
+    }
+  }
+
+  // Photo file upload
+  const handlePhotoFileUpload = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      setPhotoUploading(true)
+      setPhotoProgress(0)
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('folder', 'about_portraits')
+
+      const res = await uploadMedia(fd, (progressEvent) => {
+        if (progressEvent.total) {
+          const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total)
+          setPhotoProgress(pct)
+        }
+      })
+
+      if (res?.media?.url) {
+        const url = getMediaUrl(res.media.url)
+        updateField('profileImage', url)
+        showToast('Centerpiece portrait uploaded successfully!', 'success')
+      }
+    } catch (err) {
+      console.error('Photo upload failed:', err)
+      showToast(err.response?.data?.message || 'Failed to upload photo', 'error')
+    } finally {
+      setPhotoUploading(false)
+      setPhotoProgress(0)
+      if (photoInputRef.current) photoInputRef.current.value = ''
+    }
+  }
+
+  if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 border-3 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+        <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading About Management...</span>
       </div>
     )
   }
 
-  return (
-    <div>
-      <PageHeader title="About Content" subtitle="Manage the About section — title, story cards, IDE presentation, and certifications." />
+  const pillars = form.storyPillars || defaultPillars
+  const currentPillar = pillars[activePillarIdx] || pillars[0]
 
-      {/* ── Action Bar ── */}
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowPreview((p) => !p)}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
-          >
-            {showPreview ? <EyeOff size={16} /> : <Eye size={16} />}
-            {showPreview ? 'Hide Preview' : 'Preview'}
-          </button>
-          {isDirty && (
-            <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-              Unsaved Changes
-            </span>
-          )}
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+      {/* ── Top Header with Actions ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
+              <Layers className="text-indigo-500" size={26} />
+              About Page Management
+            </h1>
+
+            {lastPublished && (
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                <Check size={11} /> Published {lastPublished.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Configure section title, the 4 pillar cards, 3D centerpiece photo, and test in live preview before publishing.
+          </p>
         </div>
-        <div className="flex items-center gap-3">
-          {isDirty && (
-            <button type="button" onClick={() => setConfirmDiscard(true)} className="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors">
-              Discard
-            </button>
-          )}
+
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
-            onClick={() => setConfirmSave(true)}
-            disabled={loading || !isDirty}
-            className="px-6 py-2.5 rounded-xl text-sm font-medium text-white bg-primary hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
+            onClick={() => window.open('/about', '_blank')}
+            className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
+            title="Open live About page in new tab"
           >
-            {loading ? <RefreshCw size={16} className="animate-spin" /> : <Save size={16} />}
-            {loading ? 'Saving...' : 'Save Changes'}
+            <ExternalLink size={14} />
+            Live Site
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReset}
+            className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <Undo2 size={14} />
+            Reset
+          </button>
+
+          {/* Save Draft (Updates Preview, keeps public untouched) */}
+          <button
+            type="button"
+            onClick={handleSaveDraft}
+            disabled={saving || publishing}
+            className="px-4 py-2 text-xs font-bold rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 text-white shadow-sm active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            title="Save draft (updates Live Preview only, public site remains untouched)"
+          >
+            {saving ? (
+              <RefreshCw size={14} className="animate-spin" />
+            ) : (
+              <Save size={14} />
+            )}
+            Save Draft
+          </button>
+
+          {/* Publish to Public Site */}
+          <button
+            type="button"
+            onClick={handlePublish}
+            disabled={publishing || saving}
+            className="px-5 py-2 text-xs font-extrabold rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-md shadow-emerald-600/30 active:scale-95 transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            title="Publish current draft live to all public site visitors"
+          >
+            {publishing ? (
+              <RefreshCw size={14} className="animate-spin" />
+            ) : (
+              <SendIcon size={14} />
+            )}
+            Publish to Public
           </button>
         </div>
       </div>
 
-      {/* ── Live Preview ── */}
-      <AnimatePresence>
-        {showPreview && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }} className="mb-6 overflow-hidden">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 overflow-hidden shadow-lg">
-              <div className="flex items-center justify-between px-6 py-3 bg-gray-50 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700">
-                <span className="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                  <Eye size={16} />
-                  About Section Preview
-                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">LIVE</span>
-                </span>
-                <button onClick={() => setShowPreview(false)} className="p-1.5 rounded-lg hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors">
-                  <X size={16} className="text-gray-400" />
+      {/* ── 4 Streamlined Navigation Tabs ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {TABS.map((tab) => {
+          const Icon = tab.icon
+          const isActive = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`p-3.5 sm:p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer select-none ${
+                isActive
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-lg'
+                  : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 mb-1.5">
+                <div className={`p-2 rounded-xl ${isActive ? 'bg-white/20 dark:bg-black/20 text-current' : 'bg-slate-100 dark:bg-slate-800 text-indigo-500'}`}>
+                  <Icon size={18} />
+                </div>
+                <span className="font-extrabold text-sm tracking-tight">{tab.label}</span>
+              </div>
+              <p className={`text-[11px] leading-tight line-clamp-1 ${isActive ? 'opacity-80' : 'text-slate-500 dark:text-slate-400'}`}>
+                {tab.description}
+              </p>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* ── Tab Content Panels ── */}
+      <AnimatePresence mode="wait">
+        {/* ── TAB 1: LIVE PREVIEW ── */}
+        {activeTab === 'preview' && (
+          <motion.div
+            key="preview"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-4"
+          >
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm overflow-hidden">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
+                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Interactive About Sandbox (Draft View)
+                  </h3>
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                  All 4 Cards & Centerpiece Photo live render
+                </div>
+              </div>
+
+              {/* Viewport Frame */}
+              <div className="w-full min-h-[650px] max-h-[800px] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1a1a2e] relative shadow-inner">
+                <About
+                  aboutContent={form}
+                  content={form}
+                  hero={{ fullName: form.badgeName, professionalBadge: form.badgeTitle }}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-4 px-1 gap-2">
+                <span>Any text, card, or photo edits appear here immediately. Click <strong>Publish to Public</strong> above to make live for visitors.</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('pillars')}
+                  className="text-indigo-500 hover:underline font-semibold cursor-pointer"
+                >
+                  Edit 4 Pillar Cards →
                 </button>
               </div>
-              <div className="relative overflow-hidden" style={{ minHeight: '400px' }}>
-                <iframe
-                  key={JSON.stringify({ ...form, profileImageUrl: getMediaUrl(form.profileImage) })}
-                  srcDoc={`<!DOCTYPE html><html><head><style>
-                    *{margin:0;padding:0;box-sizing:border-box}
-                    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;padding:40px 20px}
-                    .h{text-align:center;margin-bottom:32px}
-                    .badge{display:inline-block;padding:4px 12px;background:rgba(99,102,241,.15);color:#818cf8;border-radius:20px;font-size:.65rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;margin-bottom:10px}
-                    h1{font-size:1.8rem;font-weight:800;color:#f8fafc;margin-bottom:6px}
-                    .sub{color:#94a3b8;font-size:.9rem;max-width:500px;margin:0 auto}
-                    .line{display:flex;align-items:center;justify-content:center;gap:10px;margin:20px 0}
-                    .line div:first-child,.line div:last-child{width:32px;height:1px;background:#334155}
-                    .line div:nth-child(2){width:5px;height:5px;background:#6366f1;transform:rotate(45deg)}
-                    .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:800px;margin:0 auto 32px}
-                    .card{padding:18px;border-radius:14px;border:1px solid #1e293b;background:rgba(30,41,59,.5)}
-                    .card .icon{font-size:18px;margin-bottom:8px}
-                    .card h3{font-size:.85rem;font-weight:700;color:#f1f5f9;margin-bottom:6px}
-                    .card p{font-size:.75rem;color:#94a3b8;line-height:1.5}
-                    .card .rich-content{font-size:.75rem;color:#94a3b8;line-height:1.6}
-                    .card .rich-content b,.card .rich-content strong{color:#e2e8f0;font-weight:700}
-                    .card .rich-content i,.card .rich-content em{font-style:italic}
-                    .card .rich-content u{text-decoration:underline}
-                    .card .rich-content s,.card .rich-content strike{text-decoration:line-through}
-                    .card .rich-content ul,.card .rich-content ol{padding-left:16px;margin:4px 0}
-                    .card .rich-content li{margin:2px 0}
-                    .card .rich-content a{color:#818cf8;text-decoration:underline}
-                    .card .rich-content code{background:rgba(99,102,241,.15);color:#818cf8;padding:1px 4px;border-radius:3px;font-size:.7rem}
-                    .card .rich-content pre{background:#1e1e1e;padding:8px;border-radius:6px;margin:6px 0;overflow-x:auto}
-                    .card .rich-content pre code{background:none;color:#d4d4d4;padding:0}
-                    .card .rich-content blockquote{border-left:3px solid #6366f1;padding-left:10px;margin:6px 0;color:#a5b4fc;font-style:italic}
-                    .stitle{font-size:1rem;font-weight:700;color:#f1f5f9;margin-bottom:12px;text-align:center}
-                    .certs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:800px;margin:0 auto 24px}
-                    .cert{padding:8px 14px;border-radius:8px;border:1px solid #1e293b;background:rgba(30,41,59,.4);font-size:.7rem;color:#e2e8f0;font-weight:600}
-                    .metrics{display:flex;justify-content:center;gap:24px;margin:20px auto;max-width:500px}
-                    .metric{text-align:center}
-                    .metric .val{font-size:1.2rem;font-weight:800;color:#818cf8}
-                    .metric .lbl{font-size:.65rem;color:#64748b;margin-top:2px}
-                    .ide{max-width:500px;margin:20px auto;padding:16px;border-radius:12px;background:#1e1e1e;border:1px solid #333;font-family:'Fira Code',monospace}
-                    .ide .bar{display:flex;gap:5px;margin-bottom:10px}
-                    .ide .dot{width:8px;height:8px;border-radius:50%}
-                    .ide .dot.r{background:#ff5f57}.ide .dot.y{background:#febc2e}.ide .dot.g{background:#28c840}
-                    .ide .line{color:#94a3b8;font-size:.7rem;line-height:1.8}
-                    .ide .kw{color:#c586c0}.ide .str{color:#ce9178}.ide .fn{color:#dcdcaa}.ide .cm{color:#6a9955}.ide .var{color:#9cdcfe}
-                    .photo-wrap{display:flex;justify-content:center;margin:20px auto}
-                    .photo{width:80px;height:80px;border-radius:50%;border:2px solid #334155;object-fit:cover;background:#1e293b}
-                  </style></head><body>
-                    <div class="h">
-                      <div class="badge">ABOUT ME</div>
-                      <h1>${form.title || 'Get to Know Me'}</h1>
-                      <p class="sub">${form.subtitle || ''}</p>
-                      <div class="line"><div></div><div></div><div></div></div>
-                    </div>
-                    <div class="grid">
-                      ${form.storyPillars.map((p, i) => '<div class="card"><div class="icon">' + PILLAR_ICONS_HTML[i] + '</div><h3>' + (p.title || STORY_PILLARS[i].title) + '</h3><div class="rich-content">' + (p.content || '').substring(0, 200) + '</div></div>').join('')}
-                    </div>
-                    ${form.idePresentation.skills.length ? '<div class="stitle">Skills</div><div style="text-align:center;margin-bottom:24px">' + form.idePresentation.skills.filter(Boolean).map(s => '<span style="display:inline-block;padding:3px 10px;background:rgba(99,102,241,.12);color:#818cf8;border-radius:6px;font-size:.7rem;margin:2px">' + s + '</span>').join('') + '</div>' : ''}
-                    <div class="photo-wrap">${form.profileImage ? '<img class="photo" src="' + getMediaUrl(form.profileImage) + '" alt="Profile" />' : '<div class="photo" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-size:24px">👤</div>'}</div>
-                    <div class="ide">
-                      <div class="bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
-                      <div class="line"><span class="kw">const</span> <span class="var">developer</span> = {</div>
-                      <div class="line">&nbsp;&nbsp;name: <span class="str">"Developer"</span>,</div>
-                      <div class="line">&nbsp;&nbsp;location: <span class="str">"${form.idePresentation.location || 'Location'}"</span>,</div>
-                      <div class="line">&nbsp;&nbsp;skills: [${form.idePresentation.skills.filter(Boolean).map(s => '<span class="str">"' + s + '"</span>').join(', ')}],</div>
-                      <div class="line">&nbsp;&nbsp;available: <span class="fn">${form.idePresentation.available}</span></div>
-                      <div class="line">}</div>
-                    </div>
-                    ${form.certifications.length ? '<div class="stitle" style="margin-top:24px">Certifications</div><div class="certs">' + form.certifications.map(c => '<div class="cert">🏆 ' + (c.title || 'Cert') + '</div>').join('') + '</div>' : ''}
-                  </body></html>`}
-                  style={{ width: '100%', border: 'none', minHeight: '400px' }}
-                  title="About Preview"
-                  sandbox="allow-same-origin"
+            </div>
+          </motion.div>
+        )}
+
+        {/* ── TAB 2: TITLE & DESCRIPTION ── */}
+        {activeTab === 'header' && (
+          <motion.div
+            key="header"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-6"
+          >
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                About Section Title & Description
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                The main header texts for the About section on both single-page and standalone routes.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                  Section Title (3D Extruded)
+                </label>
+                <input
+                  type="text"
+                  value={form.title || ''}
+                  onChange={(e) => updateField('title', e.target.value)}
+                  placeholder="e.g. WHO AM I ?"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                <span className="text-[11px] text-slate-400 mt-1 block">Renders with 3D extruded lettering effect and diamond line.</span>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                  Location Tag
+                </label>
+                <input
+                  type="text"
+                  value={form.location || ''}
+                  onChange={(e) => updateField('location', e.target.value)}
+                  placeholder="e.g. Bahir Dar, Ethiopia"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+
+            <RichTextarea
+              label="Subtitle / Description Text"
+              rows={3}
+              value={form.subtitle || ''}
+              onChange={(e) => updateField('subtitle', e.target.value)}
+              placeholder="A passionate developer and network designer dedicated to building secure and scalable digital experiences."
+              helperText="Word formatting: Bold (Ctrl+B), Underline (Ctrl+U), Italic, Lists, and Live Preview."
+            />
+          </motion.div>
+        )}
+
+        {/* ── TAB 3: FOUR CARDS TEXT EDITOR (FULL REQUIREMENT) ── */}
+        {activeTab === 'pillars' && (
+          <motion.div
+            key="pillars"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-6"
+          >
+            {/* 4 Card Selector Tabs */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {pillars.map((pillar, idx) => {
+                const isSelected = activePillarIdx === idx
+                return (
+                  <button
+                    key={pillar.id || idx}
+                    type="button"
+                    onClick={() => setActivePillarIdx(idx)}
+                    className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer select-none ${
+                      isSelected
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/25'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[10px] font-mono uppercase tracking-wider opacity-80">
+                        Card {pillar.number || `0${idx + 1}.`}
+                      </span>
+                      <span className="text-[10px] opacity-70">
+                        {pillar.position || (idx < 2 ? 'Left Column' : 'Right Column')}
+                      </span>
+                    </div>
+                    <div className="font-extrabold text-xs tracking-tight truncate">
+                      {pillar.title || `Pillar ${idx + 1}`}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Selected Card Comprehensive Editor */}
+            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-6">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    Editing Card {currentPillar.number}: {currentPillar.title}
+                  </h3>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    Slashed paper card styled with dog-ear corner fold & 3D hover depth
+                  </span>
+                </div>
+
+                <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-600 dark:text-slate-400">
+                  Position: {currentPillar.position}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                    Card Title
+                  </label>
+                  <input
+                    type="text"
+                    value={currentPillar.title || ''}
+                    onChange={(e) => updatePillar(activePillarIdx, 'title', e.target.value)}
+                    placeholder="e.g. Education & Background"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                    Card Number Badge
+                  </label>
+                  <input
+                    type="text"
+                    value={currentPillar.number || ''}
+                    onChange={(e) => updatePillar(activePillarIdx, 'number', e.target.value)}
+                    placeholder="e.g. 01."
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {/* Main Summary Description */}
+              <RichTextarea
+                label="Main Summary Description"
+                rows={3}
+                value={currentPillar.description || currentPillar.content || ''}
+                onChange={(e) => {
+                  updatePillar(activePillarIdx, 'description', e.target.value)
+                  updatePillar(activePillarIdx, 'content', e.target.value)
+                }}
+                placeholder="Overview of this pillar shown on the front of the card..."
+                helperText="Word formatting: Bold, Underline, Italic, Code, Lists, and Live Preview."
+              />
+
+              {/* Bullet Point Highlights (Deep-Dive Modal Details) */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                    Detailed Highlight Points (3 Key Details)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => addPillarDetail(activePillarIdx)}
+                    className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+                  >
+                    <Plus size={14} /> Add Detail
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {(currentPillar.details || []).map((detail, dIdx) => (
+                    <div key={dIdx} className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold flex items-center justify-center shrink-0">
+                        {dIdx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={detail}
+                        onChange={(e) => updatePillarDetail(activePillarIdx, dIdx, e.target.value)}
+                        placeholder={`Detail point #${dIdx + 1}`}
+                        className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removePillarDetail(activePillarIdx, dIdx)}
+                        className="p-2 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                        title="Remove detail"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Action Link & Button Label */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                    Button Label
+                  </label>
+                  <input
+                    type="text"
+                    value={currentPillar.targetLabel || ''}
+                    onChange={(e) => updatePillar(activePillarIdx, 'targetLabel', e.target.value)}
+                    placeholder="e.g. View Academic & Tech Stack"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                    Target URL / Route
+                  </label>
+                  <input
+                    type="text"
+                    value={currentPillar.targetUrl || ''}
+                    onChange={(e) => updatePillar(activePillarIdx, 'targetUrl', e.target.value)}
+                    placeholder="e.g. /skills or /experience"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {/* Icon Selector */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                  Card Icon
+                </label>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {ICON_OPTIONS.map((item) => {
+                    const Icon = item.icon
+                    const isSelected = (currentPillar.icon || 'GraduationCap') === item.id
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => updatePillar(activePillarIdx, 'icon', item.id)}
+                        className={`p-2 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Icon size={16} />
+                        <span className="text-[10px] font-medium">{item.label}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+
+        {/* ── TAB 4: CENTERPIECE PHOTO & BOTTOM BAR MANAGEMENT ── */}
+        {activeTab === 'photo' && (
+          <motion.div
+            key="photo"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+            className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-6"
+          >
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                3D Central Podium Hero Portrait & Bottom Bar Badge
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Manage the centerpiece 3D photo, edge-to-edge full length framing, top alignment (eliminates free top space), and customizable bottom identity bar.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Column: Photo & Bottom Bar Controls (7 cols) */}
+              <div className="lg:col-span-7 space-y-6">
+                {/* 1. Photo File & URL */}
+                <div className="p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    1. Portrait Image Source
+                  </h4>
+
+                  {/* File Upload Box */}
+                  <div className="p-5 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-white dark:bg-slate-900 flex flex-col items-center justify-center text-center transition-all">
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml,image/*"
+                      onChange={handlePhotoFileUpload}
+                      className="hidden"
+                      id="about-photo-upload"
+                    />
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-500 flex items-center justify-center mb-2.5 shadow-sm">
+                      <Upload size={22} />
+                    </div>
+                    <label
+                      htmlFor="about-photo-upload"
+                      className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    >
+                      {photoUploading ? `Uploading photo (${photoProgress}%)...` : 'Upload portrait image from device'}
+                    </label>
+                    <span className="text-[11px] text-slate-400 mt-1">PNG, JPG, WebP (High-resolution recommended)</span>
+
+                    {photoUploading && (
+                      <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
+                        <div
+                          className="bg-indigo-600 h-full transition-all duration-200"
+                          style={{ width: `${photoProgress}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Direct Image URL input */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">
+                      Or Paste Image URL
+                    </label>
+                    <input
+                      type="text"
+                      value={form.profileImage || ''}
+                      onChange={(e) => updateField('profileImage', e.target.value)}
+                      placeholder="https://example.com/portrait.jpg or /desalegn-editor.jpg"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+
+                  {/* Photo Sizing & Top Space Fix Controls */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                        Card Fit Mode
+                      </label>
+                      <select
+                        value={form.photoFit || 'cover'}
+                        onChange={(e) => updateField('photoFit', e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        <option value="cover">Full Length Cover (No Empty Gaps - Recommended)</option>
+                        <option value="contain">Contain (Fit Entire Image)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                        Vertical Alignment
+                      </label>
+                      <select
+                        value={form.photoPosition || 'top'}
+                        onChange={(e) => updateField('photoPosition', e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      >
+                        <option value="top">Top (Eliminates Free Space at Top - Recommended)</option>
+                        <option value="center">Center</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Bottom Bar Identity Badge Editor */}
+                <div className="p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/80 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        2. Bottom Bar Identity Badge
+                      </h4>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Customize or toggle the floating badge at the bottom of the card.
+                      </p>
+                    </div>
+                    {/* Toggle Switch */}
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+                        {form.showBottomBadge ? 'Enabled' : 'Hidden'}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(form.showBottomBadge)}
+                        onChange={(e) => updateField('showBottomBadge', e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600 relative"></div>
+                    </label>
+                  </div>
+
+                  {Boolean(form.showBottomBadge) ? (
+                    <div className="space-y-3 pt-1">
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Badge Name / Headline
+                        </label>
+                        <input
+                          type="text"
+                          value={form.badgeName || ''}
+                          onChange={(e) => updateField('badgeName', e.target.value)}
+                          placeholder="e.g. Suf or Desalegn Kasaye"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                          Badge Subtitle / Role
+                        </label>
+                        <input
+                          type="text"
+                          value={form.badgeTitle || ''}
+                          onChange={(e) => updateField('badgeTitle', e.target.value)}
+                          placeholder="e.g. Software Developer or Fullstack & Flutter Developer"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-xs text-amber-700 dark:text-amber-300">
+                      💡 <strong>Bottom bar is hidden</strong>: The entire photo displays unobstructed with no bar covering the bottom of your image.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Column: Live Card Preview (5 cols) */}
+              <div className="lg:col-span-5 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-950 flex flex-col items-center justify-center text-center relative overflow-hidden">
+                <span className="text-[10px] font-mono text-slate-400 mb-3 uppercase tracking-widest">
+                  Live Card Appearance
+                </span>
+
+                {/* 3D Card Simulation */}
+                <div className="relative w-[240px] h-[350px] rounded-[28px] overflow-hidden border-2 border-slate-700/80 shadow-2xl bg-slate-950 flex flex-col items-center justify-center group">
+                  {/* Glass Sheen */}
+                  <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white/20 to-transparent pointer-events-none z-10" />
+
+                  {/* Image with exact fit and alignment */}
+                  <img
+                    src={form.profileImage || '/desalegn-editor.jpg'}
+                    alt="Centerpiece Portrait"
+                    className={`w-full h-full ${
+                      form.photoFit === 'contain' ? 'object-contain' : 'object-cover'
+                    } ${
+                      form.photoPosition === 'center' ? 'object-center' : 'object-top'
+                    } transition-transform duration-300 group-hover:scale-105`}
+                    onError={(e) => {
+                      e.currentTarget.src = '/desalegn-editor.jpg'
+                    }}
+                  />
+
+                  {/* Editable Bottom Badge Overlay */}
+                  {Boolean(form.showBottomBadge) && (
+                    <div className="absolute bottom-3 inset-x-3 py-2 px-2.5 rounded-xl bg-white/95 dark:bg-slate-900/90 backdrop-blur-md text-slate-900 dark:text-white border border-slate-200/80 dark:border-slate-700/80 shadow-lg text-center z-20">
+                      <div className="flex items-center justify-center gap-1.5 mb-0.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_#10B981] animate-pulse" />
+                        <h5 className="text-[11px] font-black tracking-tight truncate">
+                          {form.badgeName || 'Desalegn Kasaye'}
+                        </h5>
+                      </div>
+                      <p className="text-[9px] font-bold text-slate-600 dark:text-slate-300 truncate leading-tight">
+                        {form.badgeTitle || 'Fullstack and Flutter Developer, Bahirdar'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-3 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateField('profileImage', '/desalegn-editor.jpg')
+                      updateField('badgeName', 'Desalegn Kasaye')
+                      updateField('badgeTitle', 'Fullstack and Flutter Developer, Bahirdar')
+                      updateField('showBottomBadge', true)
+                      updateField('photoFit', 'cover')
+                      updateField('photoPosition', 'top')
+                    }}
+                    className="text-[11px] text-slate-400 hover:text-white hover:underline cursor-pointer"
+                  >
+                    Restore Default Photo & Badge
+                  </button>
+                </div>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="space-y-6">
-
-        {/* ═══════ 1. PAGE HEADER ═══════ */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6">
-            <div className="flex items-start gap-3 mb-5">
-              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <BookOpen size={18} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white">Section Header</h3>
-                <p className="text-xs text-gray-400 mt-0.5">Title and subtitle at the top of the About section</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Field label="Title" hint="Main heading (e.g. Get to Know Me)">
-                <Input value={form.title} onChange={set('title')} placeholder="Get to Know Me" />
-              </Field>
-              <Field label="Subtitle" hint="Tagline below the title">
-                <Input value={form.subtitle} onChange={set('subtitle')} placeholder="A passionate developer crafting digital experiences" />
-              </Field>
-            </div>
-            <div className="mt-4">
-              <ImageUpload
-                value={form.profileImage}
-                onChange={(url) => setForm((prev) => ({ ...prev, profileImage: url }))}
-                label="Profile Photo"
-                folder="about"
-              />
-              <p className="text-[10px] text-gray-400 mt-1.5">This photo appears in the code terminal on the public About page.</p>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* ═══════ 2. STORY CARDS ═══════ */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6">
-            <div className="flex items-start gap-3 mb-5">
-              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <Zap size={18} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white">Story Cards</h3>
-                <p className="text-xs text-gray-400 mt-0.5">Four narrative cards on the public About page. Rich formatting (bold, italic, colors, lists, etc.) is preserved.</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {STORY_PILLARS.map((pillar, idx) => {
-                const colors = PILLAR_COLORS[pillar.color]
-                return (
-                  <div key={pillar.key} className={`p-4 rounded-xl border ${colors.border} space-y-3`}>
-                    <div className="flex items-center gap-2">
-                      <div className={`w-7 h-7 rounded-lg ${colors.bg} ${colors.text} flex items-center justify-center text-sm`}>
-                        {PILLAR_ICONS_HTML[idx]}
-                      </div>
-                      <span className={`text-sm font-bold ${colors.text}`}>{pillar.title}</span>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">Content</label>
-                      <div className="quill-editor-min-h">
-                        <ReactQuill
-                          theme="snow"
-                          value={form.storyPillars[idx]?.content || ''}
-                          onChange={(val) => updatePillarContent(idx, val)}
-                          modules={quillModules}
-                          formats={quillFormats}
-                          placeholder={`Write about ${pillar.title.toLowerCase()}...`}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </motion.div>
-
-        {/* ═══════ 3. IDE PRESENTATION ═══════ */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6">
-            <div className="flex items-start gap-3 mb-5">
-              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 flex items-center justify-center shrink-0">
-                <Terminal size={18} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-gray-900 dark:text-white">IDE Presentation</h3>
-                <p className="text-xs text-gray-400 mt-0.5">Controls the code terminal block shown on the public About page</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <Field label="Skills Array" hint="Displayed in the code block">
-                  <div className="space-y-1.5">
-                    {form.idePresentation.skills.map((skill, idx) => (
-                      <div key={idx} className="flex items-center gap-1.5">
-                        <GripVertical size={12} className="text-gray-300 shrink-0" />
-                        <Input value={skill} onChange={(e) => updateSkill(idx, e.target.value)} placeholder="e.g. TypeScript" className="!py-1.5 text-sm" />
-                        <button type="button" onClick={() => removeSkill(idx)} className="p-1 rounded text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    ))}
-                    <button type="button" onClick={addSkill} className="flex items-center gap-1 text-xs font-medium text-primary hover:text-primary/80 transition-colors">
-                      <Plus size={12} /> Add Skill
-                    </button>
-                  </div>
-                </Field>
-              </div>
-              <div>
-                <Field label="Available Status">
-                  <select
-                    value={form.idePresentation.available ? 'true' : 'false'}
-                    onChange={(e) => setForm((prev) => ({ ...prev, idePresentation: { ...prev.idePresentation, available: e.target.value === 'true' } }))}
-                    className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-                  >
-                    <option value="true">Available</option>
-                    <option value="false">Unavailable</option>
-                  </select>
-                </Field>
-              </div>
-              <div>
-                <Field label="Location" hint="Shown in the code block">
-                  <Input
-                    value={form.idePresentation.location}
-                    onChange={(e) => setForm((prev) => ({ ...prev, idePresentation: { ...prev.idePresentation, location: e.target.value } }))}
-                    placeholder="e.g. Bahirdar"
-                  />
-                </Field>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* ═══════ 4. CERTIFICATIONS ═══════ */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <Award size={18} />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900 dark:text-white">Certifications & Badges</h3>
-                  <p className="text-xs text-gray-400 mt-0.5">Displayed in the certificate gallery on the public About page</p>
-                </div>
-              </div>
-              <button type="button" onClick={addCert} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-primary hover:bg-primary/10 transition-colors">
-                <Plus size={14} /> Add
-              </button>
-            </div>
-            {form.certifications.length === 0 && <p className="text-sm text-gray-400 italic">No certifications added yet.</p>}
-            <div className="space-y-3">
-              {form.certifications.map((cert, idx) => (
-                <div key={idx} className="p-4 rounded-xl border border-gray-200 dark:border-slate-700 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-                      <Award size={12} className="text-amber-500" />
-                      #{idx + 1}
-                    </span>
-                    <EntryActions
-                      onRemove={() => removeCert(idx)}
-                      onMoveUp={() => moveCert(idx, -1)}
-                      onMoveDown={() => moveCert(idx, 1)}
-                      isFirst={idx === 0}
-                      isLast={idx === form.certifications.length - 1}
-                    />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Input value={cert.title} onChange={updateCert(idx, 'title')} placeholder="Certification title" />
-                    <div className="relative">
-                      <Link size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                      <input type="url" value={cert.verificationUrl} onChange={updateCert(idx, 'verificationUrl')} placeholder="Verification URL" className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50" />
-                    </div>
-                    <Input type="number" value={cert.displayOrder} onChange={updateCert(idx, 'displayOrder')} placeholder="Display order" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-      </div>
-
-      {/* ── Modals ── */}
-      <ConfirmModal
-        open={confirmSave}
-        title="Save About Content"
-        message="Save all changes to the about section?"
-        onConfirm={handleSubmit}
-        onCancel={() => setConfirmSave(false)}
-        loading={loading}
-        confirmText="Save"
-        variant="primary"
-      />
-      <ConfirmModal
-        open={confirmDiscard}
-        title="Discard Changes"
-        message="All unsaved changes will be lost. Continue?"
-        onConfirm={handleDiscard}
-        onCancel={() => setConfirmDiscard(false)}
-        loading={false}
-        confirmText="Discard"
-        variant="danger"
-      />
-      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      {/* Toast Notification */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   )
 }

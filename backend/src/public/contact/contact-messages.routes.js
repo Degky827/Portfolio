@@ -21,6 +21,7 @@ const messageValidation = [
   body('name').trim().notEmpty().withMessage('Name is required').isLength({ max: 100 }).withMessage('Name too long'),
   body('email').trim().notEmpty().withMessage('Email is required').isEmail().withMessage('Invalid email').isLength({ max: 254 }).withMessage('Email too long'),
   body('phone').optional().trim().isLength({ max: 30 }).withMessage('Phone too long'),
+  body('subject').optional().trim().isLength({ max: 200 }).withMessage('Subject too long'),
   body('message').trim().notEmpty().withMessage('Message is required').isLength({ max: 5000 }).withMessage('Message too long'),
 ]
 

@@ -27,7 +27,8 @@ export default function Login() {
   const inputRefs = useRef([])
   const navigatingRef = useRef(false)
   const googleButtonRef = useRef(null)
-  const googleInitialized = useRef(false)
+  const googleRenderedElement = useRef(null)
+  const rememberMeRef = useRef(rememberMe)
 
   const { setAuth, isAuthenticated, loading: authLoading } = useAuth()
   const navigate = useNavigate()
@@ -43,95 +44,34 @@ export default function Login() {
   }, [isAuthenticated, navigate, from, authLoading])
 
   useEffect(() => {
+    rememberMeRef.current = rememberMe
+  }, [rememberMe])
+
+  useEffect(() => {
     if (step === 'totp' && inputRefs.current[0]) {
       inputRefs.current[0].focus()
     }
   }, [step])
 
-  useEffect(() => {
-    if (!GOOGLE_CLIENT_ID) {
-      setGsiError('Google sign-in not configured (VITE_GOOGLE_CLIENT_ID is missing).')
-      return
-    }
-
-    let cancelled = false
-
-    function initGSI() {
-      if (cancelled || !googleButtonRef.current || googleInitialized.current) return
-      try {
-        googleInitialized.current = true
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: handleGoogleCredentialResponse,
-        })
-        window.google.accounts.id.renderButton(googleButtonRef.current, {
-          theme: 'outline',
-          size: 'large',
-          width: googleButtonRef.current.offsetWidth || 320,
-          shape: 'rectangular',
-          text: 'continue_with',
-          logo_alignment: 'left',
-        })
-      } catch (initErr) {
-        googleInitialized.current = false
-        const isOriginError = initErr.message?.includes('origin') || initErr.message?.includes('a hr')
-        setGsiError(
-          isOriginError
-            ? 'Google sign-in blocked for this domain. The production URL must be added to Authorized JavaScript Origins in Google Cloud Console.'
-            : `Google sign-in initialization failed: ${initErr.message}`,
-        )
-      }
-    }
-
-    if (window.google?.accounts?.id) {
-      initGSI()
-      return
-    }
-
-    let script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]')
-    if (!script) {
-      script = document.createElement('script')
-      script.src = 'https://accounts.google.com/gsi/client'
-      script.async = true
-      script.defer = true
-
-      script.onerror = () => {
-        if (!cancelled) {
-          setGsiError(
-            'Failed to load Google sign-in library. Check your network connection or disable ad-blocker for this site.',
-          )
-        }
-      }
-
-      script.onload = initGSI
-      document.head.appendChild(script)
-    } else if (window.google?.accounts?.id) {
-      initGSI()
-    } else {
-      script.addEventListener('load', initGSI)
-    }
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const handleGoogleCredentialResponse = async (response) => {
+  const handleGoogleCredentialResponse = useCallback(async (response) => {
     if (!response?.credential) {
       setError('Google sign-in failed. No credential received. Check browser console for details.')
       console.error('[Google Auth] No credential in response:', response)
       return
     }
+
     setError('')
     setGsiError('')
     setGoogleLoading(true)
     try {
-      console.log('[Google Auth] Sending credential to backend (length: ' + response.credential.length + ')')
-      const data = await googleAuth(response.credential)
-      if (data?.success) {
+      const data = await googleAuth(response.credential, rememberMeRef.current)
+      if (data?.require2FA) {
+        setVerifiedEmail(data.tempToken)
+        setStep('totp')
+      } else if (data?.success) {
         navigatingRef.current = true
-        setAuth('cookie', data.user, true)
-        await new Promise((r) => setTimeout(r, 150))
+        setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe: rememberMeRef.current })
+        await new Promise((resolve) => setTimeout(resolve, 150))
         navigate(from, { replace: true })
       } else {
         setError(data?.message || 'Google authentication failed.')
@@ -156,7 +96,70 @@ export default function Login() {
     } finally {
       setGoogleLoading(false)
     }
-  }
+  }, [from, navigate, setAuth])
+
+  useEffect(() => {
+    if (step !== 'credentials') return
+    if (!GOOGLE_CLIENT_ID) {
+      setGsiError('Google sign-in not configured (VITE_GOOGLE_CLIENT_ID is missing).')
+      return
+    }
+
+    let cancelled = false
+
+    function initGSI() {
+      const element = googleButtonRef.current
+      if (cancelled || !element || googleRenderedElement.current === element) return
+      try {
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleCredentialResponse,
+        })
+        window.google.accounts.id.renderButton(element, {
+          theme: 'outline',
+          size: 'large',
+          width: element.offsetWidth || 320,
+          shape: 'rectangular',
+          text: 'continue_with',
+          logo_alignment: 'left',
+        })
+        googleRenderedElement.current = element
+      } catch (initErr) {
+        const isOriginError = initErr.message?.includes('origin') || initErr.message?.includes('a hr')
+        setGsiError(
+          isOriginError
+            ? 'Google sign-in blocked for this domain. The production URL must be added to Authorized JavaScript Origins in Google Cloud Console.'
+            : `Google sign-in initialization failed: ${initErr.message}`,
+        )
+      }
+    }
+
+    if (window.google?.accounts?.id) {
+      initGSI()
+      return
+    }
+
+    let script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]')
+    if (!script) {
+      script = document.createElement('script')
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.defer = true
+      script.onerror = () => {
+        if (!cancelled) {
+          setGsiError('Failed to load Google sign-in library. Check your network connection or disable ad-blocker for this site.')
+        }
+      }
+      script.onload = initGSI
+      document.head.appendChild(script)
+    } else {
+      script.addEventListener('load', initGSI)
+    }
+
+    return () => {
+      cancelled = true
+    }
+  }, [step, handleGoogleCredentialResponse])
 
   function validateCredentials() {
     const errs = {}
@@ -182,13 +185,13 @@ export default function Login() {
     setLoading(true)
 
     try {
-      const data = await loginApi(email, password)
+      const data = await loginApi(email, password, rememberMe)
       if (data.require2FA) {
         setVerifiedEmail(data.tempToken)
         setStep('totp')
       } else {
         navigatingRef.current = true
-        setAuth('cookie', data.user, rememberMe)
+        setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe })
         await new Promise((r) => setTimeout(r, 150))
         navigate(from, { replace: true })
       }
@@ -218,7 +221,7 @@ export default function Login() {
     try {
       const data = await verify2FAApi(verifiedEmail, code, rememberMe)
       navigatingRef.current = true
-      setAuth('cookie', data.user, rememberMe)
+      setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe })
       await new Promise((r) => setTimeout(r, 150))
       navigate(from, { replace: true })
     } catch (err) {
@@ -460,17 +463,24 @@ export default function Login() {
                       <div className="flex-1 h-px bg-gray-300 dark:bg-slate-700" />
                     </div>
 
-                    <div className="flex justify-center">
-                      {googleLoading ? (
-                        <div className="w-full py-3 flex items-center justify-center gap-2 border border-gray-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
+                    <div className="relative w-full min-h-[40px]">
+                      {!gsiError && (
+                        <div
+                          ref={googleButtonRef}
+                          className={`w-full min-h-[40px] ${googleLoading ? 'invisible' : ''}`}
+                        />
+                      )}
+                      {googleLoading && (
+                        <div className="absolute inset-0 w-full py-3 flex items-center justify-center gap-2 border border-gray-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
                           <div className="w-5 h-5 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 rounded-full animate-spin" />
                           <span className="text-sm text-gray-500 dark:text-gray-400">Connecting to Google...</span>
                         </div>
-                      ) : gsiError ? (
+                      )}
+                      {gsiError && !googleLoading && (
                         <button
                           onClick={() => {
                             setGsiError('')
-                            googleInitialized.current = false
+                            googleRenderedElement.current = null
                             const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]')
                             if (existing) existing.remove()
                             setTimeout(() => window.location.reload(), 100)
@@ -479,8 +489,6 @@ export default function Login() {
                         >
                           Retry Google Sign-In
                         </button>
-                      ) : (
-                        <div ref={googleButtonRef} className="w-full min-h-[40px]" />
                       )}
                     </div>
 

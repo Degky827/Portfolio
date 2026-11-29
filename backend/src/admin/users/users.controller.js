@@ -3,6 +3,11 @@ const HomeContent = require('../../shared/models/HomeContent')
 const AboutContent = require('../../shared/models/AboutContent')
 const { createAuditLog, generate2FASecret, generateQRCodeDataURL } = require('../auth/auth.controller')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
+const { getPolicySettings, validatePassword, getPasswordChangeErrors } = require('../../shared/services/securityPolicyService')
+const { revokeOtherSessions } = require('../../shared/services/sessionService')
+const { emitToAll } = require('../../infrastructure/socket')
+
+const FIRST_PASSWORD_REAUTH_WINDOW_MS = 15 * 60 * 1000
 
 async function getUsers(req, res) {
   try {
@@ -78,12 +83,10 @@ async function createUser(req, res) {
       return res.status(400).json({ success: false, message: 'Name, email, and password are required.' })
     }
 
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/
-    if (!passwordRegex.test(password)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.',
-      })
+    const settings = await getPolicySettings()
+    const passwordErrors = validatePassword(password, settings.passwordPolicy)
+    if (passwordErrors.length > 0) {
+      return res.status(400).json({ success: false, message: passwordErrors.join(' ') })
     }
 
     const existing = await User.findOne({ email: email.toLowerCase() })
@@ -129,7 +132,7 @@ async function createUser(req, res) {
 
 async function updateUser(req, res) {
   try {
-    const user = await User.findById(req.params.id).select('+twoFactorSecret +twoFactorEnabled')
+    const user = await User.findById(req.params.id).select('+password +passwordHistory +twoFactorSecret +twoFactorEnabled +refreshTokens')
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' })
     }
@@ -191,12 +194,9 @@ async function updateUser(req, res) {
       })
     }
     if (password) {
-      const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/
-      if (!passwordRegex.test(password)) {
-        return res.status(400).json({
-          success: false,
-          message: 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.',
-        })
+      const passwordErrors = await getPasswordChangeErrors(user, password)
+      if (passwordErrors.length > 0) {
+        return res.status(400).json({ success: false, message: passwordErrors.join(' ') })
       }
       const isSelf = req.user._id.toString() === req.params.id
       if (isSelf) {
@@ -212,7 +212,8 @@ async function updateUser(req, res) {
       changes.push('password')
       user.failedLoginAttempts = 0
       user.lockedUntil = null
-      user.refreshTokens = []
+      user.lastFailedLoginAt = null
+      revokeOtherSessions(user, req.tokenPayload?.sessionId)
     }
 
     await user.save()
@@ -274,7 +275,7 @@ async function deleteUser(req, res) {
 async function updateMe(req, res) {
   try {
     const allowed = ['name', 'displayName', 'phone', 'bio', 'location', 'socialLinks', 'avatar', 'theme']
-    const user = await User.findById(req.user._id)
+    const user = await User.findById(req.user._id).select('+password +passwordHistory +twoFactorEnabled +refreshTokens')
     if (!user) return res.status(404).json({ success: false, message: 'User not found.' })
 
     const changes = []
@@ -293,23 +294,33 @@ async function updateMe(req, res) {
     }
 
     if (req.body.password) {
-      if (!req.body.currentPassword) {
-        return res.status(400).json({ success: false, message: 'Current password is required to change your password.' })
+      const passwordErrors = await getPasswordChangeErrors(user, req.body.password)
+      if (passwordErrors.length > 0) {
+        return res.status(400).json({ success: false, message: passwordErrors.join(' ') })
       }
-      const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/
-      if (!passwordRegex.test(req.body.password)) {
-        return res.status(400).json({
-          success: false,
-          message: 'Password must be at least 8 characters with uppercase, lowercase, number, and special character.',
-        })
-      }
-      const isMatch = await user.comparePassword(req.body.currentPassword)
-      if (!isMatch) {
-        return res.status(400).json({ success: false, message: 'Current password is incorrect.' })
+      if (user.password) {
+        if (!req.body.currentPassword) {
+          return res.status(400).json({ success: false, message: 'Current password is required to change your password.' })
+        }
+        const isMatch = await user.comparePassword(req.body.currentPassword)
+        if (!isMatch) {
+          return res.status(400).json({ success: false, message: 'Current password is incorrect.' })
+        }
+      } else {
+        const lastLoginAt = user.lastLogin ? new Date(user.lastLogin).getTime() : 0
+        if (!lastLoginAt || Date.now() - lastLoginAt > FIRST_PASSWORD_REAUTH_WINDOW_MS) {
+          return res.status(403).json({
+            success: false,
+            code: 'REAUTHENTICATION_REQUIRED',
+            message: 'Sign in again before setting a password for this account.',
+          })
+        }
       }
       user.password = req.body.password
       user.failedLoginAttempts = 0
       user.lockedUntil = null
+      user.lastFailedLoginAt = null
+      revokeOtherSessions(user, req.tokenPayload?.sessionId)
       changes.push('password')
     }
 
@@ -330,6 +341,8 @@ async function updateMe(req, res) {
       }
       if (Object.keys(syncHome).length > 0) {
         await HomeContent.findOneAndUpdate({}, { $set: syncHome }, { upsert: true })
+        emitToAll('content:updated', { type: 'homepage' })
+        emitToAll('home-content:updated')
       }
     } catch (syncErr) {
       console.error('[profile] Failed to sync HomeContent:', syncErr)
@@ -342,6 +355,7 @@ async function updateMe(req, res) {
       if (changes.includes('location')) syncAbout.location = user.location
       if (Object.keys(syncAbout).length > 0) {
         await AboutContent.findOneAndUpdate({}, { $set: syncAbout }, { upsert: true })
+        emitToAll('content:updated', { type: 'about' })
       }
     } catch (syncErr) {
       console.error('[profile] Failed to sync AboutContent:', syncErr)
@@ -349,7 +363,7 @@ async function updateMe(req, res) {
 
     await createAuditLog({
       user: req.user._id,
-      action: 'UPDATE',
+      action: changes.includes('password') ? 'PASSWORD_CHANGE' : 'UPDATE',
       resource: 'User',
       resourceId: user._id,
       details: { updatedFields: changes },
@@ -357,6 +371,12 @@ async function updateMe(req, res) {
     })
 
     const json = user.toJSON()
+    json.hasPassword = Boolean(user.password)
+    json.twoFactorEnabled = Boolean(user.twoFactorEnabled)
+    json.passwordChangeRequired = changes.includes('password')
+      ? false
+      : req.accessRequirements?.passwordChangeRequired || false
+    json.twoFactorSetupRequired = req.accessRequirements?.twoFactorSetupRequired || false
     res.json({ success: true, user: json, message: 'Profile updated successfully.' })
   } catch (error) {
     console.error('[users] updateMe error:', JSON.stringify(error, Object.getOwnPropertyNames(error)))

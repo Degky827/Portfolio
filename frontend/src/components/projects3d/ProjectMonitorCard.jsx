@@ -1,246 +1,29 @@
-import { useRef, useState, useCallback, useMemo } from 'react'
-import { motion, useMotionValue, useTransform, useSpring, useMotionTemplate, AnimatePresence } from 'framer-motion'
-import { ExternalLink, ChevronDown, ChevronUp, Info, X } from 'lucide-react'
-import HolographicBadge from '../HolographicBadge'
-import FuturisticButton from './FuturisticButton'
+import { useRef, useState, useCallback } from 'react'
+import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion'
+import { ExternalLink, Info } from 'lucide-react'
+import ProjectDetailsModal from './ProjectDetailsModal'
+import WindowsOSScreen from './WindowsOSScreen'
+import ProjectTechPill from './ProjectTechPill'
 
-const SPRING = { stiffness: 300, damping: 30, mass: 0.5 }
+const SPRING = { stiffness: 300, damping: 25, mass: 0.5 }
 
-const GithubIcon = ({ size = 16, className = '' }) => (
+const GithubIcon = ({ size = 18, className = '' }) => (
   <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/>
+    <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
   </svg>
 )
 
-const DEFAULT_THUMBNAIL = 'https://placehold.co/600x400/0f172a/475569?text=Project'
-
-const statusColorMap = {
-  completed: '#10b981',
-  in_progress: '#f59e0b',
-  planned: '#3b82f6',
-}
-
-function MonitorFrame({ children, color, isHovered, mouseX, mouseY }) {
-  const reflectionX = useSpring(useTransform(mouseX, [-0.5, 0.5], [-25, 25]), SPRING)
-  const reflectionY = useSpring(useTransform(mouseY, [-0.5, 0.5], [-18, 18]), SPRING)
-  const reflectionBg = useMotionTemplate`radial-gradient(ellipse at calc(50% + ${reflectionX}px) calc(30% + ${reflectionY}px), rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.04) 30%, transparent 60%)`
-  const edgeGlow = useMotionTemplate`radial-gradient(ellipse at calc(50% + ${reflectionX}px) calc(50% + ${reflectionY}px), ${color}18 0%, transparent 50%)`
-
-  return (
-    <div className="relative" style={{ perspective: '1200px' }}>
-      {/* Monitor shadow on surface */}
-      <motion.div
-        className="absolute -bottom-6 left-[8%] right-[8%] h-8 rounded-[50%] blur-2xl"
-        style={{ background: `radial-gradient(ellipse, ${color}35 0%, transparent 70%)` }}
-        animate={{
-          opacity: isHovered ? 0.9 : 0.35,
-          scaleX: isHovered ? 1.15 : 0.85,
-          y: isHovered ? 6 : 0,
-        }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
-      />
-
-      {/* Ambient glow behind monitor */}
-      <motion.div
-        className="absolute -inset-8 rounded-3xl pointer-events-none"
-        style={{
-          background: `radial-gradient(ellipse, ${color}10 0%, transparent 70%)`,
-        }}
-        animate={{ opacity: isHovered ? 1 : 0.3 }}
-        transition={{ duration: 0.6 }}
-      />
-
-      {/* Monitor body */}
-      <motion.div
-        className="relative rounded-2xl overflow-hidden"
-        style={{
-          background: 'linear-gradient(165deg, #1c1c34 0%, #0e0e1c 40%, #141428 70%, #1a1a30 100%)',
-          border: `1.5px solid ${isHovered ? `${color}30` : 'rgba(255,255,255,0.07)'}`,
-          boxShadow: isHovered
-            ? `0 35px 90px rgba(0,0,0,0.65), 0 0 50px ${color}18, 0 0 100px ${color}08, inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -1px 0 rgba(0,0,0,0.3)`
-            : '0 12px 45px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -1px 0 rgba(0,0,0,0.2)',
-        }}
-        transition={{ duration: 0.4 }}
-      >
-        {/* Top bezel with camera dot */}
-        <div className="relative h-4 sm:h-5 bg-gradient-to-b from-[#1e1e32] to-[#14142a] flex items-center justify-center border-b border-white/5">
-          <motion.div
-            className="w-1.5 h-1.5 rounded-full"
-            style={{
-              background: isHovered
-                ? `radial-gradient(circle, ${color} 0%, ${color}60 100%)`
-                : 'radial-gradient(circle, #4a4a6a 0%, #2a2a3a 100%)',
-              boxShadow: isHovered ? `0 0 8px ${color}60` : 'none',
-            }}
-            animate={{ opacity: isHovered ? [0.6, 1, 0.6] : 0.4 }}
-            transition={{ duration: 2, repeat: Infinity }}
-          />
-        </div>
-
-        {/* Screen area */}
-        <div className="relative bg-[#050510] aspect-[16/10] overflow-hidden">
-          {/* Screen content */}
-          <div className="absolute inset-0">
-            {children}
-          </div>
-
-          {/* Screen reflection overlay */}
-          <motion.div
-            className="absolute inset-0 pointer-events-none z-20"
-            style={{
-              background: isHovered
-                ? reflectionBg
-                : 'linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 35%)',
-            }}
-          />
-
-          {/* Edge glow */}
-          <motion.div
-            className="absolute inset-0 pointer-events-none z-20"
-            animate={{
-              boxShadow: isHovered
-                ? `inset 0 0 40px ${color}12, inset 0 0 80px ${color}06, inset 0 1px 0 rgba(255,255,255,0.08)`
-                : 'inset 0 0 0px transparent',
-            }}
-            transition={{ duration: 0.5 }}
-          />
-
-          {/* Holographic color shift on hover */}
-          <motion.div
-            className="absolute inset-0 pointer-events-none z-20 mix-blend-overlay"
-            style={{ background: edgeGlow }}
-            animate={{ opacity: isHovered ? 0.6 : 0 }}
-            transition={{ duration: 0.4 }}
-          />
-
-          {/* Fine scanlines */}
-          <div
-            className="absolute inset-0 pointer-events-none z-20 opacity-[0.02]"
-            style={{
-              backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,0,0,0.4) 1px, rgba(0,0,0,0.4) 2px)',
-            }}
-          />
-
-          {/* Screen glare line */}
-          <motion.div
-            className="absolute inset-0 pointer-events-none z-20"
-            animate={{ opacity: isHovered ? 0.12 : 0.04 }}
-            style={{
-              background: 'linear-gradient(120deg, transparent 25%, rgba(255,255,255,0.06) 42%, rgba(255,255,255,0.1) 44%, rgba(255,255,255,0.06) 46%, transparent 65%)',
-            }}
-          />
-        </div>
-
-        {/* Bottom bezel with status LED */}
-        <div className="relative h-5 sm:h-6 bg-gradient-to-t from-[#1a1a30] to-[#141428] flex items-center justify-center border-t border-white/[0.04]">
-          <div className="flex items-center gap-2">
-            <motion.div
-              className="w-1.5 h-1.5 rounded-full"
-              animate={{
-                backgroundColor: isHovered ? color : '#3a3a5a',
-                boxShadow: isHovered ? `0 0 8px ${color}80, 0 0 16px ${color}40` : '0 0 0px transparent',
-              }}
-              transition={{ duration: 0.3 }}
-            />
-            <motion.div
-              className="w-1 h-1 rounded-full"
-              animate={{
-                backgroundColor: isHovered ? '#4ade80' : '#2a2a3a',
-                boxShadow: isHovered ? '0 0 6px #4ade8060' : 'none',
-              }}
-              transition={{ duration: 0.3, delay: 0.1 }}
-            />
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Monitor stand neck */}
-      <div className="flex justify-center">
-        <div
-          className="w-10 h-7"
-          style={{
-            background: 'linear-gradient(180deg, #1a1a30 0%, #10101e 100%)',
-            borderLeft: '1px solid rgba(255,255,255,0.04)',
-            borderRight: '1px solid rgba(255,255,255,0.04)',
-          }}
-        />
-      </div>
-
-      {/* Monitor stand base */}
-      <div className="flex justify-center">
-        <motion.div
-          className="h-2.5 rounded-b-xl"
-          style={{
-            width: '55%',
-            background: 'linear-gradient(180deg, #1a1a30 0%, #0e0e1c 100%)',
-            border: '1px solid rgba(255,255,255,0.04)',
-            borderTop: 'none',
-          }}
-          animate={{
-            boxShadow: isHovered ? `0 6px 25px ${color}12, 0 2px 8px rgba(0,0,0,0.4)` : '0 3px 10px rgba(0,0,0,0.35)',
-          }}
-        />
-      </div>
-    </div>
-  )
-}
-
-function ScreenContent({ thumbUrl, title, isHovered, getMediaUrl }) {
-  return (
-    <div className="relative w-full h-full bg-[#060612]">
-      {/* Project screenshot */}
-      <img
-        src={thumbUrl ? getMediaUrl(thumbUrl) : DEFAULT_THUMBNAIL}
-        alt={title}
-        className="w-full h-full object-cover transition-all duration-700"
-        style={{
-          transform: isHovered ? 'scale(1.06)' : 'scale(1)',
-          filter: isHovered ? 'brightness(1.1) contrast(1.05)' : 'brightness(0.95)',
-        }}
-        onError={(e) => { e.target.src = DEFAULT_THUMBNAIL }}
-      />
-
-      {/* Dark gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/25" />
-
-      {/* Color tint overlay on hover */}
-      <motion.div
-        className="absolute inset-0 mix-blend-overlay"
-        animate={{ opacity: isHovered ? 0.08 : 0 }}
-        transition={{ duration: 0.5 }}
-      />
-
-      {/* CRT scanlines */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.025]"
-        style={{
-          backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.3) 2px, rgba(0,0,0,0.3) 4px)',
-        }}
-      />
-
-      {/* Vignette */}
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.4) 100%)',
-        }}
-      />
-    </div>
-  )
-}
-
-export default function ProjectMonitorCard({ project, index, shouldReduceMotion, getMediaUrl: getMediaUrlFn }) {
+export default function ProjectMonitorCard({ project, index, shouldReduceMotion, getMediaUrl }) {
   const cardRef = useRef(null)
   const [isHovered, setIsHovered] = useState(false)
-  const [showDetails, setShowDetails] = useState(false)
+  const [showModal, setShowModal] = useState(false)
 
   const mouseX = useMotionValue(0)
   const mouseY = useMotionValue(0)
 
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [8, -8]), SPRING)
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-8, 8]), SPRING)
-  const translateZ = useSpring(isHovered ? 30 : 0, SPRING)
-  const scale = useSpring(isHovered ? 1.02 : 1, SPRING)
+  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [5, -5]), SPRING)
+  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-5, 5]), SPRING)
+  const scale = useSpring(isHovered ? 1.015 : 1, SPRING)
 
   const handleMouseMove = useCallback((e) => {
     if (!cardRef.current) return
@@ -258,250 +41,189 @@ export default function ProjectMonitorCard({ project, index, shouldReduceMotion,
     mouseY.set(0)
   }, [mouseX, mouseY])
 
-  const color = '#6366f1'
-  const title = project.title || ''
-  const desc = project.shortDescription || project.description || ''
-  const techs = project.technologies || project.tags || []
-  const liveUrl = project.liveDemoUrl || project.liveUrl || '#'
-  const repoUrl = project.githubUrl || project.repoUrl || ''
-  const thumbUrl = project.thumbnail || (project.images && project.images[0]) || ''
-  const status = project.status || null
-  const floatDelay = useMemo(() => index * 0.5, [index])
+  const title = project?.title || 'SHQMS'
+  const desc = project?.shortDescription || project?.description || 'A comprehensive Patient management system for tracking and managing quality processes.'
+  const techs = project?.technologies?.length ? project.technologies : (project?.tags?.length ? project.tags : ['React', 'Vercel', 'QMS'])
+  const liveUrl = project?.liveDemoUrl || project?.liveUrl || project?.appUrl || '#'
+  const repoUrl = project?.githubUrl || project?.repoUrl || ''
 
-  // Calculate alternating slide direction: even indices slide from left, odd from right
-  const slideDirection = index % 2 === 0 ? -60 : 60
+  // Alternating entry offsets: cards slide in from left/right/bottom based on column
+  const initialOffset = index % 3 === 0 ? { x: -40, y: 30 } : index % 3 === 1 ? { x: 0, y: 50 } : { x: 40, y: 30 }
 
   return (
-    <motion.div
-      ref={cardRef}
-      variants={{
-        hidden: { 
-          opacity: 0, 
-          x: shouldReduceMotion ? 0 : slideDirection,
-          y: 0 
-        },
-        visible: {
-          opacity: 1,
-          x: 0,
-          y: 0,
-          transition: {
-            type: 'spring',
-            stiffness: 100,
-            damping: 15,
-            delay: shouldReduceMotion ? 0 : index * 0.15,
-          },
-        },
-      }}
-      custom={index}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      style={{
-        rotateX,
-        rotateY,
-        translateZ,
-        scale,
-        transformStyle: 'preserve-3d',
-      }}
-      animate={{ y: [0, -6, 0] }}
-      transition={{
-        y: { duration: 5 + index * 0.3, repeat: Infinity, ease: 'easeInOut', delay: floatDelay },
-      }}
-      className="group relative cursor-pointer"
-    >
-      {/* Card container */}
-      <div
-        className="relative rounded-2xl overflow-hidden p-4 sm:p-5 transition-all duration-500"
-        style={{
-          background: isHovered
-            ? `linear-gradient(165deg, ${color}06 0%, rgba(255,255,255,0.05) 30%, rgba(255,255,255,0.03) 60%, ${color}04 100%)`
-            : 'linear-gradient(165deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.01) 100%)',
-          backdropFilter: 'blur(24px)',
-          border: `1px solid ${isHovered ? `${color}28` : 'rgba(255,255,255,0.05)'}`,
-          boxShadow: isHovered
-            ? `0 20px 60px rgba(0,0,0,0.3), 0 0 30px ${color}08`
-            : '0 8px 32px rgba(0,0,0,0.2)',
-        }}
-      >
-        {/* Ambient glow */}
+    <>
+      <div className="relative flex flex-col items-center justify-between p-1 sm:p-2 select-none w-full h-full">
+        {/* ── Main Interactive 3D Card (Laptop Display) ── */}
         <motion.div
-          className="absolute -top-24 -right-24 w-48 h-48 rounded-full pointer-events-none z-0"
-          style={{
-            background: `radial-gradient(circle, ${color}15 0%, transparent 70%)`,
-            filter: 'blur(40px)',
+          ref={cardRef}
+          initial={{ opacity: 0, x: shouldReduceMotion ? 0 : initialOffset.x, y: shouldReduceMotion ? 0 : initialOffset.y, scale: 0.92 }}
+          whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{
+            duration: 0.65,
+            delay: shouldReduceMotion ? 0 : index * 0.14,
+            ease: [0.22, 1, 0.36, 1],
           }}
-          animate={{ opacity: isHovered ? [0.4, 0.7, 0.4] : 0.1 }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-        />
-
-        {/* Holographic border */}
-        <motion.div
-          className="absolute inset-0 rounded-2xl pointer-events-none z-10"
-          style={{ padding: '1px' }}
-          animate={{ opacity: isHovered ? 1 : 0.1 }}
-          transition={{ duration: 0.4 }}
+          onMouseMove={handleMouseMove}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          style={{
+            rotateX: shouldReduceMotion ? 0 : rotateX,
+            rotateY: shouldReduceMotion ? 0 : rotateY,
+            scale,
+            transformStyle: 'preserve-3d',
+            perspective: 1000,
+          }}
+          className="relative z-10 w-full max-w-md mx-auto flex-1 flex flex-col justify-between"
         >
-          <motion.div
-            className="absolute inset-0 rounded-2xl"
-            animate={isHovered ? {
-              background: [
-                `conic-gradient(from 0deg, ${color}60, transparent 20%, #8b5cf640 40%, transparent 60%, ${color}60)`,
-                `conic-gradient(from 360deg, ${color}60, transparent 20%, #8b5cf640 40%, transparent 60%, ${color}60)`,
-              ],
-            } : {
-              background: `conic-gradient(from 0deg, ${color}12, transparent 25%, #8b5cf606 50%, transparent 75%, ${color}12)`,
-            }}
-            transition={{ duration: isHovered ? 3 : 0, repeat: Infinity, ease: 'linear' }}
+          {/* Card Body - Clean Modern Solid Shadow (No White Gradient Halo) */}
+          <div
+            className="w-full h-full rounded-[2rem] p-4 sm:p-5 pt-4 bg-[#f8fafc] dark:bg-[#1a202c] border border-slate-200/90 dark:border-slate-800 flex flex-col justify-between transition-all duration-300"
             style={{
-              padding: '1px',
-              mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-              maskComposite: 'exclude',
-              WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-              WebkitMaskComposite: 'xor',
+              boxShadow: isHovered
+                ? '0 16px 36px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.08)'
+                : '0 10px 25px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04)',
             }}
-          />
-        </motion.div>
+          >
+            {/* ── Top: Realistic Laptop Hardware Display ── */}
+            <div className="relative w-full mb-4 flex flex-col items-center">
+              {/* Laptop Lid (Screen Bezel) */}
+              <div className="relative w-full rounded-t-2xl bg-slate-900 border-t border-x border-slate-700/80 shadow-2xl p-2 sm:p-2.5 pb-1">
+                {/* Center Top Webcam Notch */}
+                <div className="flex items-center justify-center mb-1.5">
+                  <div className="w-2 h-2 rounded-full bg-black ring-1 ring-slate-600/60 flex items-center justify-center">
+                    <div className="w-0.5 h-0.5 rounded-full bg-emerald-400/80" />
+                  </div>
+                </div>
 
-        {/* Monitor */}
-        <div className="relative z-10 mb-4">
-          <MonitorFrame color={color} isHovered={isHovered} mouseX={mouseX} mouseY={mouseY}>
-            <ScreenContent thumbUrl={thumbUrl} title={title} isHovered={isHovered} getMediaUrl={getMediaUrlFn} />
-          </MonitorFrame>
-        </div>
-
-        {/* Content below monitor */}
-        <div className="relative z-10">
-          {/* Title + Status */}
-          <div className="flex items-start justify-between gap-2 mb-2">
-            <h3 className="text-base sm:text-lg font-bold leading-tight font-display text-white">
-              {title}
-            </h3>
-            {status && (
-              <HolographicBadge status={status} size="sm" />
-            )}
-          </div>
-
-          {/* Description */}
-          <div className="mb-3">
-            <p className="text-xs leading-relaxed line-clamp-2" style={{ color: '#d1d5db' }}>
-              {desc}
-            </p>
-          </div>
-
-          {/* Technologies */}
-          <div className="flex flex-wrap gap-1 mb-3" role="list" aria-label="Project technologies">
-            {techs.slice(0, 5).map((tag, i) => (
-              <motion.span
-                key={i}
-                role="listitem"
-                whileHover={{ scale: 1.08, y: -1 }}
-                className="px-2 py-0.5 text-[10px] font-medium rounded-md transition-all duration-200"
-                style={{
-                  background: `${color}15`,
-                  color: `${color}dd`,
-                  border: `1px solid ${color}25`,
-                }}
-              >
-                {tag}
-              </motion.span>
-            ))}
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex items-center gap-2 pt-3 border-t border-white/8">
-            {repoUrl && repoUrl !== '#' && (
-              <FuturisticButton
-                href={repoUrl}
-                icon={GithubIcon}
-                label="Source"
-                color={color}
-                variant="ghost"
-              />
-            )}
-            {liveUrl !== '#' && (
-              <FuturisticButton
-                href={liveUrl}
-                icon={ExternalLink}
-                label="Live Demo"
-                color="#3b82f6"
-                variant="primary"
-              />
-            )}
-            <button
-              onClick={(e) => { e.stopPropagation(); setShowDetails(!showDetails) }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-all duration-200 hover:scale-105"
-              style={{
-                background: showDetails ? `${color}25` : `${color}15`,
-                color: color,
-                border: `1px solid ${showDetails ? `${color}40` : `${color}25`}`,
-              }}
-            >
-              {showDetails ? <X size={12} /> : <Info size={12} />}
-              {showDetails ? 'Close' : 'Details'}
-            </button>
-          </div>
-        </div>
-
-        {/* Expanded Details Card */}
-        <AnimatePresence>
-          {showDetails && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: 'easeInOut' }}
-              className="relative z-10 overflow-hidden"
-            >
-              <div className="pt-4 mt-4 border-t border-white/10">
-                {/* Full Screenshot */}
-                <div className="relative rounded-xl overflow-hidden mb-4 aspect-[16/10]">
-                  <img
-                    src={thumbUrl ? (getMediaUrlFn ? getMediaUrlFn(thumbUrl) : thumbUrl) : DEFAULT_THUMBNAIL}
-                    alt={title}
-                    className="w-full h-full object-cover"
-                    onError={(e) => { e.target.src = DEFAULT_THUMBNAIL }}
+                {/* Laptop Inner Screen */}
+                <div className="relative w-full rounded-lg overflow-hidden border border-slate-950 bg-black">
+                  <WindowsOSScreen
+                    project={project}
+                    index={index}
+                    getMediaUrl={getMediaUrl}
+                    autoPlay={true}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+                </div>
+              </div>
+
+              {/* Laptop Hinge Connector */}
+              <div className="w-28 sm:w-36 h-2 bg-slate-900 dark:bg-black rounded-t-sm -mb-0.5 z-20 shadow-inner" />
+
+              {/* Laptop Lower Base / Keyboard Deck Lip */}
+              <div className="relative w-[104%] h-3.5 sm:h-4 rounded-b-xl bg-slate-300 dark:bg-slate-800 border-b border-slate-400 dark:border-slate-950 shadow-md flex items-center justify-center z-10">
+                {/* Center Opening Notch (MacBook Style Thumb Recess) */}
+                <div className="w-14 sm:w-16 h-1.5 rounded-b-md bg-slate-400 dark:bg-slate-950" />
+              </div>
+
+              {/* Laptop Ground Contact Shadow */}
+              <div className="w-[88%] h-2 bg-black/15 dark:bg-black/50 blur-[3px] rounded-full mx-auto -mt-0.5 pointer-events-none" />
+            </div>
+
+            {/* Bottom: Card Content with Name, Status, Description, Tech Icons, and Action Buttons */}
+            <div className="px-1 text-left flex-1 flex flex-col justify-between pt-1">
+              <div>
+                {/* Headline & Status Badge */}
+                <div className="flex items-start justify-between gap-2 mb-1.5">
+                  <h3
+                    className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight select-none line-clamp-1 leading-snug flex-1"
+                    title={title}
+                  >
+                    {title}
+                  </h3>
+
+                  {/* Status Indicator Badge */}
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>{project?.status || 'Online'}</span>
+                  </span>
                 </div>
 
-                {/* Full Description */}
-                <div className="mb-4">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: color }}>
-                    Full Description
-                  </h4>
-                  <p className="text-xs leading-relaxed whitespace-pre-wrap" style={{ color: '#d1d5db' }}>
-                    {project.description || desc}
-                  </p>
-                </div>
-
-                {/* All Technologies */}
-                {techs.length > 5 && (
-                  <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: color }}>
-                      All Technologies
-                    </h4>
-                    <div className="flex flex-wrap gap-1">
-                      {techs.map((tag, i) => (
-                        <span
-                          key={i}
-                          className="px-2 py-0.5 text-[10px] font-medium rounded-md"
-                          style={{
-                            background: `${color}15`,
-                            color: `${color}dd`,
-                            border: `1px solid ${color}25`,
-                          }}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
+                {/* Technologies / Languages with Auto Brand Icons */}
+                {techs && techs.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                    {techs.slice(0, 5).map((tech, i) => (
+                      <ProjectTechPill key={i} name={tech} size="sm" />
+                    ))}
+                    {techs.length > 5 && (
+                      <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">
+                        +{techs.length - 5}
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+
+              {/* Bottom Actions Section */}
+              <div className="mt-3">
+                {/* Inset Divider Line */}
+                <div className="h-[1px] w-full bg-slate-200 dark:bg-slate-700/80 mb-3" />
+
+                {/* 3D Action Buttons Row */}
+                <div className="flex items-center gap-2">
+                  {/* 1. Wide Solid Dark Pill: [ ↗ Live Demo ] */}
+                  {liveUrl && liveUrl !== '#' && (
+                    <a
+                      href={liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 py-2.5 px-3.5 rounded-2xl bg-[#1e293b] hover:bg-[#0f172a] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-all select-none cursor-pointer"
+                      style={{
+                        boxShadow: '0 4px 0 #0a0d11, 0 6px 14px rgba(0,0,0,0.35)',
+                      }}
+                      aria-label={`Live demo of ${title}`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <ExternalLink size={14} />
+                      <span>Live Demo</span>
+                    </a>
+                  )}
+
+                  {/* 2. Circular Solid Coin Button: [ GitHub ] */}
+                  {repoUrl && repoUrl !== '#' && (
+                    <a
+                      href={repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-10 h-10 rounded-full bg-white dark:bg-[#1e293b] text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center active:translate-y-0.5 transition-all select-none cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700"
+                      style={{
+                        boxShadow: '0 3.5px 0 #cbd5e1, 0 4px 10px rgba(0,0,0,0.08)',
+                      }}
+                      title="View Source Code"
+                      aria-label={`Source code for ${title}`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <GithubIcon size={16} />
+                    </a>
+                  )}
+
+                  {/* 3. Solid Pill Button: [ ⓘ Details ] */}
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(true)}
+                    className="py-2.5 px-3.5 rounded-2xl bg-white dark:bg-[#1e293b] text-slate-800 dark:text-white hover:bg-slate-100 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1 active:translate-y-0.5 transition-all select-none cursor-pointer shrink-0 border border-slate-200 dark:border-slate-700"
+                    style={{
+                      boxShadow: '0 3.5px 0 #cbd5e1, 0 4px 10px rgba(0,0,0,0.08)',
+                    }}
+                    title="View full project details"
+                  >
+                    <Info size={14} />
+                    <span>Details</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
       </div>
-    </motion.div>
+
+      {/* Details Modal */}
+      <ProjectDetailsModal
+        project={project}
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        getMediaUrl={getMediaUrl}
+      />
+    </>
   )
 }

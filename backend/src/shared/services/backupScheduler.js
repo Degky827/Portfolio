@@ -3,6 +3,12 @@ const Backup = require('../models/Backup')
 const SystemConfig = require('../models/SystemConfig')
 const Project = require('../models/Project')
 const Skill = require('../models/Skill')
+const Category = require('../models/Category')
+const { Certificate, CertificateSetting } = require('../models/Certificate')
+const Experience = require('../models/Experience')
+const Testimonial = require('../models/Testimonial')
+const CVContent = require('../models/CVContent')
+const Message = require('../models/Message')
 const HomeContent = require('../models/HomeContent')
 const AboutContent = require('../models/AboutContent')
 const ContactContent = require('../models/ContactContent')
@@ -12,8 +18,8 @@ const SiteSettings = require('../models/SiteSettings')
 const CustomPage = require('../models/CustomPage')
 const Navigation = require('../models/Navigation')
 const NavbarSettings = require('../models/NavbarSettings')
-const Category = require('../models/Category')
 const Media = require('../models/Media')
+const SecuritySettings = require('../models/SecuritySettings')
 const { createNotification } = require('../../admin/notifications/notifications.controller')
 const { uploadToCloud } = require('./s3Uploader')
 const fs = require('fs')
@@ -25,6 +31,12 @@ const COLLECTIONS = [
   { model: Project, key: 'projects' },
   { model: Skill, key: 'skills' },
   { model: Category, key: 'categories' },
+  { model: Certificate, key: 'certificates' },
+  { model: CertificateSetting, key: 'certificateSettings' },
+  { model: Experience, key: 'experiences' },
+  { model: Testimonial, key: 'testimonials' },
+  { model: CVContent, key: 'cvContent' },
+  { model: Message, key: 'messages' },
   { model: HomeContent, key: 'homeContent' },
   { model: AboutContent, key: 'aboutContent' },
   { model: ContactContent, key: 'contactContent' },
@@ -35,6 +47,7 @@ const COLLECTIONS = [
   { model: Navigation, key: 'navigation' },
   { model: NavbarSettings, key: 'navbarSettings' },
   { model: Media, key: 'media' },
+  { model: SecuritySettings, key: 'securitySettings' },
 ]
 
 const FREQUENCY_MAP = {

@@ -12,14 +12,20 @@ const SCENES = [
   { id: 8, name: 'TRANSITION', duration: 1500 },
 ]
 
-const SESSION_KEY = 'desalegn-cinematic-intro-v2'
+const SESSION_KEY = 'desalegn-cinematic-intro-v3'
 
 const IntroContext = createContext(null)
 
+function hasCompletedIntro() {
+  try {
+    return sessionStorage.getItem(SESSION_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
 export function IntroProvider({ children }) {
-  const [introComplete, setIntroComplete] = useState(() => {
-    try { return sessionStorage.getItem(SESSION_KEY) === 'true' } catch { return false }
-  })
+  const [introComplete, setIntroComplete] = useState(hasCompletedIntro)
   const [currentScene, setCurrentScene] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
@@ -28,18 +34,19 @@ export function IntroProvider({ children }) {
   const startTimeRef = useRef(0)
 
   const markComplete = useCallback(() => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    rafRef.current = null
     setIntroComplete(true)
     setIsPlaying(false)
     try { sessionStorage.setItem(SESSION_KEY, 'true') } catch {}
   }, [])
 
   const skipIntro = useCallback(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current)
     markComplete()
   }, [markComplete])
 
-  const replayIntro = useCallback(() => {
-    try { sessionStorage.removeItem(SESSION_KEY) } catch {}
+  const playIntro = useCallback(() => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current)
     setIntroComplete(false)
     setCurrentScene(0)
     setSceneProgress(0)
@@ -47,44 +54,50 @@ export function IntroProvider({ children }) {
     startTimeRef.current = performance.now()
   }, [])
 
-  const playIntro = useCallback(() => {
-    setCurrentScene(0)
-    setSceneProgress(0)
-    setIsPlaying(true)
-    startTimeRef.current = performance.now()
-  }, [])
+  const replayIntro = useCallback(() => {
+    try { sessionStorage.removeItem(SESSION_KEY) } catch {}
+    playIntro()
+  }, [playIntro])
 
   const nextScene = useCallback(() => {
-    setCurrentScene((prev) => {
-      const next = prev + 1
-      if (next >= SCENES.length) {
-        markComplete()
-        return prev
-      }
-      setSceneProgress(0)
-      startTimeRef.current = performance.now()
-      return next
-    })
-  }, [markComplete])
+    if (currentScene >= SCENES.length - 1) {
+      markComplete()
+      return
+    }
+
+    setCurrentScene(currentScene + 1)
+    setSceneProgress(0)
+    startTimeRef.current = performance.now()
+  }, [currentScene, markComplete])
 
   const toggleMute = useCallback(() => setIsMuted((prev) => !prev), [])
 
   useEffect(() => {
     if (!isPlaying) return
-    const scene = SCENES[currentScene]
-    if (!scene) return
 
-    const tick = () => {
-      const elapsed = performance.now() - startTimeRef.current
-      const progress = Math.min(elapsed / scene.duration, 1)
-      setSceneProgress(progress)
-      if (progress < 1) {
-        rafRef.current = requestAnimationFrame(tick)
-      }
+    const scene = SCENES[currentScene]
+    if (!scene) {
+      markComplete()
+      return
     }
-    rafRef.current = requestAnimationFrame(tick)
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current) }
-  }, [isPlaying, currentScene])
+
+    let frameId
+    const tick = (now) => {
+      const elapsed = now - startTimeRef.current
+      const progress = Math.min(Math.max(elapsed / scene.duration, 0), 1)
+      setSceneProgress(progress)
+
+      if (progress >= 1) {
+        nextScene()
+        return
+      }
+
+      frameId = requestAnimationFrame(tick)
+    }
+
+    frameId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frameId)
+  }, [isPlaying, currentScene, nextScene, markComplete])
 
   const value = {
     introComplete,

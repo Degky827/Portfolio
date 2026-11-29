@@ -11,7 +11,7 @@ const sectionConfig = [
   { id: 'environment', label: 'Environment', icon: Server },
   { id: 'api', label: 'API & URLs', icon: Globe },
   { id: 'uploads', label: 'Upload Limits', icon: HardDrive },
-  { id: 'session', label: 'Session & Cache', icon: Clock },
+  { id: 'session', label: 'Caching', icon: Clock },
   { id: 'maintenance', label: 'Maintenance', icon: Shield },
   { id: 'backup-schedule', label: 'Backup Schedule', icon: Database },
   { id: 'health-monitor', label: 'Health Monitor', icon: Shield },
@@ -22,7 +22,6 @@ export default function SystemConfig() {
     apiUrl: '',
     uploadMaxFileSize: 5,
     uploadAllowedExtensions: [],
-    sessionTimeoutMinutes: 60,
     cacheEnabled: true,
     cacheDurationSeconds: 300,
     maintenanceMode: false,
@@ -303,20 +302,7 @@ export default function SystemConfig() {
             animate={{ opacity: 1, y: 0 }}
             className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-5 max-w-2xl"
           >
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Session & Cache Settings</h2>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
-                Session Timeout (minutes)
-              </label>
-              <input
-                type="number"
-                value={config.sessionTimeoutMinutes}
-                onChange={handleNumber('sessionTimeoutMinutes')}
-                min={5}
-                max={1440}
-                className="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
-            </div>
+            <h2 className="text-lg font-bold text-gray-900 dark:text-white">Cache Settings</h2>
 
             <div className="pt-2 border-t border-gray-100 dark:border-slate-800">
               <label className="flex items-center gap-3 cursor-pointer select-none">

@@ -1,0 +1,213 @@
+import { memo } from 'react'
+import { motion } from 'framer-motion'
+import { ArrowRight } from 'lucide-react'
+import FormattedText from '../../../shared/components/FormattedText'
+
+/**
+ * 3D Curled Paper Dog-Ear Corner (Solid, No Gradients)
+ */
+function CurledCorner() {
+  return (
+    <div
+      className="absolute -top-[1px] -right-[1px] w-11 h-11 pointer-events-none z-30 overflow-visible"
+      style={{ transform: 'translateZ(30px)' }}
+    >
+      {/* Shadow */}
+      <div className="absolute top-1 right-1 w-8 h-8 bg-black/20 dark:bg-black/60 blur-[4px] rounded-bl-sm pointer-events-none" />
+
+      {/* Folded paper flap SVG (Solid fills) */}
+      <svg
+        viewBox="0 0 40 40"
+        className="absolute top-0 right-0 w-11 h-11 drop-shadow-[-4px_5px_6px_rgba(0,0,0,0.22)]"
+      >
+        {/* Flap triangle */}
+        <path
+          d="M 2 2 L 38 38 L 2 38 Z"
+          fill="#f1f5f9"
+          className="dark:hidden"
+          stroke="rgba(54,69,79,0.35)"
+          strokeWidth="1"
+        />
+        <path
+          d="M 2 2 L 38 38 L 2 38 Z"
+          fill="#1e293b"
+          className="hidden dark:block"
+          stroke="rgba(100,116,139,0.4)"
+          strokeWidth="1"
+        />
+
+        {/* Diagonal crease line */}
+        <line
+          x1="2"
+          y1="2"
+          x2="38"
+          y2="38"
+          stroke="rgba(71,85,105,0.5)"
+          strokeWidth="1.2"
+        />
+      </svg>
+    </div>
+  )
+}
+
+function AboutPillarCard({
+  number,
+  title,
+  description,
+  icon: Icon,
+  onOpenDetails,
+  rhombusSide = 'left',
+  position = 'top-left',
+  className = '',
+  delay = 0.9,
+  isInView = true,
+}) {
+  const isLeft = rhombusSide === 'left' || position.includes('left')
+  const isTop = position.includes('top')
+
+  const restingRotateY = isLeft ? 11 : -11
+  const restingRotateX = isTop ? -5 : 5
+
+  const initialX = isLeft ? -280 : 280
+  const initialY = isTop ? -50 : 70
+  const initialRotateY = isLeft ? 50 : -50
+  const initialRotateX = isTop ? -15 : 15
+
+  return (
+    <div
+      className={`relative ${className}`}
+      style={{
+        perspective: '1400px',
+      }}
+    >
+      <motion.div
+        initial={{
+          opacity: 0,
+          x: initialX,
+          y: initialY,
+          rotateY: initialRotateY,
+          rotateX: initialRotateX,
+          scale: 0.65,
+        }}
+        animate={
+          isInView
+            ? {
+                opacity: 1,
+                x: 0,
+                y: 0,
+                rotateY: restingRotateY,
+                rotateX: restingRotateX,
+                scale: 1,
+              }
+            : {}
+        }
+        transition={{
+          duration: 0.95,
+          delay: delay,
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        whileHover={{
+          scale: 1.04,
+          y: -10,
+          rotateY: 0,
+          rotateX: 0,
+          transition: { duration: 0.3, ease: 'easeOut' },
+        }}
+        className="relative group cursor-pointer"
+        style={{
+          transformStyle: 'preserve-3d',
+        }}
+      >
+        {/* 3D Paper Card Body with Slashed Chamfers (Solid Colors, No Gradients) */}
+        <div
+          style={{
+            clipPath: 'polygon(0 0, calc(100% - 38px) 0, 100% 38px, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%)',
+            transformStyle: 'preserve-3d',
+          }}
+          className={`relative flex flex-col justify-between p-5 sm:p-6 overflow-hidden
+            bg-white
+            border border-slate-300
+            ${
+              isLeft
+                ? 'shadow-[18px_24px_45px_-8px_rgba(15,23,42,0.18),0_4px_12px_rgba(54,69,79,0.1)]'
+                : 'shadow-[-18px_24px_45px_-8px_rgba(15,23,42,0.18),0_4px_12px_rgba(54,69,79,0.1)]'
+            }
+            rounded-l-[24px] rounded-br-[6px]
+            dark:bg-[#131b2e]
+            dark:border-slate-700
+            ${
+              isLeft
+                ? 'dark:shadow-[22px_28px_55px_-10px_rgba(0,0,0,0.8),0_0_20px_rgba(54,69,79,0.2)]'
+                : 'dark:shadow-[-22px_28px_55px_-10px_rgba(0,0,0,0.8),0_0_20px_rgba(54,69,79,0.2)]'
+            }
+            group-hover:shadow-[0_28px_60px_-10px_rgba(54,69,79,0.35)]
+            transition-shadow duration-300`}
+        >
+          {/* Curled Top-Right Dog-Ear Corner */}
+          <CurledCorner />
+
+          {/* 3D Diagonal Slash Watermark */}
+          <div
+            className="absolute -right-2 -bottom-4 text-slate-300/40 dark:text-slate-700/30 font-black text-6xl font-mono select-none pointer-events-none tracking-tighter"
+            style={{ transform: 'translateZ(6px)' }}
+          >
+            //
+          </div>
+
+          {/* Card Content with High-Contrast Text */}
+          <div style={{ transformStyle: 'preserve-3d' }}>
+            {/* Header Row: Solid Icon Badge + Slashed Number Badge */}
+            <div className="flex items-center justify-between mb-3.5" style={{ transform: 'translateZ(24px)' }}>
+              <div className="w-10 h-10 rounded-xl bg-slate-800 dark:bg-slate-700 border border-slate-600 dark:border-slate-600 flex items-center justify-center text-white shadow-sm shrink-0 group-hover:scale-110 transition-transform">
+                {Icon && <Icon size={20} />}
+              </div>
+
+              {/* Slash Style Number Badge */}
+              <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono text-xs sm:text-sm font-black text-slate-900 dark:text-white shadow-sm">
+                <span className="text-slate-500 dark:text-slate-400 font-bold">//</span>
+                <span>{number}</span>
+              </div>
+            </div>
+
+            {/* Slashed Title (High Contrast) */}
+            <h3
+              className="text-base sm:text-lg font-black text-slate-900 dark:text-white mb-2 tracking-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors"
+              style={{ transform: 'translateZ(18px)' }}
+            >
+              {title}
+            </h3>
+
+            {/* Body Description Text (Clear in both modes with rich formatting) */}
+            <FormattedText
+              text={description}
+              as="p"
+              className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed font-normal block"
+              style={{ transform: 'translateZ(12px)' }}
+            />
+          </div>
+
+          {/* Bottom Action Row: Solid Pill Button */}
+          <div
+            className="mt-4 pt-2.5 flex items-center justify-between border-t border-slate-200 dark:border-slate-800"
+            style={{ transform: 'translateZ(22px)' }}
+          >
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Details /
+            </span>
+
+            <button
+              type="button"
+              onClick={onOpenDetails}
+              aria-label={`Learn more about ${title}`}
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 flex items-center justify-center transition-all duration-200 cursor-pointer active:translate-y-0.5 group/btn shadow-xs"
+            >
+              <ArrowRight size={14} className="group-hover/btn:translate-x-0.5 transition-transform" />
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
+export default memo(AboutPillarCard)

@@ -3,7 +3,7 @@ const config = require('../config')
 
 async function connectDB() {
   const opts = {
-    serverSelectionTimeoutMS: 5000,
+    serverSelectionTimeoutMS: 30000,
     socketTimeoutMS: 45000,
   }
 

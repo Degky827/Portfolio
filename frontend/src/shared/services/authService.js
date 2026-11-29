@@ -2,8 +2,8 @@ import api from './api'
 
 let requestId = 0
 
-export async function login(email, password) {
-  const { data } = await api.post('/auth/login', { email, password })
+export async function login(email, password, rememberMe = true) {
+  const { data } = await api.post('/auth/login', { email, password, rememberMe })
   return data
 }
 
@@ -39,16 +39,16 @@ export async function verify2FASetup(totpCode) {
   return data
 }
 
-export async function disable2FA() {
-  const { data } = await api.post('/auth/disable-2fa')
+export async function disable2FA({ currentPassword, totpCode }) {
+  const { data } = await api.post('/auth/disable-2fa', { currentPassword, totpCode })
   return data
 }
 
-export async function googleAuth(idToken) {
+export async function googleAuth(idToken, rememberMe = true) {
   const rid = ++requestId
   console.log(`[authService:${rid}] Sending Google auth request (token length: ${idToken.length})`)
   try {
-    const { data } = await api.post('/auth/google', { idToken })
+    const { data } = await api.post('/auth/google', { idToken, rememberMe })
     console.log(`[authService:${rid}] Response:`, JSON.stringify({ success: data?.success, message: data?.message }))
     return data
   } catch (error) {

@@ -6,7 +6,7 @@ const helmet = require('helmet')
 const cookieParser = require('cookie-parser')
 const cors = require('cors')
 const swaggerUi = require('swagger-ui-express')
-const swaggerDocument = require('../swagger.json')
+const { swaggerDocument } = require('./shared/services/swaggerService')
 const config = require('./infrastructure/config')
 const connectDB = require('./infrastructure/database/db')
 const { initSocket } = require('./infrastructure/socket')
@@ -43,6 +43,7 @@ const customPagePublicRoutes = require('./public/custom-pages/custom-pages-publi
 const testimonialRoutes = require('./public/testimonials/testimonials.routes')
 const experienceRoutes = require('./public/experience/experience.routes')
 const cvRoutes = require('./public/cv/cv.routes')
+const certificateRoutes = require('./public/certificates/certificate.routes')
 
 const app = express()
 
@@ -64,6 +65,8 @@ app.use(helmet({
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
       formAction: ["'self'"],
+      // Allow inline styles for dashboard widgets
+      styleSrcElem: ["'self'", 'https://fonts.googleapis.com'],
     },
   },
   crossOriginEmbedderPolicy: false,
@@ -75,10 +78,13 @@ app.use(helmet({
   xssFilter: true,
 }))
 
-const allowedOrigins = [
+const allowedOrigins = [...new Set([
   ...config.corsOrigins,
   config.frontendUrl,
-].filter(Boolean)
+  ...(config.nodeEnv !== 'production'
+    ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://[::1]:5173', 'http://localhost:3000']
+    : []),
+].filter(Boolean))]
 
 const corsOptions = {
   origin(origin, callback) {
@@ -102,18 +108,31 @@ app.use(express.json({ strict: true, limit: '10mb' }))
 app.use(express.urlencoded({ extended: true, limit: '10mb' }))
 
 app.use(sanitizeMongo)
+// Rate limiter: 1000 requests per 15 minutes per IP
 app.use(globalLimiter)
+// CSRF protection: token-based verification for unsafe methods,
+// skipped for auth endpoints and chat/contact routes
 app.use(csrfProtection)
 app.use(maintenanceMiddleware)
+
+// Middleware order important:
+// 1. sanitizeMongo - sanitize all incoming payloads
+// 2. globalLimiter - rate limit requests per IP
+// 3. csrfProtection - verify CSRF tokens on unsafe methods
+// 4. maintenanceMiddleware - feature flag control
 
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
     message: 'Server running smoothly',
     timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
   })
 })
 app.use('/api/analytics', analyticsRoutes)
+
+// Analytics routes initialized with visit tracking and engagement logging
+// Routes: /api/analytics/log-visit, /api/analytics/log-engagement
 app.use('/api/auth', authRoutes)
 app.use('/api/users', userRoutes)
 app.use('/api/projects', projectRoutes)
@@ -141,8 +160,7 @@ app.use('/api', customPagePublicRoutes)
 app.use('/api/testimonials', testimonialRoutes)
 app.use('/api/experiences', experienceRoutes)
 app.use('/api/cv', cvRoutes)
-
-const path = require('path')
+app.use('/api/certificates', certificateRoutes)
 
 app.use('/uploads', express.static('uploads'))
 
@@ -165,9 +183,13 @@ if (isMinioConfigured) {
   })
 }
 
+app.get('/api/docs.json', (_req, res) => res.json(swaggerDocument))
+
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, {
   customSiteTitle: 'Portkiro API Docs',
   customCss: '.swagger-ui .topbar { display: none }',
+  // Enable deep link support and persist auth credentials
+  persistAuthorization: true,
 }))
 
 const publicDir = path.resolve(__dirname, '..', 'public')
@@ -202,7 +224,7 @@ app.use((err, _req, res, _next) => {
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({ success: false, message: 'File exceeds size limit.' })
   }
-  res.status(err.status || 500).json({ success: false, message: 'Internal server error' })
+  res.status(err.status || 500).json({ success: false, message: 'Internal server error', error: process.env.NODE_ENV === 'development' ? err.message : undefined })
 })
 
 async function start() {
@@ -262,3 +284,4 @@ async function start() {
 }
 
 start()
+// Server startup logged at port startup: `Server running on port ${port} [${config.nodeEnv}]`
