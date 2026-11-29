@@ -13,6 +13,7 @@ export default function ConfirmModal({
   confirmText = 'Delete',
   variant = 'danger',
   confirmVariant,
+  children,
 }) {
   const show = Boolean(open ?? isOpen)
   const isDanger = (confirmVariant || variant) === 'danger'
@@ -82,6 +83,7 @@ export default function ConfirmModal({
                   )}
                 </div>
                 <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mb-6">{message}</p>
+                {children}
                 <div className="flex gap-3 justify-end">
                   <motion.button
                     whileHover={{ scale: 1.02 }}

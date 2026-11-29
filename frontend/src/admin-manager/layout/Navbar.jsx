@@ -7,7 +7,6 @@ import {
 import { useAuth } from '../authentication/AuthContext'
 import { useAdmin } from '../context/AdminContext'
 import { useSocket } from '../../shared/context/SocketContext'
-import { logout as logoutApi } from '../../shared/services/authService'
 import { getMediaUrl } from '../../shared/services/api'
 import ThemeToggle from './ThemeToggle'
 import NotificationBell from '../shared/NotificationBell'
@@ -103,8 +102,7 @@ export default function Navbar() {
   }, [on])
 
   const handleLogout = useCallback(async () => {
-    try { await logoutApi() } catch { /* noop */ }
-    logout()
+    await logout()
     navigate('/login', { replace: true })
   }, [logout, navigate])
 

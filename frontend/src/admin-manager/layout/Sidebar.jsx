@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo, useRef, useEffect, forwardRef } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -478,6 +479,7 @@ function SectionLabel({ label }) {
 
 function NavItem({ item, collapsed, onItemClick, badge }) {
   const location = useLocation()
+  const [tooltip, setTooltip] = useState(null)
 
   const isActive = useMemo(() => {
     if (item.path === '/admin/dashboard') {
@@ -489,14 +491,25 @@ function NavItem({ item, collapsed, onItemClick, badge }) {
     return location.pathname === item.path
   }, [location.pathname, item.path])
 
+  function showTooltip(event) {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setTooltip({ top: rect.top + rect.height / 2, left: rect.right + 12 })
+  }
+
   if (collapsed) {
+    const tooltipId = `nav-tooltip-${item.path.replace(/[^a-zA-Z0-9]/g, '-')}`
     return (
       <div className="relative group/nav flex items-center justify-center">
         <NavLink
           to={item.path}
-          onClick={onItemClick}
+          onClick={() => { setTooltip(null); onItemClick() }}
+          onMouseEnter={showTooltip}
+          onMouseLeave={() => setTooltip(null)}
+          onFocus={showTooltip}
+          onBlur={() => setTooltip(null)}
           className="block w-full"
           aria-label={item.label}
+          aria-describedby={tooltip ? tooltipId : undefined}
         >
           <motion.div
             whileHover={{ scale: 1.08 }}
@@ -525,21 +538,28 @@ function NavItem({ item, collapsed, onItemClick, badge }) {
             )}
           </motion.div>
         </NavLink>
-        {/* Floating tooltip revealing hoverable text label when collapsed */}
-        <div className="pointer-events-none fixed left-[86px] z-50 hidden group-hover/nav:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/95 text-white text-xs font-semibold shadow-2xl border border-white/20 whitespace-nowrap backdrop-blur-md">
-          <span>{item.label}</span>
-          {badge != null && (
-            <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold">
-              {badge}
-            </span>
-          )}
-        </div>
+        {tooltip && createPortal(
+          <div
+            id={tooltipId}
+            role="tooltip"
+            style={{ top: tooltip.top, left: tooltip.left }}
+            className="fixed z-[100] -translate-y-1/2 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/95 text-white text-xs font-semibold shadow-2xl border border-white/20 whitespace-nowrap backdrop-blur-md pointer-events-none"
+          >
+            <span>{item.label}</span>
+            {badge != null && (
+              <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[9px] font-bold">
+                {badge}
+              </span>
+            )}
+          </div>,
+          document.body,
+        )}
       </div>
     )
   }
 
   return (
-    <NavLink to={item.path} onClick={onItemClick} className="block group/nav">
+    <NavLink to={item.path} onClick={onItemClick} className="block group/nav" title={item.label}>
       <motion.div
         whileHover={{ x: 5 }}
         whileTap={{ scale: 0.97 }}
