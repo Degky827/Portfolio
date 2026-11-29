@@ -1,9 +1,8 @@
-import { lazy, useCallback, useEffect, useRef, memo, Suspense, useMemo } from 'react'
+import { lazy, useEffect, useRef, memo, Suspense, useMemo } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, Vignette } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 import SafeEffectComposer from '../../components/projects3d/SafeEffectComposer'
-import { motion } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
 import { useIntro } from './IntroContext'
 import { useIntroAudio } from './audio/useIntroAudio'
@@ -136,7 +135,7 @@ function CameraController() {
 }
 
 function SceneRenderer() {
-  const { currentScene, sceneProgress, nextScene } = useIntro()
+  const { currentScene, sceneProgress } = useIntro()
   const audio = useIntroAudio()
   const hasPlayedAudio = useRef({})
 
@@ -163,15 +162,9 @@ function SceneRenderer() {
 
   const SceneComponent = SCENE_COMPONENTS[currentScene]
 
-  const handleSceneComplete = useCallback(() => {
-    nextScene()
-  }, [nextScene])
-
   return (
     <Suspense fallback={null}>
-      {SceneComponent && (
-        <SceneComponent progress={sceneProgress} onComplete={handleSceneComplete} />
-      )}
+      {SceneComponent && <SceneComponent progress={sceneProgress} />}
     </Suspense>
   )
 }
@@ -237,20 +230,29 @@ function IntroOverlay() {
 
 import WebGLErrorBoundary from '../../shared/components/WebGLErrorBoundary'
 
+function isPrivateRoute(pathname) {
+  return ['/login', '/admin', '/workspace'].some((route) => (
+    pathname === route || pathname.startsWith(`${route}/`)
+  ))
+}
+
 function IntroSystem() {
-  const { currentScene, introComplete, isPlaying, playIntro } = useIntro()
+  const { introComplete, isPlaying, playIntro } = useIntro()
   const { pathname } = useLocation()
+  const isHome = pathname === '/' || pathname === ''
+  const isPrivate = isPrivateRoute(pathname)
 
   useEffect(() => {
-    const isRoot = pathname === '/' || pathname === ''
-    const isPublic = !pathname.startsWith('/admin') && !pathname.startsWith('/workspace') && !pathname.startsWith('/login')
-    if (!introComplete && !isPlaying && isRoot && isPublic) {
+    if (!introComplete && !isPlaying && isHome && !isPrivate) {
       playIntro()
     }
-  }, [pathname, introComplete, isPlaying, playIntro])
+  }, [pathname, introComplete, isPlaying, isHome, isPrivate, playIntro])
 
-  const hideIntro = pathname.startsWith('/login') || pathname.startsWith('/admin') || pathname.startsWith('/workspace')
-  if (introComplete || hideIntro) return null
+  if (introComplete) {
+    return isHome && !isPrivate ? <IntroControls /> : null
+  }
+
+  if (!isHome || isPrivate || !isPlaying) return null
 
   return (
     <WebGLErrorBoundary fallback={null}>
