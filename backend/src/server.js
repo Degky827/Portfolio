@@ -65,6 +65,8 @@ app.use(helmet({
       objectSrc: ["'none'"],
       baseUri: ["'self'"],
       formAction: ["'self'"],
+      // Allow inline styles for dashboard widgets
+      styleSrcElem: ["'self'", 'https://fonts.googleapis.com'],
     },
   },
   crossOriginEmbedderPolicy: false,
