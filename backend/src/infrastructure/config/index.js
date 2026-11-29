@@ -5,7 +5,7 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 const REQUIRED_VARS = ['JWT_SECRET']
-const GOOGLE_REQUIRED_VARS = ['GOOGLE_CLIENT_ID', 'ADMIN_EMAIL']
+const GOOGLE_REQUIRED_VARS = ['GOOGLE_CLIENT_ID']
 
 const config = {
   port: parseInt(process.env.PORT, 10) || 5000,

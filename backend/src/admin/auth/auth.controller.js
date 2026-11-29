@@ -319,6 +319,10 @@ async function verify2FA(req, res) {
       return res.status(401).json({ success: false, message: 'Invalid temporary login token.' })
     }
 
+    if (req.body.rememberMe === undefined && decoded.rememberMe !== undefined) {
+      req.body.rememberMe = decoded.rememberMe
+    }
+
     const normalizedEmail = decoded.email.trim().toLowerCase()
     if (!/^\d{6}$/.test(totpCode)) {
       return res.status(400).json({ success: false, message: 'A valid 6-digit 2FA code is required.' })

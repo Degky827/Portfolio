@@ -1,4 +1,5 @@
 const { OAuth2Client } = require('google-auth-library')
+const jwt = require('jsonwebtoken')
 const User = require('../../shared/models/User')
 const config = require('../../infrastructure/config')
 const { generateAccessToken, generateRefreshToken } = require('../../shared/utilities/tokenUtils')
@@ -28,10 +29,10 @@ async function logGoogleFailure(req, { user, email = '', name = '', reason }) {
 
 async function googleLogin(req, res) {
   try {
-    const { idToken } = req.body
+    const { idToken, rememberMe = true } = req.body || {}
 
-    if (!idToken) {
-      console.warn('[google-auth] Missing idToken in request body')
+    if (typeof idToken !== 'string' || !idToken.trim()) {
+      console.warn('[google-auth] Missing or invalid idToken in request body')
       await logGoogleFailure(req, { reason: 'missing_token' })
       return res.status(400).json({
         success: false,
@@ -39,8 +40,8 @@ async function googleLogin(req, res) {
       })
     }
 
-    if (!config.googleClientId || !config.adminEmail) {
-      console.error('[google-auth] GOOGLE_CLIENT_ID or ADMIN_EMAIL not configured on server')
+    if (!config.googleClientId) {
+      console.error('[google-auth] GOOGLE_CLIENT_ID not configured on server')
       await logGoogleFailure(req, { reason: 'provider_not_configured' })
       return res.status(500).json({
         success: false,
@@ -97,8 +98,16 @@ async function googleLogin(req, res) {
       })
     }
 
-    if (config.adminEmail && incomingGoogleEmail !== config.adminEmail) {
+    let user = await User.findOne({
+      email: { $regex: new RegExp(`^${incomingGoogleEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
+    }).select('+password +twoFactorEnabled +passwordChangedAt +refreshTokens')
+
+    const isConfiguredAdministrator = Boolean(config.adminEmail && incomingGoogleEmail === config.adminEmail)
+    const isExistingAdministrator = user?.role === 'super_admin'
+
+    if (!isConfiguredAdministrator && !isExistingAdministrator) {
       await logGoogleFailure(req, {
+        user,
         email: incomingGoogleEmail,
         name: payload.name || '',
         reason: 'unauthorized_account',
@@ -108,10 +117,6 @@ async function googleLogin(req, res) {
         message: 'This Google account is not authorized. Contact an administrator.',
       })
     }
-
-    let user = await User.findOne({
-      email: { $regex: new RegExp(`^${incomingGoogleEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
-    }).select('+password +twoFactorEnabled +passwordChangedAt +refreshTokens')
 
     if (!user) {
       await logGoogleFailure(req, {
@@ -151,19 +156,19 @@ async function googleLogin(req, res) {
       })
     }
 
-    user.googleId = payload.sub || ''
-    user.provider = 'google'
-    user.email = incomingGoogleEmail
-    user.avatar = payload.picture || user.avatar
-    user.displayName = user.displayName || payload.name || ''
-    user.lastLogin = new Date()
-    user.failedLoginAttempts = 0
-    user.lockedUntil = null
-    user.lastFailedLoginAt = null
+    const profileUpdates = {
+      googleId: payload.sub || '',
+      provider: 'google',
+      email: incomingGoogleEmail,
+      avatar: payload.picture || user.avatar,
+      displayName: user.displayName || payload.name || '',
+    }
+    Object.assign(user, profileUpdates)
 
     if (user.twoFactorEnabled) {
-      const tempToken = require('jsonwebtoken').sign(
-        { id: user._id, email: user.email, purpose: '2fa-verify', method: 'google' },
+      await User.updateOne({ _id: user._id }, { $set: profileUpdates })
+      const tempToken = jwt.sign(
+        { id: user._id, email: user.email, purpose: '2fa-verify', method: 'google', rememberMe: rememberMe !== false },
         config.jwtSecret,
         { expiresIn: '15m' },
       )
@@ -176,20 +181,38 @@ async function googleLogin(req, res) {
     }
 
     const settings = await getPolicySettings()
-    const refreshToken = generateRefreshToken(user, true)
+    const refreshToken = generateRefreshToken(user, rememberMe !== false)
     const session = createRefreshSession(req, user._id, refreshToken)
-    user.refreshTokens = user.refreshTokens || []
-    user.refreshTokens.push(session)
-    if (user.refreshTokens.length > settings.sessionConfig.maxConcurrentSessions) {
-      user.refreshTokens = user.refreshTokens.slice(-settings.sessionConfig.maxConcurrentSessions)
-    }
+    const maxSessions = settings.sessionConfig.maxConcurrentSessions
 
-    await user.save()
+    user.lastLogin = new Date()
+    user.failedLoginAttempts = 0
+    user.lockedUntil = null
+    user.lastFailedLoginAt = null
+
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          ...profileUpdates,
+          lastLogin: user.lastLogin,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          lastFailedLoginAt: null,
+        },
+        $push: {
+          refreshTokens: {
+            $each: [session],
+            $slice: -maxSessions,
+          },
+        },
+      },
+    )
 
     const accessToken = generateAccessToken(user, session._id)
     const requirements = {
       passwordChangeRequired: isPasswordExpired(user, settings.passwordPolicy),
-      twoFactorSetupRequired: Boolean(settings.twoFactorConfig.enforceForAll),
+      twoFactorSetupRequired: Boolean(settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled),
     }
 
     const isProduction = config.nodeEnv === 'production'
@@ -198,7 +221,7 @@ async function googleLogin(req, res) {
       httpOnly: true,
       secure: isProduction,
       sameSite: isProduction ? 'none' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: (rememberMe !== false ? 7 : 1) * 24 * 60 * 60 * 1000,
       path: '/',
     })
 
