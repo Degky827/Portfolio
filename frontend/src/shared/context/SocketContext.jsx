@@ -16,19 +16,22 @@ function getSocketUrl() {
   if (typeof window !== 'undefined' && window.location.hostname && !localHosts.includes(window.location.hostname)) {
     return window.location.origin
   }
+  if (typeof window !== 'undefined' && window.location.hostname) {
+    return `${window.location.protocol}//${window.location.hostname}:5000`
+  }
   return 'http://localhost:5000'
 }
 
 const SOCKET_URL = getSocketUrl()
 
 export function SocketProvider({ children }) {
-  const { token, isAuthenticated } = useAuth()
+  const { isAuthenticated } = useAuth()
   const socketRef = useRef(null)
   const [connected, setConnected] = useState(false)
   const listenersRef = useRef(new Map())
 
   useEffect(() => {
-    if (!isAuthenticated || !token) {
+    if (!isAuthenticated) {
       if (socketRef.current) {
         socketRef.current.disconnect()
         socketRef.current = null
@@ -38,7 +41,6 @@ export function SocketProvider({ children }) {
     }
 
     const socket = io(SOCKET_URL, {
-      auth: { token },
       withCredentials: true,
       reconnection: true,
       reconnectionAttempts: 10,
@@ -50,34 +52,36 @@ export function SocketProvider({ children }) {
     socket.on('connect_error', (err) => console.warn('[socket] Connection error:', err.message))
 
     socketRef.current = socket
+    for (const [event, handlers] of listenersRef.current) {
+      for (const handler of handlers) socket.on(event, handler)
+    }
 
     return () => {
       socket.disconnect()
       socketRef.current = null
       setConnected(false)
     }
-  }, [isAuthenticated, token])
+  }, [isAuthenticated])
 
   const on = useCallback((event, handler) => {
-    if (socketRef.current) {
-      socketRef.current.on(event, handler)
-    }
     if (!listenersRef.current.has(event)) {
       listenersRef.current.set(event, new Set())
     }
     listenersRef.current.get(event).add(handler)
+    socketRef.current?.on(event, handler)
     return () => {
-      if (socketRef.current) {
-        socketRef.current.off(event, handler)
-      }
-      listenersRef.current.get(event)?.delete(handler)
+      socketRef.current?.off(event, handler)
+      const handlers = listenersRef.current.get(event)
+      handlers?.delete(handler)
+      if (handlers?.size === 0) listenersRef.current.delete(event)
     }
   }, [])
 
   const off = useCallback((event, handler) => {
-    if (socketRef.current) {
-      socketRef.current.off(event, handler)
-    }
+    socketRef.current?.off(event, handler)
+    const handlers = listenersRef.current.get(event)
+    handlers?.delete(handler)
+    if (handlers?.size === 0) listenersRef.current.delete(event)
   }, [])
 
   const value = useMemo(() => ({ socket: socketRef.current, connected, on, off }), [connected, on, off])

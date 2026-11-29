@@ -15,6 +15,9 @@ function getSocketUrl() {
   if (typeof window !== 'undefined' && window.location.hostname && !localHosts.includes(window.location.hostname)) {
     return window.location.origin
   }
+  if (typeof window !== 'undefined' && window.location.hostname) {
+    return `${window.location.protocol}//${window.location.hostname}:5000`
+  }
   return 'http://localhost:5000'
 }
 
@@ -38,6 +41,9 @@ export function PublicSocketProvider({ children }) {
     socket.on('connect_error', () => {})
 
     socketRef.current = socket
+    for (const [event, handlers] of listenersRef.current) {
+      for (const handler of handlers) socket.on(event, handler)
+    }
 
     return () => {
       socket.disconnect()
@@ -47,25 +53,24 @@ export function PublicSocketProvider({ children }) {
   }, [])
 
   const on = useCallback((event, handler) => {
-    if (socketRef.current) {
-      socketRef.current.on(event, handler)
-    }
     if (!listenersRef.current.has(event)) {
       listenersRef.current.set(event, new Set())
     }
     listenersRef.current.get(event).add(handler)
+    socketRef.current?.on(event, handler)
     return () => {
-      if (socketRef.current) {
-        socketRef.current.off(event, handler)
-      }
-      listenersRef.current.get(event)?.delete(handler)
+      socketRef.current?.off(event, handler)
+      const handlers = listenersRef.current.get(event)
+      handlers?.delete(handler)
+      if (handlers?.size === 0) listenersRef.current.delete(event)
     }
   }, [])
 
   const off = useCallback((event, handler) => {
-    if (socketRef.current) {
-      socketRef.current.off(event, handler)
-    }
+    socketRef.current?.off(event, handler)
+    const handlers = listenersRef.current.get(event)
+    handlers?.delete(handler)
+    if (handlers?.size === 0) listenersRef.current.delete(event)
   }, [])
 
   const value = useMemo(() => ({ socket: socketRef.current, connected, on, off }), [connected, on, off])
