@@ -83,6 +83,22 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    lastFailedLoginAt: {
+      type: Date,
+      default: null,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+    passwordHistory: {
+      type: [{
+        passwordHash: { type: String, required: true },
+        changedAt: { type: Date, default: Date.now },
+      }],
+      default: [],
+      select: false,
+    },
     refreshTokens: [{
       token: String,
       device: { type: String, default: '' },
@@ -90,6 +106,7 @@ const userSchema = new mongoose.Schema(
       os: { type: String, default: '' },
       ipAddress: { type: String, default: '' },
       createdAt: { type: Date, default: Date.now },
+      lastActiveAt: { type: Date, default: Date.now },
     }],
     twoFactorSecret: {
       type: String,
@@ -109,9 +126,15 @@ userSchema.pre('save', async function () {
   if (!this.isModified('password') || !this.password) return
   const salt = await bcrypt.genSalt(12)
   this.password = await bcrypt.hash(this.password, salt)
+  this.passwordChangedAt = new Date()
+  this.passwordHistory = [
+    { passwordHash: this.password, changedAt: this.passwordChangedAt },
+    ...(this.passwordHistory || []),
+  ].slice(0, 24)
 })
 
 userSchema.methods.comparePassword = async function (candidatePassword) {
+  if (!this.password || typeof candidatePassword !== 'string') return false
   return bcrypt.compare(candidatePassword, this.password)
 }
 
@@ -121,6 +144,8 @@ userSchema.methods.toJSON = function () {
   delete obj.refreshTokens
   delete obj.failedLoginAttempts
   delete obj.lockedUntil
+  delete obj.lastFailedLoginAt
+  delete obj.passwordHistory
   delete obj.twoFactorSecret
   delete obj.googleId
   return obj

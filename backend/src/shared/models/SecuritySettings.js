@@ -2,7 +2,7 @@ const mongoose = require('mongoose')
 
 const passwordPolicySchema = new mongoose.Schema(
   {
-    minLength: { type: Number, default: 8, min: 6, max: 128 },
+    minLength: { type: Number, default: 8, min: 8, max: 128 },
     requireUppercase: { type: Boolean, default: true },
     requireLowercase: { type: Boolean, default: true },
     requireNumbers: { type: Boolean, default: true },
@@ -27,7 +27,7 @@ const twoFactorConfigSchema = new mongoose.Schema(
     enforceForAll: { type: Boolean, default: false },
     allowedMethods: {
       type: [String],
-      enum: ['authenticator', 'sms'],
+      enum: ['authenticator'],
       default: ['authenticator'],
     },
   },

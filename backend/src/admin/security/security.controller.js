@@ -1,13 +1,33 @@
 const User = require('../../shared/models/User')
 const SecuritySettings = require('../../shared/models/SecuritySettings')
 const AuditLog = require('../../shared/models/AuditLog')
-const { parseUserAgent } = require('../../shared/utilities/parseUserAgent')
+const { auditLog } = require('../../shared/utilities/auditLogger')
+const { getPolicySettings, isPasswordExpired } = require('../../shared/services/securityPolicyService')
+const { isSessionIdle, revokeOtherSessions } = require('../../shared/services/sessionService')
+
+const SETTING_SECTIONS = {
+  passwordPolicy: [
+    'minLength', 'requireUppercase', 'requireLowercase', 'requireNumbers',
+    'requireSpecialChars', 'maxAgeDays', 'preventReuseCount',
+  ],
+  sessionConfig: ['maxConcurrentSessions', 'idleTimeoutMinutes', 'enforceSessionTimeout'],
+  twoFactorConfig: ['enforceForAll', 'allowedMethods'],
+  loginSecurity: ['maxFailedAttempts', 'lockDurationMinutes', 'cooldownBetweenAttempts'],
+}
+
+function pickDefined(source, fields) {
+  return Object.fromEntries(fields.filter((field) => source[field] !== undefined).map((field) => [field, source[field]]))
+}
 
 async function getSecuritySettings(_req, res) {
   try {
     let settings = await SecuritySettings.findOne()
     if (!settings) {
       settings = await SecuritySettings.create({})
+    }
+    if (settings.twoFactorConfig?.allowedMethods?.some((method) => method !== 'authenticator')) {
+      settings.twoFactorConfig.allowedMethods = ['authenticator']
+      await settings.save()
     }
     res.json({ success: true, settings })
   } catch (error) {
@@ -18,69 +38,83 @@ async function getSecuritySettings(_req, res) {
 
 async function updateSecuritySettings(req, res) {
   try {
-    const { passwordPolicy, sessionConfig, twoFactorConfig, loginSecurity } = req.body
-
+    const updatedFields = []
     let settings = await SecuritySettings.findOne()
-    if (!settings) {
-      settings = new SecuritySettings()
+    if (!settings) settings = new SecuritySettings()
+
+    if (settings.twoFactorConfig?.allowedMethods?.some((method) => method !== 'authenticator')) {
+      settings.twoFactorConfig.allowedMethods = ['authenticator']
     }
 
-    if (passwordPolicy) settings.passwordPolicy = { ...settings.passwordPolicy, ...passwordPolicy }
-    if (sessionConfig) settings.sessionConfig = { ...settings.sessionConfig, ...sessionConfig }
-    if (twoFactorConfig) settings.twoFactorConfig = { ...settings.twoFactorConfig, ...twoFactorConfig }
-    if (loginSecurity) settings.loginSecurity = { ...settings.loginSecurity, ...loginSecurity }
+    for (const [section, fields] of Object.entries(SETTING_SECTIONS)) {
+      if (!req.body[section] || typeof req.body[section] !== 'object') continue
+      const updates = pickDefined(req.body[section], fields)
+      if (section === 'twoFactorConfig' && updates.allowedMethods !== undefined) {
+        updates.allowedMethods = ['authenticator']
+      }
+      const currentSection = settings[section]
+      const currentValues = typeof currentSection?.toObject === 'function'
+        ? currentSection.toObject()
+        : { ...(currentSection || {}) }
+      settings[section] = { ...currentValues, ...updates }
+      updatedFields.push(section)
+    }
 
+    if (updatedFields.length === 0) {
+      return res.status(400).json({ success: false, message: 'No valid security settings were provided.' })
+    }
+
+    await settings.validate()
     await settings.save()
+
+    if (updatedFields.includes('sessionConfig')) {
+      const maxSessions = settings.sessionConfig.maxConcurrentSessions
+      await User.updateMany({}, [{
+        $set: { refreshTokens: { $slice: [{ $ifNull: ['$refreshTokens', []] }, -maxSessions] } },
+      }])
+    }
+
+    await auditLog({
+      user: req.user,
+      action: 'SETTINGS_UPDATE',
+      resource: 'SecuritySettings',
+      resourceId: settings._id,
+      details: { fields: updatedFields },
+      req,
+    })
     res.json({ success: true, settings, message: 'Security settings updated.' })
   } catch (error) {
-    console.error('[security] updateSecuritySettings error:', error)
+    console.error('[security] update settings error:', error)
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((entry) => entry.message)
+      return res.status(400).json({ success: false, message: messages.join(' ') })
+    }
     res.status(500).json({ success: false, message: 'Failed to update security settings.' })
   }
 }
 
 async function getActiveSessions(req, res) {
   try {
-    const user = await User.findById(req.user._id).select('+refreshTokens')
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found.' })
-    }
+    const [user, policy] = await Promise.all([
+      User.findById(req.user._id).select('+refreshTokens'),
+      getPolicySettings(),
+    ])
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' })
 
-    const sessions = (user.refreshTokens || []).map((rt, index) => {
-      const parsed = parseUserAgent(rt.userAgent || '')
-      return {
-        id: rt._id ? rt._id.toString() : String(index),
-        token: rt.token ? `${rt.token.slice(0, 8)}...` : '',
-        device: rt.device || parsed.device,
-        browser: rt.browser || parsed.browser,
-        os: rt.os || parsed.os,
-        ipAddress: rt.ipAddress || 'Unknown',
-        createdAt: rt.createdAt,
-        isCurrent: false,
-      }
-    })
-
-    const accessToken = req.cookies?.token || req.headers.authorization?.split(' ')[1]
-    if (accessToken) {
-      const jwt = require('jsonwebtoken')
-      const config = require('../../infrastructure/config')
-      try {
-        const decoded = jwt.verify(accessToken, config.jwtSecret)
-        const currentRefreshToken = user.refreshTokens.find((rt) => {
-          try {
-            const decodedRefresh = jwt.verify(rt.token, config.jwtSecret)
-            return decodedRefresh.id === decoded.id
-          } catch {
-            return false
-          }
-        })
-        if (currentRefreshToken) {
-          const idx = user.refreshTokens.indexOf(currentRefreshToken)
-          if (sessions[idx]) sessions[idx].isCurrent = true
-        }
-      } catch {
-        // token expired, no current session to mark
-      }
-    }
+    const sessions = (user.refreshTokens || [])
+      .filter((session) => !isSessionIdle(session, policy.sessionConfig))
+      .map((session) => ({
+        id: String(session._id),
+        token: session.token ? `${session.token.slice(0, 8)}...` : '',
+        device: session.device || 'Unknown device',
+        browser: session.browser || 'Unknown browser',
+        os: session.os || 'Unknown OS',
+        ipAddress: session.ipAddress || 'Unknown',
+        createdAt: session.createdAt,
+        lastActiveAt: session.lastActiveAt || session.createdAt,
+        isCurrent: Boolean(req.tokenPayload?.sessionId && String(session._id) === String(req.tokenPayload.sessionId)),
+      }))
+      .sort((a, b) => new Date(b.lastActiveAt) - new Date(a.lastActiveAt))
 
     res.json({ success: true, sessions })
   } catch (error) {
@@ -91,25 +125,28 @@ async function getActiveSessions(req, res) {
 
 async function revokeSession(req, res) {
   try {
-    const { sessionIndex } = req.params
-
+    const { sessionId } = req.params
     const user = await User.findById(req.user._id).select('+refreshTokens')
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found.' })
-    }
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' })
 
-    const initialLen = (user.refreshTokens || []).length
-    user.refreshTokens = (user.refreshTokens || []).filter((rt, idx) => {
-      if (rt._id && rt._id.toString() === sessionIndex) return false
-      if (String(idx) === sessionIndex) return false
-      return true
+    const initialLength = (user.refreshTokens || []).length
+    user.refreshTokens = (user.refreshTokens || []).filter((session, index) => {
+      return String(session._id) !== sessionId && String(index) !== sessionId
     })
 
-    if (user.refreshTokens.length === initialLen) {
+    if (user.refreshTokens.length === initialLength) {
       return res.status(404).json({ success: false, message: 'Session not found.' })
     }
 
     await user.save()
+    await auditLog({
+      user: req.user,
+      action: 'UPDATE',
+      resource: 'ActiveSession',
+      resourceId: sessionId,
+      details: { operation: 'revoke' },
+      req,
+    })
 
     res.json({ success: true, message: 'Session revoked.' })
   } catch (error) {
@@ -121,33 +158,23 @@ async function revokeSession(req, res) {
 async function revokeAllSessions(req, res) {
   try {
     const user = await User.findById(req.user._id).select('+refreshTokens')
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found.' })
-    }
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' })
 
-    const accessToken = req.cookies?.token || req.headers.authorization?.split(' ')[1]
-    let currentToken = null
-
-    if (accessToken) {
-      const jwt = require('jsonwebtoken')
-      const config = require('../../infrastructure/config')
-      try {
-        const decoded = jwt.verify(accessToken, config.jwtSecret)
-        currentToken = user.refreshTokens.find((rt) => {
-          try {
-            const decodedRefresh = jwt.verify(rt.token, config.jwtSecret)
-            return decodedRefresh.id === decoded.id
-          } catch {
-            return false
-          }
-        })
-      } catch {
-        // token expired
-      }
-    }
-
-    user.refreshTokens = currentToken ? [currentToken] : []
+    const initialLength = (user.refreshTokens || []).length
+    revokeOtherSessions(user, req.tokenPayload?.sessionId)
     await user.save()
+
+    await auditLog({
+      user: req.user,
+      action: 'UPDATE',
+      resource: 'ActiveSession',
+      resourceId: 'all',
+      details: {
+        operation: 'revoke_all',
+        revokedCount: initialLength - (user.refreshTokens || []).length,
+      },
+      req,
+    })
 
     res.json({ success: true, message: 'All other sessions revoked.' })
   } catch (error) {
@@ -158,13 +185,16 @@ async function revokeAllSessions(req, res) {
 
 async function getSecurityAudit(_req, res) {
   try {
-    const settings = await SecuritySettings.findOne() || await SecuritySettings.create({})
-    const users = await User.find({}).select('+twoFactorEnabled')
+    const [settings, users] = await Promise.all([
+      getPolicySettings(),
+      User.find({}).select('+password +twoFactorEnabled +passwordChangedAt'),
+    ])
 
     const totalUsers = users.length
-    const usersWith2FA = users.filter((u) => u.twoFactorEnabled).length
-    const lockedUsers = users.filter((u) => u.lockedUntil && u.lockedUntil > new Date()).length
-    const disabledUsers = users.filter((u) => !u.isActive).length
+    const usersWith2FA = users.filter((user) => user.twoFactorEnabled).length
+    const lockedUsers = users.filter((user) => user.lockedUntil && user.lockedUntil > new Date()).length
+    const disabledUsers = users.filter((user) => !user.isActive).length
+    const expiredPasswords = users.filter((user) => isPasswordExpired(user, settings.passwordPolicy)).length
 
     const recentFailures = await AuditLog.countDocuments({
       action: 'LOGIN_FAILED',
@@ -179,13 +209,17 @@ async function getSecurityAudit(_req, res) {
         detail: `Min ${settings.passwordPolicy.minLength} chars, ${settings.passwordPolicy.requireSpecialChars ? 'special chars required' : 'no special char requirement'}`,
       },
       {
+        id: 'password-age',
+        label: 'Password age policy',
+        status: settings.passwordPolicy.maxAgeDays > 0 ? 'pass' : 'warn',
+        detail: settings.passwordPolicy.maxAgeDays > 0
+          ? `${settings.passwordPolicy.maxAgeDays}-day maximum; ${expiredPasswords} expired`
+          : 'Password expiration disabled',
+      },
+      {
         id: '2fa',
         label: 'Two-factor authentication',
-        status: settings.twoFactorConfig.enforceForAll
-          ? 'pass'
-          : usersWith2FA > 0
-            ? 'warn'
-            : 'fail',
+        status: settings.twoFactorConfig.enforceForAll ? 'pass' : usersWith2FA > 0 ? 'warn' : 'fail',
         detail: settings.twoFactorConfig.enforceForAll
           ? 'Enforced for all users'
           : `${usersWith2FA}/${totalUsers} users have 2FA enabled`,
@@ -194,7 +228,7 @@ async function getSecurityAudit(_req, res) {
         id: 'session-timeout',
         label: 'Session timeout configured',
         status: settings.sessionConfig.enforceSessionTimeout ? 'pass' : 'warn',
-        detail: `${settings.sessionConfig.idleTimeoutMinutes} min idle timeout`,
+        detail: `${settings.sessionConfig.idleTimeoutMinutes} min idle timeout; max ${settings.sessionConfig.maxConcurrentSessions} sessions`,
       },
       {
         id: 'account-lockout',
@@ -230,13 +264,13 @@ async function getSecurityAudit(_req, res) {
         id: 'csrf',
         label: 'CSRF protection active',
         status: 'pass',
-        detail: 'HMAC-signed double-submit CSRF tokens enabled',
+        detail: 'Signed CSRF token required for cookie-authenticated mutations',
       },
       {
         id: 'helmet',
         label: 'Security headers (Helmet)',
         status: 'pass',
-        detail: 'CSP, HSTS, X-XSS-Protection enabled',
+        detail: 'CSP, HSTS, and browser security headers enabled',
       },
     ]
 
@@ -249,8 +283,9 @@ async function getSecurityAudit(_req, res) {
           usersWith2FA,
           lockedUsers,
           disabledUsers,
+          expiredPasswords,
           recentFailures,
-          score: checks.filter((c) => c.status === 'pass').length,
+          score: checks.filter((check) => check.status === 'pass').length,
           total: checks.length,
         },
       },
