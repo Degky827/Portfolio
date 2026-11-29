@@ -6,7 +6,7 @@ const helmet = require('helmet')
 const cookieParser = require('cookie-parser')
 const cors = require('cors')
 const swaggerUi = require('swagger-ui-express')
-const swaggerDocument = require('../swagger.json')
+const { swaggerDocument } = require('./shared/services/swaggerService')
 const config = require('./infrastructure/config')
 const connectDB = require('./infrastructure/database/db')
 const { initSocket } = require('./infrastructure/socket')
@@ -76,10 +76,13 @@ app.use(helmet({
   xssFilter: true,
 }))
 
-const allowedOrigins = [
+const allowedOrigins = [...new Set([
   ...config.corsOrigins,
   config.frontendUrl,
-].filter(Boolean)
+  ...(config.nodeEnv !== 'production'
+    ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://[::1]:5173']
+    : []),
+].filter(Boolean))]
 
 const corsOptions = {
   origin(origin, callback) {
@@ -164,6 +167,8 @@ if (isMinioConfigured) {
     }
   })
 }
+
+app.get('/api/docs.json', (_req, res) => res.json(swaggerDocument))
 
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, {
   customSiteTitle: 'Portkiro API Docs',
