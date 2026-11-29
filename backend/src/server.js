@@ -209,7 +209,7 @@ app.use((err, _req, res, _next) => {
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({ success: false, message: 'File exceeds size limit.' })
   }
-  res.status(err.status || 500).json({ success: false, message: 'Internal server error' })
+  res.status(err.status || 500).json({ success: false, message: 'Internal server error', error: process.env.NODE_ENV === 'development' ? err.message : undefined })
 })
 
 async function start() {
