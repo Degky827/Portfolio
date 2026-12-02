@@ -9,9 +9,9 @@ import IntroSystem from './public-portfolio/intro/IntroSystem'
 import CursorSystem from './components/cursor/CursorSystem'
 import { ScrollProvider } from './shared/context/ScrollContext'
 
-const Navbar = lazy(() => import('./public-portfolio/layout/Navbar'))
-const Footer = lazy(() => import('./public-portfolio/layout/Footer'))
-const HomePage = lazy(() => import('./public-portfolio/pages/HomePage'))
+import Navbar from './public-portfolio/layout/Navbar'
+import Footer from './public-portfolio/layout/Footer'
+import HomePage from './public-portfolio/pages/HomePage'
 const AboutPage = lazy(() => import('./public-portfolio/pages/AboutPage'))
 const SkillsPage = lazy(() => import('./public-portfolio/pages/SkillsPage'))
 const ProjectsPage = lazy(() => import('./public-portfolio/pages/ProjectsPage'))
@@ -127,6 +127,13 @@ function PublicLayout() {
 
 function App() {
   usePageTracking()
+
+  useEffect(() => {
+    // Preload Home hero 3D scene and below-the-fold sections while splash is showing
+    void import('./public-portfolio/components/3d/HeroDesktopScene')
+    void import('./public-portfolio/pages/sections/Projects')
+    void import('./public-portfolio/pages/sections/Contact')
+  }, [])
 
   return (
     <ErrorBoundary>
