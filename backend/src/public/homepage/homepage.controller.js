@@ -59,7 +59,7 @@ async function publishHomeContent(req, res) {
     await auditLog({ userId: req.user?._id, action: 'PUBLISH', resource: 'HomeContent', resourceId: content._id, details: { publishedAt: content.lastPublishedAt }, req })
     emitToAll('content:updated', { type: 'homepage' })
     emitToAll('home-content:updated')
-    await syncCVContent(['personal', 'summary', 'achievements'])
+    await syncCVContent(['personal', 'summary', 'achievements'], { aiAnalyze: true, trigger: 'homepage_published' })
   } catch (error) {
     console.error('[homepage] publish error:', error)
     res.status(500).json({ success: false, message: 'Failed to publish content' })
@@ -192,7 +192,7 @@ async function updateHomeContent(req, res) {
         value: s.value || '',
         label: s.label || '',
         icon: s.icon || 'Award',
-        color: s.color || '#6366f1',
+        color: s.color || '#0284c7',
         order: typeof s.order === 'number' ? s.order : i,
         active: s.active !== false,
         context: s.context || '',

@@ -209,7 +209,7 @@ async function createCertificate(req, res) {
       req,
     })
     emitToAll('content:updated', { type: 'certificates' })
-    await syncCVContent(['certifications'])
+    await syncCVContent(['certifications'], { aiAnalyze: true, trigger: 'certificates_updated' })
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] createCertificate error:', error)
@@ -266,7 +266,7 @@ async function updateCertificate(req, res) {
       req,
     })
     emitToAll('content:updated', { type: 'certificates' })
-    await syncCVContent(['certifications'])
+    await syncCVContent(['certifications'], { aiAnalyze: true, trigger: 'certificates_updated' })
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] updateCertificate error:', error)
@@ -295,7 +295,7 @@ async function deleteCertificate(req, res) {
       req,
     })
     emitToAll('content:updated', { type: 'certificates' })
-    await syncCVContent(['certifications'])
+    await syncCVContent(['certifications'], { aiAnalyze: true, trigger: 'certificates_updated' })
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] deleteCertificate error:', error)
@@ -324,7 +324,7 @@ async function reorderCertificates(req, res) {
 
     res.json({ success: true, message: 'Certificates reordered successfully' })
     emitToAll('content:updated', { type: 'certificates' })
-    await syncCVContent(['certifications'])
+    await syncCVContent(['certifications'], { aiAnalyze: true, trigger: 'certificates_updated' })
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] reorder error:', error)
@@ -429,7 +429,7 @@ async function updateCertificateSettings(req, res) {
       req,
     })
     emitToAll('content:updated', { type: 'certificates' })
-    await syncCVContent(['certifications'])
+    await syncCVContent(['certifications'], { aiAnalyze: true, trigger: 'certificates_updated' })
     emitToAll('certificates:updated')
   } catch (error) {
     console.error('[certificates] updateSettings error:', error)
