@@ -224,7 +224,7 @@ export default function TestimonialsList() {
         action={
           <button
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition-colors shadow-sm"
           >
             <Plus size={16} />
             Add Testimonial
@@ -235,10 +235,10 @@ export default function TestimonialsList() {
       {/* Stats Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Total', value: total, icon: MessageSquare, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-500/10' },
+          { label: 'Total', value: total, icon: MessageSquare, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-500/10' },
           { label: 'Published', value: published, icon: Eye, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/10' },
           { label: 'Featured', value: featuredCount, icon: Star, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-500/10' },
-          { label: 'Avg Rating', value: avgRating, icon: TrendingUp, color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-500/10' },
+          { label: 'Avg Rating', value: avgRating, icon: TrendingUp, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-500/10' },
         ].map(({ label, value, icon: Icon, color, bg }) => (
           <div key={label} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
             <div className="flex items-center gap-3">
@@ -263,7 +263,7 @@ export default function TestimonialsList() {
             placeholder="Search by name, role, company, or content..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+            className="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -274,14 +274,14 @@ export default function TestimonialsList() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+          className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
         >
           <option value="">All Status</option>
           {STATUS_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
         <button
           onClick={fetchTestimonials}
-          className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 transition-colors"
+          className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-300 transition-colors"
           title="Refresh"
         >
           <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -315,7 +315,7 @@ export default function TestimonialsList() {
             {search || statusFilter ? 'Try adjusting your filters' : 'Add your first testimonial to get started'}
           </p>
           {!search && !statusFilter && (
-            <button onClick={openCreate} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
+            <button onClick={openCreate} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-medium hover:bg-sky-700">
               <Plus size={15} /> Add Testimonial
             </button>
           )}
@@ -390,11 +390,11 @@ export default function TestimonialsList() {
                     <div className="flex-1 space-y-3">
                       <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Full Name *</label>
-                        <input value={form.name} onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))} placeholder="John Smith" required className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+                        <input value={form.name} onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))} placeholder="John Smith" required className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400" />
                       </div>
                       <div>
                         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Role / Title</label>
-                        <input value={form.role} onChange={(e) => setForm(prev => ({ ...prev, role: e.target.value }))} placeholder="Senior Engineer" className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+                        <input value={form.role} onChange={(e) => setForm(prev => ({ ...prev, role: e.target.value }))} placeholder="Senior Engineer" className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400" />
                       </div>
                     </div>
                   </div>
@@ -402,11 +402,11 @@ export default function TestimonialsList() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Company / Organization</label>
-                      <input value={form.organization} onChange={(e) => setForm(prev => ({ ...prev, organization: e.target.value }))} placeholder="Acme Corp" className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+                      <input value={form.organization} onChange={(e) => setForm(prev => ({ ...prev, organization: e.target.value }))} placeholder="Acme Corp" className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400" />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Relationship</label>
-                      <select value={form.relationship} onChange={(e) => setForm(prev => ({ ...prev, relationship: e.target.value }))} className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                      <select value={form.relationship} onChange={(e) => setForm(prev => ({ ...prev, relationship: e.target.value }))} className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500/30">
                         {RELATIONSHIP_OPTIONS.map(r => <option key={r}>{r}</option>)}
                       </select>
                     </div>
@@ -414,7 +414,7 @@ export default function TestimonialsList() {
 
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">LinkedIn URL</label>
-                    <input type="url" value={form.linkedinUrl} onChange={(e) => setForm(prev => ({ ...prev, linkedinUrl: e.target.value }))} placeholder="https://linkedin.com/in/..." className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400" />
+                    <input type="url" value={form.linkedinUrl} onChange={(e) => setForm(prev => ({ ...prev, linkedinUrl: e.target.value }))} placeholder="https://linkedin.com/in/..." className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400" />
                   </div>
 
                   <div>
@@ -424,19 +424,19 @@ export default function TestimonialsList() {
 
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Testimonial Content *</label>
-                    <textarea value={form.content} onChange={(e) => setForm(prev => ({ ...prev, content: e.target.value }))} placeholder="What they said about working with you..." rows={4} required className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 resize-none" />
+                    <textarea value={form.content} onChange={(e) => setForm(prev => ({ ...prev, content: e.target.value }))} placeholder="What they said about working with you..." rows={4} required className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400 resize-none" />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Highlights</label>
                     <div className="flex gap-2">
-                      <input value={highlightInput} onChange={(e) => setHighlightInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addHighlight())} placeholder="Add highlight and press Enter" className="flex-1 px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
-                      <button type="button" onClick={addHighlight} className="px-3 py-2 text-sm rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition-colors">Add</button>
+                      <input value={highlightInput} onChange={(e) => setHighlightInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addHighlight())} placeholder="Add highlight and press Enter" className="flex-1 px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30" />
+                      <button type="button" onClick={addHighlight} className="px-3 py-2 text-sm rounded-xl bg-sky-600 text-white hover:bg-sky-700 transition-colors">Add</button>
                     </div>
                     {form.highlights.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-2">
                         {form.highlights.map((h, i) => (
-                          <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium">
+                          <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 font-medium">
                             {h}
                             <button type="button" onClick={() => removeHighlight(i)} className="hover:text-red-500 ml-0.5"><X size={11} /></button>
                           </span>
@@ -448,13 +448,13 @@ export default function TestimonialsList() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Status</label>
-                      <select value={form.status} onChange={(e) => setForm(prev => ({ ...prev, status: e.target.value }))} className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                      <select value={form.status} onChange={(e) => setForm(prev => ({ ...prev, status: e.target.value }))} className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500/30">
                         {STATUS_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
                       </select>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Display Order</label>
-                      <input type="number" value={form.displayOrder} onChange={(e) => setForm(prev => ({ ...prev, displayOrder: +e.target.value }))} className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+                      <input type="number" value={form.displayOrder} onChange={(e) => setForm(prev => ({ ...prev, displayOrder: +e.target.value }))} className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30" />
                     </div>
                   </div>
 
@@ -464,12 +464,12 @@ export default function TestimonialsList() {
                         <button
                           type="button"
                           onClick={() => setForm(prev => ({ ...prev, [field]: !prev[field] }))}
-                          className={`relative w-9 h-5 rounded-full transition-colors ${form[field] ? 'bg-indigo-600' : 'bg-slate-200 dark:bg-slate-700'}`}
+                          className={`relative w-9 h-5 rounded-full transition-colors ${form[field] ? 'bg-sky-600' : 'bg-slate-200 dark:bg-slate-700'}`}
                         >
                           <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${form[field] ? 'translate-x-4' : ''}`} />
                         </button>
                         <span className="text-sm text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                          <Icon size={14} className={form[field] ? 'text-indigo-600' : 'text-slate-400'} />
+                          <Icon size={14} className={form[field] ? 'text-sky-600' : 'text-slate-400'} />
                           {label}
                         </span>
                       </label>
@@ -481,7 +481,7 @@ export default function TestimonialsList() {
                   <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
                     Cancel
                   </button>
-                  <button type="submit" disabled={saving} className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium">
+                  <button type="submit" disabled={saving} className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-xl bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium">
                     {saving ? (
                       <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving...</>
                     ) : editId ? 'Update Testimonial' : 'Create Testimonial'}
@@ -525,7 +525,7 @@ function TestimonialCard({ testimonial: t, onEdit, onDelete, onToggleFeatured, o
           {t.avatar ? (
             <img src={t.avatar} alt={t.name} className="w-11 h-11 rounded-full object-cover ring-2 ring-slate-200 dark:ring-slate-700" />
           ) : (
-            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-sm font-bold">
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white text-sm font-bold">
               {initials}
             </div>
           )}
@@ -533,7 +533,7 @@ function TestimonialCard({ testimonial: t, onEdit, onDelete, onToggleFeatured, o
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
             <p className="font-semibold text-slate-900 dark:text-white text-sm truncate">{t.name}</p>
-            {t.verified && <BadgeCheck size={14} className="text-indigo-500 shrink-0" />}
+            {t.verified && <BadgeCheck size={14} className="text-sky-500 shrink-0" />}
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{t.role}</p>
           {t.organization && (
@@ -561,7 +561,7 @@ function TestimonialCard({ testimonial: t, onEdit, onDelete, onToggleFeatured, o
 
       <div className="px-4 pb-3 flex-1">
         <div className="relative pl-4">
-          <Quote size={18} className="text-indigo-200 dark:text-indigo-800 absolute -top-1 -left-0.5" />
+          <Quote size={18} className="text-sky-200 dark:text-sky-800 absolute -top-1 -left-0.5" />
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3 italic">
             {t.content}
           </p>
@@ -571,7 +571,7 @@ function TestimonialCard({ testimonial: t, onEdit, onDelete, onToggleFeatured, o
       {t.highlights?.length > 0 && (
         <div className="px-4 pb-3 flex flex-wrap gap-1.5">
           {t.highlights.slice(0, 3).map((h, i) => (
-            <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 font-medium">
+            <span key={i} className="text-xs px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/20 text-sky-600 dark:text-sky-400 font-medium">
               {h}
             </span>
           ))}
@@ -588,7 +588,7 @@ function TestimonialCard({ testimonial: t, onEdit, onDelete, onToggleFeatured, o
           <StatusBadge status={t.status} />
         </button>
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button onClick={onEdit} className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors" title="Edit">
+          <button onClick={onEdit} className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-colors" title="Edit">
             <Edit2 size={15} />
           </button>
           <button onClick={onDelete} className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors" title="Delete">

@@ -57,7 +57,7 @@ function FormInput({ value, onChange, placeholder, type = 'text', className = ''
       onChange={onChange}
       placeholder={placeholder}
       required={required}
-      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30 transition-all ${className}`}
+      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 transition-all ${className}`}
     />
   )
 }
@@ -67,7 +67,7 @@ function FormSelect({ value, onChange, options, className = '' }) {
     <select
       value={value ?? ''}
       onChange={onChange}
-      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30 transition-all ${className}`}
+      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 transition-all ${className}`}
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -89,7 +89,7 @@ function FormToggle({ value, onChange, label, description }) {
         aria-checked={value}
         onClick={() => onChange(!value)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(!value) } }}
-        className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 ${value ? 'bg-[#6C2BFF]' : 'bg-gray-300 dark:bg-slate-700'}`}
+        className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 ${value ? 'bg-[#0284c7]' : 'bg-gray-300 dark:bg-slate-700'}`}
       >
         <motion.div
           animate={{ x: value ? 20 : 2 }}
@@ -106,23 +106,23 @@ const DEFAULT_NAVBAR_COLORS = {
   transparent: false,
   bgColor: '#ffffff',
   textColor: '#1f2937',
-  hoverColor: '#6C2BFF',
-  activeLinkColor: '#6C2BFF',
+  hoverColor: '#0284c7',
+  activeLinkColor: '#0284c7',
   drawerBgColor: '#ffffff',
   hamburgerColor: '#374151',
   lightTheme: {
     bgColor: '#ffffff',
     textColor: '#1f2937',
-    hoverColor: '#6C2BFF',
+    hoverColor: '#0284c7',
   },
   darkTheme: {
     bgColor: '#0f172a',
     textColor: '#e2e8f0',
-    hoverColor: '#8B5CF6',
+    hoverColor: '#0ea5e9',
   },
 }
 
-function ColorPickerRow({ label, value, onChange, fallback = '#6C2BFF', onReset }) {
+function ColorPickerRow({ label, value, onChange, fallback = '#0284c7', onReset }) {
   const current = value || fallback
   const colorInputValue = /^#[0-9a-fA-F]{6}$/.test(current) ? current : fallback
   return (
@@ -140,14 +140,14 @@ function ColorPickerRow({ label, value, onChange, fallback = '#6C2BFF', onReset 
           type="text"
           value={current}
           onChange={(e) => onChange(e.target.value)}
-          className="w-20 px-2 py-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[11px] text-gray-700 dark:text-gray-200 uppercase focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30"
+          className="w-20 px-2 py-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[11px] text-gray-700 dark:text-gray-200 uppercase focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30"
           aria-label={`${label} hex`}
         />
         {onReset && (
           <button
             type="button"
             onClick={onReset}
-            className="p-1 rounded-md text-gray-400 hover:text-[#6C2BFF] hover:bg-white dark:hover:bg-slate-700 transition-colors"
+            className="p-1 rounded-md text-gray-400 hover:text-[#0284c7] hover:bg-white dark:hover:bg-slate-700 transition-colors"
             title={`Reset to ${fallback}`}
           >
             <RotateCcw size={12} />
@@ -432,7 +432,7 @@ export default function NavigationManagement() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <RefreshCw size={28} className="animate-spin text-[#6C2BFF] mb-3" />
+        <RefreshCw size={28} className="animate-spin text-[#0284c7] mb-3" />
         <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">Loading Navigation Studio...</p>
       </div>
     )
@@ -479,7 +479,7 @@ export default function NavigationManagement() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold">
               <Layout size={18} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
@@ -494,7 +494,7 @@ export default function NavigationManagement() {
         <button
           onClick={handleSaveSettings}
           disabled={saving}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#6C2BFF] to-[#8B5CF6] hover:opacity-95 shadow-md shadow-[#6C2BFF]/25 transition-all disabled:opacity-50 self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#0284c7] to-[#0ea5e9] hover:opacity-95 shadow-md shadow-[#0284c7]/25 transition-all disabled:opacity-50 self-start sm:self-auto"
         >
           {saving ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
           <span>{saving ? 'Saving Changes...' : 'Save Configuration'}</span>
@@ -505,7 +505,7 @@ export default function NavigationManagement() {
       <div className="rounded-3xl bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800/80 p-5 shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider">
-            <Sparkles size={13} className="text-[#6C2BFF]" />
+            <Sparkles size={13} className="text-[#0284c7]" />
             <span>Interactive Live Header Preview</span>
           </div>
 
@@ -526,7 +526,7 @@ export default function NavigationManagement() {
                 type="button"
                 onClick={() => setPreviewTheme('dark')}
                 className={`p-1.5 rounded-md transition-all ${
-                  previewTheme === 'dark' ? 'bg-white dark:bg-slate-900 text-indigo-400 shadow-xs' : 'text-gray-400'
+                  previewTheme === 'dark' ? 'bg-white dark:bg-slate-900 text-sky-400 shadow-xs' : 'text-gray-400'
                 }`}
                 title="Dark theme preview"
               >
@@ -539,7 +539,7 @@ export default function NavigationManagement() {
                 type="button"
                 onClick={() => setPreviewMode('desktop')}
                 className={`p-1.5 rounded-md transition-all ${
-                  previewMode === 'desktop' ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs' : 'text-gray-400'
+                  previewMode === 'desktop' ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs' : 'text-gray-400'
                 }`}
                 title="Desktop preview"
               >
@@ -549,7 +549,7 @@ export default function NavigationManagement() {
                 type="button"
                 onClick={() => setPreviewMode('mobile')}
                 className={`p-1.5 rounded-md transition-all ${
-                  previewMode === 'mobile' ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs' : 'text-gray-400'
+                  previewMode === 'mobile' ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs' : 'text-gray-400'
                 }`}
                 title="Mobile preview"
               >
@@ -575,7 +575,7 @@ export default function NavigationManagement() {
             : (isDarkPreview
                 ? (settings?.darkTheme?.textColor || '#e2e8f0')
                 : (settings?.lightTheme?.textColor || settings?.textColor || '#1f2937'))
-          const previewActive = settings?.activeLinkColor || '#6C2BFF'
+          const previewActive = settings?.activeLinkColor || '#0284c7'
           return (
             <div className={`p-3 rounded-2xl border border-gray-200/60 dark:border-slate-800 overflow-x-auto ${isDarkPreview ? 'bg-slate-950' : 'bg-gray-100/70'}`}>
               <div
@@ -593,7 +593,7 @@ export default function NavigationManagement() {
                       className="w-8 h-8 rounded-lg object-contain"
                     />
                   ) : (
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white font-extrabold text-xs flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white font-extrabold text-xs flex items-center justify-center">
                       {(settings?.brandName || 'D').charAt(0)}
                     </div>
                   )}
@@ -624,7 +624,7 @@ export default function NavigationManagement() {
                     <span
                       className="px-3 py-1.5 rounded-full text-[11px] font-bold shadow-xs flex items-center gap-1"
                       style={{
-                        backgroundColor: settings?.resumeBgColor || '#6C2BFF',
+                        backgroundColor: settings?.resumeBgColor || '#0284c7',
                         color: settings?.resumeTextColor || '#ffffff',
                       }}
                     >
@@ -657,7 +657,7 @@ export default function NavigationManagement() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl transition-all whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#6C2BFF] text-white shadow-sm shadow-[#6C2BFF]/25'
+                  ? 'bg-[#0284c7] text-white shadow-sm shadow-[#0284c7]/25'
                   : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-400 border border-gray-200/80 dark:border-slate-800 hover:text-gray-900 dark:hover:text-white'
               }`}
             >
@@ -684,7 +684,7 @@ export default function NavigationManagement() {
 
               <button
                 onClick={openAddModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C2BFF] hover:bg-[#6C2BFF]/90 transition-all shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#0284c7] hover:bg-[#0284c7]/90 transition-all shadow-xs"
               >
                 <Plus size={14} />
                 <span>Add Link</span>
@@ -698,7 +698,7 @@ export default function NavigationManagement() {
                   <motion.div
                     key={item._id || idx}
                     layout
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-200/60 dark:border-slate-800 hover:border-[#6C2BFF]/30 transition-all"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-200/60 dark:border-slate-800 hover:border-[#0284c7]/30 transition-all"
                   >
                     {/* Left: Reorder Arrows + Title + URL */}
                     <div className="flex items-center gap-3 min-w-0">
@@ -707,7 +707,7 @@ export default function NavigationManagement() {
                         <button
                           onClick={() => handleMoveItem(idx, -1)}
                           disabled={idx === 0}
-                          className="p-1 rounded text-gray-400 hover:text-[#6C2BFF] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                          className="p-1 rounded text-gray-400 hover:text-[#0284c7] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
                           title="Move up"
                         >
                           <ChevronUp size={13} />
@@ -715,7 +715,7 @@ export default function NavigationManagement() {
                         <button
                           onClick={() => handleMoveItem(idx, 1)}
                           disabled={idx === navItems.length - 1}
-                          className="p-1 rounded text-gray-400 hover:text-[#6C2BFF] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                          className="p-1 rounded text-gray-400 hover:text-[#0284c7] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
                           title="Move down"
                         >
                           <ChevronDown size={13} />
@@ -765,7 +765,7 @@ export default function NavigationManagement() {
 
                       <button
                         onClick={() => openEditModal(item)}
-                        className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:text-[#6C2BFF] transition-all"
+                        className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:text-[#0284c7] transition-all"
                         title="Edit link"
                       >
                         <Edit2 size={14} />
@@ -787,7 +787,7 @@ export default function NavigationManagement() {
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">No navigation links added yet</p>
                   <button
                     onClick={openAddModal}
-                    className="mt-2 text-xs font-bold text-[#6C2BFF] hover:underline"
+                    className="mt-2 text-xs font-bold text-[#0284c7] hover:underline"
                   >
                     + Add your first menu item
                   </button>
@@ -868,7 +868,7 @@ export default function NavigationManagement() {
               type="button"
               onClick={handleResetColorsToDefault}
               disabled={resettingColors}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 hover:border-[#6C2BFF] hover:text-[#6C2BFF] transition-all disabled:opacity-50 self-start sm:self-auto cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 hover:border-[#0284c7] hover:text-[#0284c7] transition-all disabled:opacity-50 self-start sm:self-auto cursor-pointer"
             >
               <RotateCcw size={13} className={resettingColors ? 'animate-spin' : ''} />
               <span>{resettingColors ? 'Resetting...' : 'Reset to Default'}</span>
@@ -913,7 +913,7 @@ export default function NavigationManagement() {
                   onClick={() => handleUpdateSetting('useDefaultColors', true)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     settings?.useDefaultColors !== false
-                      ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs'
+                      ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs'
                       : 'text-gray-500 dark:text-gray-400'
                   }`}
                 >
@@ -924,7 +924,7 @@ export default function NavigationManagement() {
                   onClick={() => handleUpdateSetting('useDefaultColors', false)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     settings?.useDefaultColors === false
-                      ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs'
+                      ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs'
                       : 'text-gray-500 dark:text-gray-400'
                   }`}
                 >
@@ -960,7 +960,7 @@ export default function NavigationManagement() {
             {/* Dark Mode Colors */}
             <div className="space-y-2.5">
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-                <Moon size={13} className="text-indigo-400" />
+                <Moon size={13} className="text-sky-400" />
                 <span>Dark Mode Background & Text</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -991,15 +991,15 @@ export default function NavigationManagement() {
                   label="Primary Brand Accent"
                   value={settings?.hoverColor}
                   onChange={(val) => handleUpdateColor('hoverColor', val)}
-                  onReset={() => handleUpdateColor('hoverColor', '#6C2BFF')}
-                  fallback="#6C2BFF"
+                  onReset={() => handleUpdateColor('hoverColor', '#0284c7')}
+                  fallback="#0284c7"
                 />
                 <ColorPickerRow
                   label="Active Link Indicator"
                   value={settings?.activeLinkColor}
                   onChange={(val) => handleUpdateColor('activeLinkColor', val)}
-                  onReset={() => handleUpdateColor('activeLinkColor', '#6C2BFF')}
-                  fallback="#6C2BFF"
+                  onReset={() => handleUpdateColor('activeLinkColor', '#0284c7')}
+                  fallback="#0284c7"
                 />
                 <ColorPickerRow
                   label="Mobile Drawer Background"
@@ -1100,7 +1100,7 @@ export default function NavigationManagement() {
             >
               <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center font-bold">
+                  <div className="w-7 h-7 rounded-lg bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold">
                     <Link2 size={15} />
                   </div>
                   <h3 className="text-base font-bold text-gray-900 dark:text-white">
@@ -1128,7 +1128,7 @@ export default function NavigationManagement() {
                           key={preset.sectionId}
                           type="button"
                           onClick={() => handleApplyPreset(preset)}
-                          className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-[#6C2BFF]/10 hover:text-[#6C2BFF] text-[11px] font-bold text-gray-600 dark:text-gray-300 transition-colors"
+                          className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-[#0284c7]/10 hover:text-[#0284c7] text-[11px] font-bold text-gray-600 dark:text-gray-300 transition-colors"
                         >
                           + {preset.title}
                         </button>
@@ -1187,7 +1187,7 @@ export default function NavigationManagement() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C2BFF] hover:bg-[#6C2BFF]/90 transition-all shadow-xs"
+                    className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#0284c7] hover:bg-[#0284c7]/90 transition-all shadow-xs"
                   >
                     {editingItem ? 'Save Changes' : 'Add Link'}
                   </button>

@@ -202,7 +202,7 @@ export default function ProjectsList() {
         description: p.shortDescription || p.description || '',
         features: p.features?.length ? p.features : (p.technologies || []).slice(0, 4),
         platform: p.platform || 'Mobile App',
-        color: '#6C2BFF',
+        color: '#0284c7',
         appUrl: p.appUrl || p.liveDemoUrl || '#',
         repoUrl: p.githubUrl || '',
         rating: p.rating || 4.8,
@@ -213,7 +213,7 @@ export default function ProjectsList() {
     return mobileAppsData.map((app, idx) => ({
       ...app,
       _id: app._id || `demo-mobile-${idx}`,
-      color: '#6C2BFF',
+      color: '#0284c7',
       isMobile: true,
     }))
   }, [dbProjects, isMobileProject])
@@ -770,7 +770,7 @@ export default function ProjectsList() {
                 <div className="flex items-center gap-3 my-8 max-w-5xl mx-auto">
                   <div className="h-[1.5px] flex-1 bg-slate-200 dark:bg-slate-800" />
                   <span className="text-xs font-black uppercase tracking-[0.2em] text-[#36454F] dark:text-slate-400 flex items-center gap-2">
-                    <Smartphone size={14} className="text-purple-500" />
+                    <Smartphone size={14} className="text-blue-500" />
                     // Mobile Applications & Device Ecosystem
                   </span>
                   <div className="h-[1.5px] flex-1 bg-slate-200 dark:bg-slate-800" />
@@ -825,7 +825,7 @@ export default function ProjectsList() {
                               {isPublished ? <Eye size={14} /> : <EyeOff size={14} />}
                             </button>
 
-                            <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">
+                            <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
                               {app.platform || 'Flutter'}
                             </span>
                           </div>
@@ -905,7 +905,7 @@ export default function ProjectsList() {
                                     href={liveUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex-1 py-2 px-3 rounded-2xl bg-[#6C2BFF] hover:bg-[#581c87] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-all select-none cursor-pointer shadow-sm"
+                                    className="flex-1 py-2 px-3 rounded-2xl bg-[#0284c7] hover:bg-[#581c87] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:translate-y-0.5 transition-all select-none cursor-pointer shadow-sm"
                                   >
                                     <ExternalLink size={13} />
                                     <span>Get App</span>
@@ -1021,11 +1021,11 @@ export default function ProjectsList() {
                     onClick={() => setFormData({ ...formData, category: 'Mobile App', platform: 'Cross-platform' })}
                     className={`p-3 rounded-2xl border text-left flex items-center gap-3 transition-all cursor-pointer ${
                       formData.category.includes('Mobile')
-                        ? 'border-purple-500 bg-purple-50/60 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20'
+                        ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20'
                         : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300'
                     }`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
                       <Smartphone size={16} />
                     </div>
                     <div>

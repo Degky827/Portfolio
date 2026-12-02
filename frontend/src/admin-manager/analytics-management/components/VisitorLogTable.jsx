@@ -17,13 +17,13 @@ function getReferrerColor(referrer = '') {
   if (referrer.includes('LinkedIn')) return 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200/50 dark:border-blue-800/50'
   if (referrer.includes('GitHub')) return 'bg-gray-100 text-gray-800 dark:bg-slate-800 dark:text-gray-200 border-gray-300/50 dark:border-slate-700/50'
   if (referrer.includes('Google')) return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200/50 dark:border-emerald-800/50'
-  if (referrer.includes('QR')) return 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 border-purple-200/50 dark:border-purple-800/50'
+  if (referrer.includes('QR')) return 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200/50 dark:border-blue-800/50'
   return 'bg-gray-50 text-gray-600 dark:bg-slate-800/80 dark:text-gray-400 border-gray-200/60 dark:border-slate-700/60'
 }
 
 function getInteractionBadge(interaction = '') {
   if (interaction === 'Downloaded CV') {
-    return 'bg-purple-50 text-[#6C2BFF] dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200/50'
+    return 'bg-blue-50 text-[#0284c7] dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200/50'
   }
   if (interaction === 'Submitted Contact Form') {
     return 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200/50'
@@ -119,7 +119,7 @@ export default function VisitorLogTable({ visits, loading, totalCount }) {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search IP, city, page..."
-              className="pl-8 pr-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/70 text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30 w-44 sm:w-56"
+              className="pl-8 pr-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-800/70 text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 w-44 sm:w-56"
             />
           </div>
 
@@ -192,7 +192,7 @@ export default function VisitorLogTable({ visits, loading, totalCount }) {
                     {/* Exact Location */}
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <div className="flex items-start gap-2">
-                        <MapPin size={14} className="text-[#6C2BFF] shrink-0 mt-0.5" />
+                        <MapPin size={14} className="text-[#0284c7] shrink-0 mt-0.5" />
                         <div>
                           <p className="font-semibold text-gray-900 dark:text-white">
                             {locationText}
@@ -226,7 +226,7 @@ export default function VisitorLogTable({ visits, loading, totalCount }) {
                     {/* Page Seen & Flow */}
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-[#6C2BFF]/10 text-[#6C2BFF] dark:text-purple-300 border border-[#6C2BFF]/20">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-medium bg-[#0284c7]/10 text-[#0284c7] dark:text-blue-300 border border-[#0284c7]/20">
                           <Eye size={12} />
                           {v.page || '/'}
                         </span>

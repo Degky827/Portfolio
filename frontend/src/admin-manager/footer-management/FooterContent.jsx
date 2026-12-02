@@ -322,7 +322,7 @@ export default function FooterContent() {
   if (fetching) {
     return (
       <div className="flex flex-col items-center justify-center py-24 space-y-4">
-        <div className="w-10 h-10 border-4 border-indigo-200 dark:border-indigo-900 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-sky-200 dark:border-sky-900 border-t-sky-600 dark:border-t-sky-400 rounded-full animate-spin" />
         <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
           Loading Unified Footer & Contact Hub...
         </p>
@@ -353,7 +353,7 @@ export default function FooterContent() {
           <button
             type="button"
             onClick={loadData}
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-xs"
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-sky-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-xs"
             title="Reload content"
           >
             <RefreshCw size={16} />
@@ -362,7 +362,7 @@ export default function FooterContent() {
             type="button"
             onClick={handleSubmit}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-md cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 transition-colors shadow-md cursor-pointer"
           >
             {loading ? (
               <>
@@ -397,7 +397,7 @@ export default function FooterContent() {
               onClick={() => setActiveTab(tab.id)}
               className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-indigo-600 text-white shadow-md'
+                  ? 'bg-sky-600 text-white shadow-md'
                   : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
@@ -405,7 +405,7 @@ export default function FooterContent() {
               <span>{tab.label}</span>
               {tab.count !== undefined && (
                 <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                  isActive ? 'bg-indigo-500/50 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                  isActive ? 'bg-sky-500/50 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                 }`}>
                   {tab.count}
                 </span>
@@ -427,7 +427,7 @@ export default function FooterContent() {
             {/* Direct Communication Channels */}
             <div className="rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
               <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
                   <Mail size={16} />
                 </div>
                 <div>
@@ -446,7 +446,7 @@ export default function FooterContent() {
                   {form.emailAddress && (
                     <a
                       href={`mailto:${form.emailAddress}`}
-                      className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 font-normal"
+                      className="text-[11px] text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 font-normal"
                     >
                       <span>Test link</span>
                       <ExternalLink size={10} />
@@ -459,7 +459,7 @@ export default function FooterContent() {
                   placeholder="e.g. desalegnky827@gmail.com"
                   value={form.emailAddress}
                   onChange={setField('emailAddress')}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 />
               </div>
 
@@ -472,7 +472,7 @@ export default function FooterContent() {
                   placeholder="e.g. +251 908 720 092"
                   value={form.phoneNumber}
                   onChange={setField('phoneNumber')}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 />
               </div>
 
@@ -484,7 +484,7 @@ export default function FooterContent() {
                   <select
                     value={form.phoneProtocol}
                     onChange={setField('phoneProtocol')}
-                    className="w-full px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   >
                     {PHONE_PROTOCOLS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -517,7 +517,7 @@ export default function FooterContent() {
                     type="checkbox"
                     checked={form.contactFormEnabled}
                     onChange={setField('contactFormEnabled')}
-                    className="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700"
+                    className="mt-0.5 w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300 dark:border-slate-700"
                   />
                   <div>
                     <p className="text-xs font-bold text-slate-900 dark:text-white">
@@ -534,7 +534,7 @@ export default function FooterContent() {
             {/* Location & Map Settings */}
             <div className="rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
               <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
                   <MapPin size={16} />
                 </div>
                 <div>
@@ -556,7 +556,7 @@ export default function FooterContent() {
                   placeholder="e.g. Addis Ababa, Ethiopia or Bahir Dar, Ethiopia"
                   value={form.locationHeadline}
                   onChange={setField('locationHeadline')}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 />
               </div>
 
@@ -569,7 +569,7 @@ export default function FooterContent() {
                   placeholder="e.g. Open to Remote, Hybrid & Global Relocation"
                   value={form.subLocation}
                   onChange={setField('subLocation')}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
                   Displays alongside the location card to highlight remote or travel readiness.
@@ -584,7 +584,7 @@ export default function FooterContent() {
                       href={form.locationMapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 font-normal"
+                      className="text-[11px] text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 font-normal"
                     >
                       <span>Open map</span>
                       <ExternalLink size={10} />
@@ -596,7 +596,7 @@ export default function FooterContent() {
                   placeholder="https://maps.google.com/?q=..."
                   value={form.locationMapUrl}
                   onChange={setField('locationMapUrl')}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 />
               </div>
             </div>
@@ -614,7 +614,7 @@ export default function FooterContent() {
               {/* Brand Details */}
               <div className="rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
                 <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
                     <Building2 size={16} />
                   </div>
                   <div>
@@ -637,7 +637,7 @@ export default function FooterContent() {
                     placeholder="e.g. Desalegn Kasaye"
                     value={form.brandName}
                     onChange={setField('brandName')}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   />
                 </div>
 
@@ -650,7 +650,7 @@ export default function FooterContent() {
                     placeholder="e.g. ደሳለኝ ካሳየ"
                     value={form.brandNameAm}
                     onChange={setField('brandNameAm')}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   />
                 </div>
 
@@ -663,10 +663,10 @@ export default function FooterContent() {
                     placeholder="e.g. © {year} {brandName}. All rights reserved."
                     value={form.copyrightText}
                     onChange={setField('copyrightText')}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   />
                   <p className="text-[11px] text-slate-400 mt-1">
-                    Tip: Use <code className="text-indigo-600 dark:text-indigo-400">{'{year}'}</code> to automatically insert the current year.
+                    Tip: Use <code className="text-sky-600 dark:text-sky-400">{'{year}'}</code> to automatically insert the current year.
                   </p>
                 </div>
 
@@ -679,7 +679,7 @@ export default function FooterContent() {
                     placeholder="e.g. Crafted with passion using React, Three.js & Tailwind CSS"
                     value={form.attributionText}
                     onChange={setField('attributionText')}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   />
                 </div>
               </div>
@@ -736,7 +736,7 @@ export default function FooterContent() {
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                         alreadyAdded
                           ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
-                          : 'bg-white dark:bg-slate-950 text-indigo-600 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-50'
+                          : 'bg-white dark:bg-slate-950 text-sky-600 dark:text-sky-400 border-sky-200 dark:border-sky-800 hover:bg-sky-50'
                       }`}
                     >
                       <Icon size={12} />
@@ -760,7 +760,7 @@ export default function FooterContent() {
                 <button
                   type="button"
                   onClick={() => addSocial('github')}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors shadow-xs cursor-pointer"
                 >
                   + Add First Channel
                 </button>
@@ -789,7 +789,7 @@ export default function FooterContent() {
                         <select
                           value={social.platform}
                           onChange={(e) => updateSocial(idx, 'platform', e.target.value)}
-                          className="flex-1 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                          className="flex-1 px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                         >
                           {SOCIAL_PLATFORMS.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -806,7 +806,7 @@ export default function FooterContent() {
                           placeholder={matchedPreset?.placeholder || 'https://...'}
                           value={social.url}
                           onChange={(e) => updateSocial(idx, 'url', e.target.value)}
-                          className="w-full px-3.5 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                          className="w-full px-3.5 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                         />
                       </div>
 
@@ -817,7 +817,7 @@ export default function FooterContent() {
                             href={social.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-indigo-600 transition-colors"
+                            className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-sky-600 transition-colors"
                             title="Test Link"
                           >
                             <ExternalLink size={13} />
@@ -878,7 +878,7 @@ export default function FooterContent() {
               <button
                 type="button"
                 onClick={() => addSocial('github')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors cursor-pointer"
               >
                 <Plus size={14} />
                 <span>Add Another Channel</span>
@@ -908,14 +908,14 @@ export default function FooterContent() {
                 <button
                   type="button"
                   onClick={resetNavLinks}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:text-sky-600 transition-colors cursor-pointer"
                 >
                   Reset Defaults
                 </button>
                 <button
                   type="button"
                   onClick={addNavLink}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors shadow-xs cursor-pointer"
                 >
                   <Plus size={13} />
                   <span>Add Link</span>
@@ -988,7 +988,7 @@ export default function FooterContent() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl mx-auto">
                 {/* Email card */}
                 <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md text-center flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-2 shadow-xs">
+                  <div className="w-12 h-12 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-2 shadow-xs">
                     <Mail size={20} />
                   </div>
                   <span className="text-xs font-bold uppercase text-slate-400">Email</span>
@@ -999,7 +999,7 @@ export default function FooterContent() {
 
                 {/* Phone card */}
                 <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md text-center flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-2 shadow-xs">
+                  <div className="w-12 h-12 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-2 shadow-xs">
                     <Phone size={20} />
                   </div>
                   <span className="text-xs font-bold uppercase text-slate-400">Phone</span>
@@ -1010,7 +1010,7 @@ export default function FooterContent() {
 
                 {/* Location card */}
                 <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-md text-center flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-2 shadow-xs">
+                  <div className="w-12 h-12 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-2 shadow-xs">
                     <MapPin size={20} />
                   </div>
                   <span className="text-xs font-bold uppercase text-slate-400">Location</span>
@@ -1032,7 +1032,7 @@ export default function FooterContent() {
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
                   Public Monitor Footer Unit Preview
                 </span>
-                <span className="text-[11px] font-semibold text-indigo-400">
+                <span className="text-[11px] font-semibold text-sky-400">
                   Authentic bezel rendering
                 </span>
               </div>
@@ -1137,14 +1137,14 @@ export default function FooterContent() {
         {/* ── Fixed Footer Action Bar ── */}
         <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
           <p className="text-xs text-slate-400 flex items-center gap-1.5">
-            <Sparkles size={13} className="text-indigo-600 dark:text-indigo-400" />
+            <Sparkles size={13} className="text-sky-600 dark:text-sky-400" />
             <span>Changes save simultaneously to Contact, Footer, and Site Settings.</span>
           </p>
 
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-md cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 transition-colors shadow-md cursor-pointer"
           >
             {loading ? (
               <>

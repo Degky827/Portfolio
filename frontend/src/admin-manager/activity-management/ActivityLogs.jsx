@@ -18,8 +18,8 @@ const actionStyles = {
   UPDATE: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400',
   DELETE: 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400',
   ACCOUNT_LOCKED: 'bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400',
-  PASSWORD_CHANGE: 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400',
-  ROLE_CHANGE: 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400',
+  PASSWORD_CHANGE: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400',
+  ROLE_CHANGE: 'bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400',
   ACCOUNT_DISABLED: 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400',
   ACCOUNT_ENABLED: 'bg-teal-50 dark:bg-teal-900/20 text-teal-700 dark:text-teal-400',
   GOOGLE_LOGIN: 'bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400',
@@ -27,8 +27,8 @@ const actionStyles = {
   UNPUBLISH: 'bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400',
   ARCHIVE: 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
   RESTORE: 'bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400',
-  BACKUP: 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400',
-  IMPORT: 'bg-violet-50 dark:bg-violet-900/20 text-violet-700 dark:text-violet-400',
+  BACKUP: 'bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400',
+  IMPORT: 'bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400',
   EXPORT: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400',
   CLEANUP: 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400',
   SETTINGS_UPDATE: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400',
@@ -273,7 +273,7 @@ export default function ActivityLogs() {
                   <tr key={log._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3 min-w-48">
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-sky-100 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                           <UserCircle size={17} />
                         </div>
                         <div className="min-w-0">
@@ -284,7 +284,7 @@ export default function ActivityLogs() {
                             <span className="block text-xs text-gray-400 truncate max-w-52">{log.actorEmail || log.user?.email}</span>
                           )}
                           {(log.actorRole || log.user?.role) && (
-                            <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-semibold text-indigo-600 dark:text-indigo-400">
+                            <span className="inline-flex items-center gap-1 mt-1 text-[10px] font-semibold text-sky-600 dark:text-sky-400">
                               <ShieldCheck size={11} />
                               {log.actorRole || log.user?.role}
                             </span>
@@ -309,7 +309,7 @@ export default function ActivityLogs() {
                       {log.details?.reason && <span className="block text-xs text-red-600 dark:text-red-400">{log.details.reason}</span>}
                       {log.details?.method && <span className="block text-[10px] text-gray-400 mt-0.5">via {log.details.method}</span>}
                       <details className="mt-1">
-                        <summary className="cursor-pointer text-xs font-medium text-indigo-600 dark:text-indigo-400">View event data</summary>
+                        <summary className="cursor-pointer text-xs font-medium text-sky-600 dark:text-sky-400">View event data</summary>
                         <pre className="mt-2 p-2 rounded-lg bg-gray-50 dark:bg-slate-800 text-[10px] whitespace-pre-wrap break-all max-w-80 max-h-40 overflow-auto">{JSON.stringify(log.details || {}, null, 2)}</pre>
                       </details>
                     </td>

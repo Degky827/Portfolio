@@ -332,7 +332,7 @@ export default function AboutContent() {
   if (loading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
-        <div className="w-10 h-10 border-3 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+        <div className="w-10 h-10 border-3 border-sky-500/30 border-t-sky-500 rounded-full animate-spin" />
         <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading About Management...</span>
       </div>
     )
@@ -348,7 +348,7 @@ export default function AboutContent() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
-              <Layers className="text-indigo-500" size={26} />
+              <Layers className="text-sky-500" size={26} />
               About Page Management
             </h1>
 
@@ -434,7 +434,7 @@ export default function AboutContent() {
               }`}
             >
               <div className="flex items-center gap-2.5 mb-1.5">
-                <div className={`p-2 rounded-xl ${isActive ? 'bg-white/20 dark:bg-black/20 text-current' : 'bg-slate-100 dark:bg-slate-800 text-indigo-500'}`}>
+                <div className={`p-2 rounded-xl ${isActive ? 'bg-white/20 dark:bg-black/20 text-current' : 'bg-slate-100 dark:bg-slate-800 text-sky-500'}`}>
                   <Icon size={18} />
                 </div>
                 <span className="font-extrabold text-sm tracking-tight">{tab.label}</span>
@@ -462,7 +462,7 @@ export default function AboutContent() {
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm overflow-hidden">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse" />
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
                     Interactive About Sandbox (Draft View)
                   </h3>
@@ -486,7 +486,7 @@ export default function AboutContent() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('pillars')}
-                  className="text-indigo-500 hover:underline font-semibold cursor-pointer"
+                  className="text-sky-500 hover:underline font-semibold cursor-pointer"
                 >
                   Edit 4 Pillar Cards →
                 </button>
@@ -541,7 +541,7 @@ export default function AboutContent() {
                   value={form.title || ''}
                   onChange={(e) => updateField('title', e.target.value)}
                   placeholder="e.g. WHO AM I ?"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
                 <span className="text-[11px] text-slate-400 mt-1 block">Renders with 3D extruded lettering effect and diamond line.</span>
               </div>
@@ -555,7 +555,7 @@ export default function AboutContent() {
                   value={form.location || ''}
                   onChange={(e) => updateField('location', e.target.value)}
                   placeholder="e.g. Bahir Dar, Ethiopia"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
             </div>
@@ -592,7 +592,7 @@ export default function AboutContent() {
                     onClick={() => setActivePillarIdx(idx)}
                     className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer select-none ${
                       isSelected
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/25'
+                        ? 'bg-sky-600 text-white border-sky-600 shadow-md shadow-sky-600/25'
                         : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                     }`}
                   >
@@ -639,7 +639,7 @@ export default function AboutContent() {
                     value={currentPillar.title || ''}
                     onChange={(e) => updatePillar(activePillarIdx, 'title', e.target.value)}
                     placeholder="e.g. Education & Background"
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
@@ -652,7 +652,7 @@ export default function AboutContent() {
                     value={currentPillar.number || ''}
                     onChange={(e) => updatePillar(activePillarIdx, 'number', e.target.value)}
                     placeholder="e.g. 01."
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
               </div>
@@ -679,7 +679,7 @@ export default function AboutContent() {
                   <button
                     type="button"
                     onClick={() => addPillarDetail(activePillarIdx)}
-                    className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+                    className="text-xs text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
                   >
                     <Plus size={14} /> Add Detail
                   </button>
@@ -688,7 +688,7 @@ export default function AboutContent() {
                 <div className="space-y-2">
                   {(currentPillar.details || []).map((detail, dIdx) => (
                     <div key={dIdx} className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 text-[10px] font-bold flex items-center justify-center shrink-0">
                         {dIdx + 1}
                       </span>
                       <input
@@ -696,7 +696,7 @@ export default function AboutContent() {
                         value={detail}
                         onChange={(e) => updatePillarDetail(activePillarIdx, dIdx, e.target.value)}
                         placeholder={`Detail point #${dIdx + 1}`}
-                        className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                       <button
                         type="button"
@@ -722,7 +722,7 @@ export default function AboutContent() {
                     value={currentPillar.targetLabel || ''}
                     onChange={(e) => updatePillar(activePillarIdx, 'targetLabel', e.target.value)}
                     placeholder="e.g. View Academic & Tech Stack"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
@@ -735,7 +735,7 @@ export default function AboutContent() {
                     value={currentPillar.targetUrl || ''}
                     onChange={(e) => updatePillar(activePillarIdx, 'targetUrl', e.target.value)}
                     placeholder="e.g. /skills or /experience"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
               </div>
@@ -756,7 +756,7 @@ export default function AboutContent() {
                         onClick={() => updatePillar(activePillarIdx, 'icon', item.id)}
                         className={`p-2 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                            ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
                             : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
                         }`}
                       >
@@ -800,7 +800,7 @@ export default function AboutContent() {
                   </h4>
 
                   {/* File Upload Box */}
-                  <div className="p-5 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-white dark:bg-slate-900 flex flex-col items-center justify-center text-center transition-all">
+                  <div className="p-5 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 bg-white dark:bg-slate-900 flex flex-col items-center justify-center text-center transition-all">
                     <input
                       ref={photoInputRef}
                       type="file"
@@ -809,12 +809,12 @@ export default function AboutContent() {
                       className="hidden"
                       id="about-photo-upload"
                     />
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-500 flex items-center justify-center mb-2.5 shadow-sm">
+                    <div className="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-sky-500 flex items-center justify-center mb-2.5 shadow-sm">
                       <Upload size={22} />
                     </div>
                     <label
                       htmlFor="about-photo-upload"
-                      className="text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      className="text-sm font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
                     >
                       {photoUploading ? `Uploading photo (${photoProgress}%)...` : 'Upload portrait image from device'}
                     </label>
@@ -823,7 +823,7 @@ export default function AboutContent() {
                     {photoUploading && (
                       <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
                         <div
-                          className="bg-indigo-600 h-full transition-all duration-200"
+                          className="bg-sky-600 h-full transition-all duration-200"
                           style={{ width: `${photoProgress}%` }}
                         />
                       </div>
@@ -840,7 +840,7 @@ export default function AboutContent() {
                       value={form.profileImage || ''}
                       onChange={(e) => updateField('profileImage', e.target.value)}
                       placeholder="https://example.com/portrait.jpg or /desalegn-editor.jpg"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                   </div>
 
@@ -853,7 +853,7 @@ export default function AboutContent() {
                       <select
                         value={form.photoFit || 'cover'}
                         onChange={(e) => updateField('photoFit', e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                       >
                         <option value="cover">Full Length Cover (No Empty Gaps - Recommended)</option>
                         <option value="contain">Contain (Fit Entire Image)</option>
@@ -867,7 +867,7 @@ export default function AboutContent() {
                       <select
                         value={form.photoPosition || 'top'}
                         onChange={(e) => updateField('photoPosition', e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                       >
                         <option value="top">Top (Eliminates Free Space at Top - Recommended)</option>
                         <option value="center">Center</option>
@@ -898,7 +898,7 @@ export default function AboutContent() {
                         onChange={(e) => updateField('showBottomBadge', e.target.checked)}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600 relative"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-sky-600 relative"></div>
                     </label>
                   </div>
 
@@ -913,7 +913,7 @@ export default function AboutContent() {
                           value={form.badgeName || ''}
                           onChange={(e) => updateField('badgeName', e.target.value)}
                           placeholder="e.g. Suf or Desalegn Kasaye"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                         />
                       </div>
 
@@ -926,7 +926,7 @@ export default function AboutContent() {
                           value={form.badgeTitle || ''}
                           onChange={(e) => updateField('badgeTitle', e.target.value)}
                           placeholder="e.g. Software Developer or Fullstack & Flutter Developer"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                         />
                       </div>
                     </div>

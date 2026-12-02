@@ -101,7 +101,7 @@ export default function CustomPagesList() {
         action={
           <button
             onClick={() => navigate('/admin/custom-pages/new')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition-colors shadow-sm"
           >
             <Plus size={16} />
             New Page
@@ -112,7 +112,7 @@ export default function CustomPagesList() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Total Pages', value: totalCount, icon: FileText, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-500/10' },
+          { label: 'Total Pages', value: totalCount, icon: FileText, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-500/10' },
           { label: 'Published', value: published, icon: Globe, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/10' },
           { label: 'Drafts', value: draft, icon: Edit2, color: 'text-slate-600 dark:text-slate-400', bg: 'bg-slate-100 dark:bg-slate-800' },
         ].map(({ label, value, icon: Icon, color, bg }) => (
@@ -139,7 +139,7 @@ export default function CustomPagesList() {
             placeholder="Search pages by title or slug..."
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1) }}
-            className="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+            className="w-full pl-9 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400"
           />
           {searchQuery && (
             <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -150,7 +150,7 @@ export default function CustomPagesList() {
         <select
           value={statusFilter}
           onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1) }}
-          className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+          className="px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
         >
           <option value="">All Status</option>
           <option value="published">Published</option>
@@ -159,7 +159,7 @@ export default function CustomPagesList() {
         </select>
         <button
           onClick={fetchPages}
-          className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 transition-colors"
+          className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-300 transition-colors"
           title="Refresh"
         >
           <RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />
@@ -189,7 +189,7 @@ export default function CustomPagesList() {
               {searchQuery || statusFilter ? 'Try adjusting your filters' : 'Create your first custom page'}
             </p>
             {!searchQuery && !statusFilter && (
-              <button onClick={() => navigate('/admin/custom-pages/new')} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700">
+              <button onClick={() => navigate('/admin/custom-pages/new')} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-medium hover:bg-sky-700">
                 <Plus size={15} /> New Page
               </button>
             )}
@@ -219,8 +219,8 @@ export default function CustomPagesList() {
                     <div className="grid grid-cols-12 gap-4 items-center">
                       {/* Title */}
                       <div className="col-span-5 flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center shrink-0">
-                          <FileText size={15} className="text-indigo-600 dark:text-indigo-400" />
+                        <div className="w-8 h-8 rounded-lg bg-sky-50 dark:bg-sky-500/10 flex items-center justify-center shrink-0">
+                          <FileText size={15} className="text-sky-600 dark:text-sky-400" />
                         </div>
                         <div className="min-w-0">
                           <p className="font-medium text-sm text-slate-900 dark:text-white truncate">{page.title}</p>
@@ -251,14 +251,14 @@ export default function CustomPagesList() {
                           href={`/pages/${page.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-colors"
                           title="Preview"
                         >
                           <ExternalLink size={15} />
                         </a>
                         <button
                           onClick={() => navigate(`/admin/custom-pages/${page._id}/edit`)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-colors"
                           title="Edit"
                         >
                           <Edit2 size={15} />

@@ -38,7 +38,7 @@ const DEFAULT_FOUR_CATEGORIES = [
   {
     key: 'frontend',
     title: 'Frontend Development',
-    color: '#6366f1',
+    color: '#0284c7',
     iconType: 'frontend',
     description: 'Modern user interfaces, reactive state, and client-side web frameworks',
   },
@@ -59,7 +59,7 @@ const DEFAULT_FOUR_CATEGORIES = [
   {
     key: 'networking',
     title: 'Networking & Security',
-    color: '#8b5cf6',
+    color: '#0ea5e9',
     iconType: 'networking',
     description: 'Enterprise routing protocols, VLANs, Cisco topologies, and zero-trust architectures',
   },
@@ -80,10 +80,10 @@ const CATEGORY_ICON_PRESETS = [
 
 // ── Color Presets for Categories ──
 const COLOR_PRESETS = [
-  { label: 'Indigo / Violet', value: '#6366f1' },
+  { label: 'Indigo / Violet', value: '#0284c7' },
   { label: 'Emerald / Green', value: '#10b981' },
   { label: 'Blue / Sky', value: '#3b82f6' },
-  { label: 'Purple / Grape', value: '#8b5cf6' },
+  { label: 'Purple / Grape', value: '#0ea5e9' },
   { label: 'Amber / Gold', value: '#f59e0b' },
   { label: 'Cyan / Teal', value: '#06b6d4' },
   { label: 'Rose / Pink', value: '#f43f5e' },
@@ -103,7 +103,7 @@ const initialSkillForm = {
 
 const initialCategoryForm = {
   title: '',
-  color: '#6366f1',
+  color: '#0284c7',
   iconType: 'code',
   description: '',
 }
@@ -217,7 +217,7 @@ export default function SkillsList() {
               _id: fc._id,
               key: fc.key || def?.key || `cat-${idx + 1}`,
               title: fc.title || fc.name || 'Untitled Category',
-              color: fc.color || def?.color || '#6366f1',
+              color: fc.color || def?.color || '#0284c7',
               iconType: fc.icon || fc.iconType || def?.iconType || 'code',
               description: fc.description || def?.description || '',
             }
@@ -412,7 +412,7 @@ export default function SkillsList() {
     setEditingCategory(null)
     setCategoryFormData({
       title: '',
-      color: '#6366f1',
+      color: '#0284c7',
       iconType: 'code',
       description: '',
     })
@@ -423,7 +423,7 @@ export default function SkillsList() {
     setEditingCategory(cat)
     setCategoryFormData({
       title: cat.title,
-      color: cat.color || '#6366f1',
+      color: cat.color || '#0284c7',
       iconType: cat.iconType || 'code',
       description: cat.description || '',
     })
@@ -582,7 +582,7 @@ export default function SkillsList() {
               onClick={handleOpenCreateCategory}
               className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
             >
-              <FolderPlus size={16} className="text-purple-500" />
+              <FolderPlus size={16} className="text-blue-500" />
               <span>+ Add Cards Category</span>
             </button>
           </div>
@@ -721,7 +721,7 @@ export default function SkillsList() {
                 key={cat._id || cat.key || cat.title}
                 className="rounded-3xl p-6 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all"
                 style={{
-                  borderLeftColor: cat.color || '#6366f1',
+                  borderLeftColor: cat.color || '#0284c7',
                   borderLeftWidth: '6px',
                 }}
               >
@@ -730,7 +730,7 @@ export default function SkillsList() {
                   <div className="flex items-center gap-3.5">
                     <div
                       className="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-md shrink-0"
-                      style={{ backgroundColor: cat.color || '#6366f1' }}
+                      style={{ backgroundColor: cat.color || '#0284c7' }}
                     >
                       <IconComp size={24} />
                     </div>
@@ -740,7 +740,7 @@ export default function SkillsList() {
                           Plaque Card 0{catIdx + 1}
                         </span>
                         {catIdx >= 4 && (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
                             Custom Card
                           </span>
                         )}
@@ -829,7 +829,7 @@ export default function SkillsList() {
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <div
                                     className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 overflow-hidden shadow-xs"
-                                    style={{ backgroundColor: `${cat.color || '#6366f1'}` }}
+                                    style={{ backgroundColor: `${cat.color || '#0284c7'}` }}
                                   >
                                     {skill.icon && skill.icon.startsWith('http') ? (
                                       <img
@@ -859,9 +859,9 @@ export default function SkillsList() {
                                 <span
                                   className="text-xs font-black px-2 py-0.5 rounded-lg border shadow-2xs shrink-0"
                                   style={{
-                                    borderColor: `${cat.color || '#6366f1'}40`,
-                                    color: cat.color || '#6366f1',
-                                    backgroundColor: `${cat.color || '#6366f1'}15`,
+                                    borderColor: `${cat.color || '#0284c7'}40`,
+                                    color: cat.color || '#0284c7',
+                                    backgroundColor: `${cat.color || '#0284c7'}15`,
                                   }}
                                 >
                                   {prof}%
@@ -875,7 +875,7 @@ export default function SkillsList() {
                                   animate={{ width: `${prof}%` }}
                                   transition={{ duration: 0.8, ease: 'easeOut' }}
                                   className="h-full rounded-full"
-                                  style={{ backgroundColor: cat.color || '#6366f1' }}
+                                  style={{ backgroundColor: cat.color || '#0284c7' }}
                                 />
                               </div>
 
@@ -1245,7 +1245,7 @@ export default function SkillsList() {
             >
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shadow-xs">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs">
                     <FolderPlus size={20} />
                   </div>
                   <div>
@@ -1278,7 +1278,7 @@ export default function SkillsList() {
                     value={categoryFormData.title}
                     onChange={(e) => setCategoryFormData({ ...categoryFormData, title: e.target.value })}
                     placeholder="e.g. Cloud Architecture, DevOps & CI/CD, Cyber Security..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
@@ -1292,7 +1292,7 @@ export default function SkillsList() {
                     value={categoryFormData.description}
                     onChange={(e) => setCategoryFormData({ ...categoryFormData, description: e.target.value })}
                     placeholder="e.g. Cloud infrastructure, Docker containerization & AWS deployment"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
@@ -1309,7 +1309,7 @@ export default function SkillsList() {
                         onClick={() => setCategoryFormData({ ...categoryFormData, color: preset.value })}
                         className={`w-7 h-7 rounded-xl flex items-center justify-center transition-transform cursor-pointer ${
                           categoryFormData.color === preset.value
-                            ? 'scale-115 ring-2 ring-purple-500 shadow-sm'
+                            ? 'scale-115 ring-2 ring-blue-500 shadow-sm'
                             : 'hover:scale-105'
                         }`}
                         style={{ backgroundColor: preset.value }}
@@ -1339,7 +1339,7 @@ export default function SkillsList() {
                           onClick={() => setCategoryFormData({ ...categoryFormData, iconType: item.id })}
                           className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                             isSelected
-                              ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 shadow-xs'
+                              ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 shadow-xs'
                               : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100'
                           }`}
                         >
@@ -1363,7 +1363,7 @@ export default function SkillsList() {
                   <button
                     type="submit"
                     disabled={submittingCategory}
-                    className="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white cursor-pointer shadow-md"
+                    className="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer shadow-md"
                   >
                     {submittingCategory ? 'Saving...' : editingCategory ? 'Update Category' : 'Create Category Card'}
                   </button>

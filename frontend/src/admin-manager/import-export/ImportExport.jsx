@@ -414,8 +414,8 @@ export default function ImportExport() {
         className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-5"
       >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-900/20 flex items-center justify-center">
-            <Database size={20} className="text-purple-600 dark:text-purple-400" />
+          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
+            <Database size={20} className="text-blue-600 dark:text-blue-400" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-gray-900 dark:text-white">UPS Snapshot</h2>
@@ -430,7 +430,7 @@ export default function ImportExport() {
           <button
             onClick={handleUPSExport}
             disabled={exporting}
-            className="flex items-center justify-center gap-2 px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
+            className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
           >
             {exporting ? <RefreshCw size={18} className="animate-spin" /> : <Download size={18} />}
             {exporting ? 'Exporting...' : 'Export UPS Snapshot'}
@@ -448,7 +448,7 @@ export default function ImportExport() {
             <button
               onClick={() => upsFileRef.current?.click()}
               disabled={uploading || upsImporting}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-purple-300 dark:border-purple-700 text-purple-600 dark:text-purple-400 hover:border-purple-500 hover:text-purple-700 text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400 hover:border-blue-500 hover:text-blue-700 text-sm font-medium rounded-xl transition-colors disabled:opacity-50"
             >
               {uploading ? <RefreshCw size={18} className="animate-spin" /> : <Upload size={18} />}
               {uploading ? 'Validating...' : 'Select UPS Snapshot'}
@@ -480,9 +480,9 @@ export default function ImportExport() {
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              <div className="p-3 rounded-xl bg-purple-50 dark:bg-purple-900/20 text-center">
-                <p className="text-lg font-bold text-purple-700 dark:text-purple-300">{upsPreview.totalDocuments}</p>
-                <p className="text-xs text-purple-600 dark:text-purple-400">Documents</p>
+              <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-center">
+                <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{upsPreview.totalDocuments}</p>
+                <p className="text-xs text-blue-600 dark:text-blue-400">Documents</p>
               </div>
               <div className="p-3 rounded-xl bg-gray-50 dark:bg-slate-800 text-center">
                 <p className="text-lg font-bold text-gray-900 dark:text-white">{Object.keys(upsPreview.summary || {}).length}</p>
@@ -523,7 +523,7 @@ export default function ImportExport() {
               <button
                 onClick={() => setShowUPSConfirm(true)}
                 disabled={upsImporting}
-                className="flex-1 px-4 py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium transition-colors disabled:opacity-50"
+                className="flex-1 px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors disabled:opacity-50"
               >
                 Review & Restore Snapshot
               </button>
