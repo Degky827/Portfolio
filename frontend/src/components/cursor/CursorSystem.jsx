@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const RADIAL_POINTS = [
   { color: '#06B6D4', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>' },
@@ -49,21 +49,37 @@ export default function CursorSystem() {
   const effectsRef = useRef([])
   const isDesktopRef = useRef(false)
   const reducedMotionRef = useRef(false)
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      : false,
+  )
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+
     const mql = window.matchMedia('(hover: hover) and (pointer: fine)')
     isDesktopRef.current = mql.matches
+    setIsDesktop(mql.matches)
 
     const rmq = window.matchMedia('(prefers-reduced-motion: reduce)')
     reducedMotionRef.current = rmq.matches
 
-    const onMqlChange = () => { isDesktopRef.current = mql.matches }
+    const onMqlChange = () => {
+      isDesktopRef.current = mql.matches
+      setIsDesktop(mql.matches)
+    }
     const onRmqChange = () => { reducedMotionRef.current = rmq.matches }
 
     mql.addEventListener('change', onMqlChange)
     rmq.addEventListener('change', onRmqChange)
 
-    if (!mql.matches) return
+    if (!mql.matches) {
+      return () => {
+        mql.removeEventListener('change', onMqlChange)
+        rmq.removeEventListener('change', onRmqChange)
+      }
+    }
 
     document.documentElement.classList.add('custom-cursor-active')
 
@@ -218,7 +234,9 @@ export default function CursorSystem() {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
       document.documentElement.classList.remove('custom-cursor-active')
     }
-  }, [])
+  }, [isDesktop])
+
+  if (!isDesktop) return null
 
   return (
     <>

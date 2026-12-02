@@ -4,6 +4,8 @@ import { OrbitControls, Float, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import WebGLErrorBoundary from '../../../shared/components/WebGLErrorBoundary'
+import { useIsMobile } from '../../../shared/hooks/useSceneHooks'
+import { useViewportActive } from '../../../shared/hooks/useViewportActive'
 
 // Preload the anatomical 3D brain model
 useGLTF.preload('/models/brain.glb')
@@ -190,26 +192,30 @@ function BrainLoader() {
 
 // ── Exported Component ──
 const Certificate3DBrain = memo(() => {
+  const isMobile = useIsMobile()
+  const [viewportRef, isViewportActive] = useViewportActive('200px 0px')
   const isDark =
     typeof document !== 'undefined' &&
     document.documentElement.classList.contains('dark')
 
   return (
     <div
-      className="w-72 h-72 sm:w-80 sm:h-80 select-none cursor-grab active:cursor-grabbing relative flex items-center justify-center pointer-events-auto touch-none z-30"
-      style={{ touchAction: 'none' }}
+      ref={viewportRef}
+      className="w-56 h-56 sm:w-72 sm:h-72 lg:w-80 lg:h-80 select-none cursor-grab active:cursor-grabbing relative flex items-center justify-center pointer-events-auto z-30"
+      style={{ touchAction: 'pan-y' }}
     >
-      <WebGLErrorBoundary fallback={<div className="w-48 h-48 rounded-full bg-slate-800/40 border border-slate-700/60 flex items-center justify-center text-xs font-mono text-slate-300">3D Architecture Core</div>}>
+      <WebGLErrorBoundary fallback={<div className="w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-slate-800/40 border border-slate-700/60 flex items-center justify-center text-xs font-mono text-slate-300">3D Architecture Core</div>}>
         <Canvas
           camera={{ position: [0, 0.1, 4.5], fov: 38 }}
-          dpr={[1, 2]}
+          dpr={isMobile ? [1, 1.25] : [1, 1.75]}
+          frameloop={isViewportActive ? 'always' : 'never'}
           gl={{
-            antialias: true,
+            antialias: !isMobile,
             alpha: true,
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: isDark ? 1.25 : 1.15,
           }}
-          style={{ width: '100%', height: '100%', touchAction: 'none', pointerEvents: 'auto' }}
+          style={{ width: '100%', height: '100%', touchAction: 'pan-y', pointerEvents: 'auto' }}
           className="w-full h-full"
         >
           <Suspense fallback={<BrainLoader />}>

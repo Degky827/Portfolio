@@ -1122,6 +1122,11 @@ p, span, li, label, td, th, dt, dd, figcaption, blockquote {
   .cursor-click-layer {
     display: none !important;
   }
+
+  /* Prevent Three.js OrbitControls from locking vertical page touch-scroll on mobile */
+  canvas {
+    touch-action: pan-y !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
