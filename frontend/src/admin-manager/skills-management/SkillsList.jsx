@@ -6,7 +6,7 @@ import {
   Server, Smartphone, Network, Database, Cpu, Globe,
   Terminal, Zap, Sparkles, FolderPlus, Eye, EyeOff,
   ExternalLink, Upload, AlertCircle, ArrowUpRight,
-  TrendingUp, Award,
+  TrendingUp, Award, Box, Scale,
 } from 'lucide-react'
 import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
@@ -31,6 +31,7 @@ import {
 import { uploadMedia } from '../../shared/services/mediaService'
 import { getMediaUrl } from '../../shared/services/api'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
+import { getSiteSettings, updateSiteSettings } from '../../shared/services/siteSettingsService'
 
 // ── Default 4 Core Categories ──
 const DEFAULT_FOUR_CATEGORIES = [
@@ -140,6 +141,40 @@ export default function SkillsList() {
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
+  }
+
+  const [publicSkillsMode, setPublicSkillsMode] = useState('3d')
+  const [savingViewMode, setSavingViewMode] = useState(false)
+
+  useEffect(() => {
+    getSiteSettings()
+      .then((res) => {
+        const mode = res?.settings?.skillsViewMode
+        if (mode === '3d' || mode === 'balanced') {
+          setPublicSkillsMode(mode)
+        }
+      })
+      .catch(() => {})
+  }, [])
+
+  const handleSavePublicViewMode = async (mode) => {
+    if (savingViewMode || mode === publicSkillsMode) return
+    setSavingViewMode(true)
+    const prev = publicSkillsMode
+    setPublicSkillsMode(mode)
+    try {
+      await updateSiteSettings({ skillsViewMode: mode })
+      showToast(
+        mode === 'balanced'
+          ? 'Public Skills page set to Balanced 3D Orbit Cards!'
+          : 'Public Skills page set to 3D Ecosystem!',
+      )
+    } catch {
+      setPublicSkillsMode(prev)
+      showToast('Failed to update public skills view mode', 'error')
+    } finally {
+      setSavingViewMode(false)
+    }
   }
 
   useAdminAIForm({
@@ -553,6 +588,54 @@ export default function SkillsList() {
           </div>
         }
       />
+
+      {/* ── Public Skills Display Form Selector (3D Ecosystem vs Balanced Orbit Cards) ── */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+            Public Skills Display Format
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Choose which of the two forms visitors see on the public Skills page (no toggle buttons shown publicly).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+          <button
+            type="button"
+            disabled={savingViewMode}
+            onClick={() => handleSavePublicViewMode('3d')}
+            className={`px-4 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${
+              publicSkillsMode === '3d'
+                ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20'
+                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-slate-400'
+            }`}
+          >
+            <Box size={17} className="shrink-0" />
+            <div>
+              <p className="text-xs font-extrabold leading-tight">3D Ecosystem View</p>
+              <p className="text-[10px] opacity-80">Full interactive 3D studio scene</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            disabled={savingViewMode}
+            onClick={() => handleSavePublicViewMode('balanced')}
+            className={`px-4 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all cursor-pointer ${
+              publicSkillsMode === 'balanced'
+                ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20'
+                : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:border-slate-400'
+            }`}
+          >
+            <Scale size={17} className="shrink-0" />
+            <div>
+              <p className="text-xs font-extrabold leading-tight">Balanced 3D Orbit Cards</p>
+              <p className="text-[10px] opacity-80">Frontend, Database, Backend &amp; Tools</p>
+            </div>
+          </button>
+        </div>
+      </div>
 
       {/* ── Search & Filter Bar ── */}
       <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">

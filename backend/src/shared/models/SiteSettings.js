@@ -45,6 +45,12 @@ const siteSettingsSchema = new mongoose.Schema({
     primaryColor: { type: String, default: '#6366f1' },
     secondaryColor: { type: String, default: '#10b981' },
   },
+
+  skillsViewMode: {
+    type: String,
+    enum: ['3d', 'balanced'],
+    default: '3d',
+  },
 }, { timestamps: true })
 
 module.exports = mongoose.model('SiteSettings', siteSettingsSchema)
