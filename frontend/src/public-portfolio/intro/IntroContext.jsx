@@ -1,58 +1,73 @@
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react'
 
 const SCENES = [
-  { id: 0, name: 'BEGINNING', duration: 1200 },
-  { id: 1, name: 'KNOWLEDGE', duration: 1400 },
-  { id: 2, name: 'INTELLIGENCE', duration: 1200 },
-  { id: 3, name: 'ENGINEERING', duration: 1500 },
-  { id: 4, name: 'DEVELOPER_DNA', duration: 1200 },
-  { id: 5, name: 'DIGITAL_ECOSYSTEM', duration: 1000 },
-  { id: 6, name: 'POWER_SEQUENCE', duration: 1200 },
-  { id: 7, name: 'WELCOME', duration: 1500 },
-  { id: 8, name: 'TRANSITION', duration: 1500 },
+  { id: 0, name: 'SPLASH', duration: 1500 },
 ]
 
 const SESSION_KEY = 'desalegn-cinematic-intro-v3'
 
 const IntroContext = createContext(null)
 
-function hasCompletedIntro() {
-  try {
-    return sessionStorage.getItem(SESSION_KEY) === 'true'
-  } catch {
-    return false
-  }
-}
-
 export function IntroProvider({ children }) {
-  const [introComplete, setIntroComplete] = useState(hasCompletedIntro)
+  const [introComplete, setIntroComplete] = useState(false)
   const [currentScene, setCurrentScene] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [isMuted, setIsMuted] = useState(false)
+  const [isMuted, setIsMuted] = useState(true)
   const [sceneProgress, setSceneProgress] = useState(0)
+  const timerRef = useRef(null)
   const rafRef = useRef(null)
   const startTimeRef = useRef(0)
 
+  const clearTimers = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+  }, [])
+
   const markComplete = useCallback(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current)
-    rafRef.current = null
+    clearTimers()
+    setSceneProgress(1)
     setIntroComplete(true)
     setIsPlaying(false)
     try { sessionStorage.setItem(SESSION_KEY, 'true') } catch {}
-  }, [])
+  }, [clearTimers])
 
   const skipIntro = useCallback(() => {
     markComplete()
   }, [markComplete])
 
   const playIntro = useCallback(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    clearTimers()
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    const duration = prefersReducedMotion ? 350 : SCENES[0].duration
+
     setIntroComplete(false)
     setCurrentScene(0)
     setSceneProgress(0)
     setIsPlaying(true)
     startTimeRef.current = performance.now()
-  }, [])
+
+    const tick = (now) => {
+      const elapsed = now - startTimeRef.current
+      const progress = Math.min(Math.max(elapsed / duration, 0), 1)
+      setSceneProgress(progress)
+      if (progress < 1) {
+        rafRef.current = requestAnimationFrame(tick)
+      }
+    }
+    rafRef.current = requestAnimationFrame(tick)
+
+    timerRef.current = setTimeout(() => {
+      markComplete()
+    }, duration)
+  }, [clearTimers, markComplete])
 
   const replayIntro = useCallback(() => {
     try { sessionStorage.removeItem(SESSION_KEY) } catch {}
@@ -60,49 +75,17 @@ export function IntroProvider({ children }) {
   }, [playIntro])
 
   const nextScene = useCallback(() => {
-    if (currentScene >= SCENES.length - 1) {
-      markComplete()
-      return
-    }
-
-    setCurrentScene(currentScene + 1)
-    setSceneProgress(0)
-    startTimeRef.current = performance.now()
-  }, [currentScene, markComplete])
+    markComplete()
+  }, [markComplete])
 
   const toggleMute = useCallback(() => setIsMuted((prev) => !prev), [])
 
-  useEffect(() => {
-    if (!isPlaying) return
-
-    const scene = SCENES[currentScene]
-    if (!scene) {
-      markComplete()
-      return
-    }
-
-    let frameId
-    const tick = (now) => {
-      const elapsed = now - startTimeRef.current
-      const progress = Math.min(Math.max(elapsed / scene.duration, 0), 1)
-      setSceneProgress(progress)
-
-      if (progress >= 1) {
-        nextScene()
-        return
-      }
-
-      frameId = requestAnimationFrame(tick)
-    }
-
-    frameId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frameId)
-  }, [isPlaying, currentScene, nextScene, markComplete])
+  useEffect(() => () => clearTimers(), [clearTimers])
 
   const value = {
     introComplete,
     currentScene,
-    currentSceneName: SCENES[currentScene]?.name || '',
+    currentSceneName: SCENES[currentScene]?.name || 'SPLASH',
     isPlaying,
     isMuted,
     sceneProgress,
