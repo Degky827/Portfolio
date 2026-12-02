@@ -5,12 +5,12 @@ import * as THREE from 'three'
 const WINDOWS = [
   { name: 'GitHub', color: '#ffffff', angle: 0 },
   { name: 'Projects', color: '#06b6d4', angle: 0.785 },
-  { name: 'Experience', color: '#8b5cf6', angle: 1.57 },
+  { name: 'Experience', color: '#0ea5e9', angle: 1.57 },
   { name: 'Skills', color: '#4ade80', angle: 2.356 },
   { name: 'Certifications', color: '#f59e0b', angle: 3.14 },
   { name: 'Education', color: '#ec4899', angle: 3.927 },
   { name: 'Timeline', color: '#06b6d4', angle: 4.712 },
-  { name: 'Open Source', color: '#6366f1', angle: 5.497 },
+  { name: 'Open Source', color: '#0284c7', angle: 5.497 },
 ]
 
 const RADIUS = 3.2
@@ -172,7 +172,7 @@ function SceneDigitalEcosystem({ progress, onComplete }) {
 
       <ambientLight intensity={0.04} color="#06b6d4" />
       <pointLight color="#06b6d4" intensity={1} distance={10} decay={2} />
-      <pointLight color="#8b5cf6" intensity={0.5} distance={8} decay={2} position={[4, 3, -3]} />
+      <pointLight color="#0ea5e9" intensity={0.5} distance={8} decay={2} position={[4, 3, -3]} />
     </group>
   )
 }

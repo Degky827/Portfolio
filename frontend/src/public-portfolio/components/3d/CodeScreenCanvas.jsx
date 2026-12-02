@@ -23,7 +23,7 @@ const C = {
   titleBarBg: '#121722',
   tabBarBg: '#0c1018',
   activeTabBg: '#151c2a',
-  statusBarBg: '#5B21B6',     // Deep royal purple/violet matching Target Reference Image
+  statusBarBg: '#0369a1',     // Deep royal purple/violet matching Target Reference Image
   statusBarText: '#ffffff',
   lineNum: '#4b5568',
   activeLineBg: 'rgba(0, 163, 255, 0.14)',

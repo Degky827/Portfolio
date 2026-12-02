@@ -195,7 +195,7 @@ function ImageScreenCanvas({ screenW = 1.72, screenH = 0.95, imageUrl }) {
 function drawFallbackImage(ctx, msg) {
   ctx.fillStyle = '#0f172a'
   ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = '#6366f1'
+  ctx.fillStyle = '#0284c7'
   ctx.font = 'bold 48px system-ui'
   ctx.textAlign = 'center'
   ctx.fillText('🖼️ Image Display Mode', W / 2, H / 2 - 30)
@@ -312,7 +312,7 @@ function drawSoonScreen(ctx, title, subtitle, rot) {
   rings.forEach((r, idx) => {
     ctx.beginPath()
     ctx.arc(cx, cy, r, 0, Math.PI * 2)
-    ctx.strokeStyle = `rgba(108, 43, 255, ${0.15 + idx * 0.08})`
+    ctx.strokeStyle = `rgba(2, 132, 199, ${0.15 + idx * 0.08})`
     ctx.lineWidth = 2
     ctx.stroke()
   })
@@ -356,7 +356,7 @@ function drawSoonScreen(ctx, title, subtitle, rot) {
   ctx.fillRect(W / 2 - barW / 2, H - 110, barW, barH)
 
   const fillW = ((Math.sin(rot * 0.8) + 1) / 2) * barW
-  ctx.fillStyle = '#6C2BFF'
+  ctx.fillStyle = '#0284c7'
   ctx.fillRect(W / 2 - barW / 2, H - 110, fillW, barH)
 }
 
@@ -375,7 +375,7 @@ export default function MonitorScreen({
 
   const screenColor = useMemo(() => new THREE.Color('#0b0f17'), [])
   const emissiveColor = useMemo(() => new THREE.Color('#131822'), [])
-  const glowColor = useMemo(() => new THREE.Color('#6C2BFF'), [])
+  const glowColor = useMemo(() => new THREE.Color('#0284c7'), [])
 
   const [glowIntensity, setGlowIntensity] = useState(0.25)
 

@@ -89,7 +89,7 @@ function SceneBeginning({ progress, onComplete }) {
 
       {/* Point light from particle */}
       <pointLight color="#06b6d4" intensity={progress * 3} distance={8} decay={2} />
-      <pointLight color="#8b5cf6" intensity={progress * 0.5} distance={5} decay={2} position={[1, 0.5, -1]} />
+      <pointLight color="#0ea5e9" intensity={progress * 0.5} distance={5} decay={2} position={[1, 0.5, -1]} />
     </group>
   )
 }

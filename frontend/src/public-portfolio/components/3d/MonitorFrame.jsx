@@ -26,7 +26,7 @@ function createBrandBadgeTexture() {
 
 export default function MonitorFrame({ screenPosition = [0, 0, 0] }) {
   const frameColor = useMemo(() => new THREE.Color('#0b0c10'), [])
-  const accentColor = useMemo(() => new THREE.Color('#6C2BFF'), [])
+  const accentColor = useMemo(() => new THREE.Color('#0284c7'), [])
   const badgeTexture = useMemo(() => createBrandBadgeTexture(), [])
 
   const bodyW = 1.76

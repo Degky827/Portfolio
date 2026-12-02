@@ -85,7 +85,7 @@ function AmbientOrbs({ darkMode }) {
         <mesh key={i} position={orb.position} castShadow={false} receiveShadow={false}>
           <sphereGeometry args={[orb.radius, 32, 32]} />
           <meshBasicMaterial
-            color={darkMode ? '#8B5CF6' : '#6C2BFF'}
+            color={darkMode ? '#0ea5e9' : '#0284c7'}
             transparent
             opacity={orb.opacity}
             depthWrite={false}
@@ -158,8 +158,8 @@ export default function ProfessionalBackground({ darkMode, isMobile }) {
   const shapeRefs = useRef([])
   const particleRefs = useRef([])
 
-  const pColor = darkMode ? '#8B5CF6' : '#6C2BFF'
-  const sColor = darkMode ? '#A78BFA' : '#8B5CF6'
+  const pColor = darkMode ? '#0ea5e9' : '#0284c7'
+  const sColor = darkMode ? '#38bdf8' : '#0ea5e9'
   const pOpacity = darkMode ? 0.16 : 0.05
   const sOpacity = darkMode ? 0.14 : 0.04
   const pMetalness = darkMode ? 0.3 : 0.1

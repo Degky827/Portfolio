@@ -15,7 +15,7 @@ const NeonBackground = lazy(() => import('./NeonBackground'))
 
 function Mouse({ position = [0, 0, 0] }) {
   const workspace = useWorkspace()
-  const purpleColor = useMemo(() => new THREE.Color('#8b5cf6'), [])
+  const purpleColor = useMemo(() => new THREE.Color('#0ea5e9'), [])
   const cyanColor = useMemo(() => new THREE.Color('#22d3ee'), [])
 
   return (
@@ -76,7 +76,7 @@ function Mouse({ position = [0, 0, 0] }) {
  */
 export default function WorkspaceScene() {
   const fogColor = useMemo(() => new THREE.Color('#1a1a2e'), [])
-  const purpleColor = useMemo(() => new THREE.Color('#8b5cf6'), [])
+  const purpleColor = useMemo(() => new THREE.Color('#0ea5e9'), [])
   const cyanColor = useMemo(() => new THREE.Color('#22d3ee'), [])
 
   return (
@@ -103,7 +103,7 @@ export default function WorkspaceScene() {
           <directionalLight
             position={[3, 5, 4]}
             intensity={0.8}
-            color="#818cf8"
+            color="#38bdf8"
             castShadow
             shadow-mapSize-width={1024}
             shadow-mapSize-height={1024}
@@ -135,7 +135,7 @@ export default function WorkspaceScene() {
           <pointLight
             position={[0, -1, 2]}
             intensity={0.3}
-            color="#a78bfa"
+            color="#38bdf8"
             distance={8}
           />
 

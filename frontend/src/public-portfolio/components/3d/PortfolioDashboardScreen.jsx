@@ -18,21 +18,21 @@ const H = 720
 const COLORS = {
   bg: '#0c0c1d',
   sidebarBg: '#10102a',
-  sidebarActive: 'rgba(99,102,241,0.15)',
+  sidebarActive: 'rgba(2, 132, 199,0.15)',
   cardBg: 'rgba(255,255,255,0.04)',
   cardBorder: 'rgba(255,255,255,0.08)',
   titleBar: '#12122a',
-  statusBar: '#6366f1',
+  statusBar: '#0284c7',
   text: '#e2e8f0',
   textSecondary: '#94a3b8',
   textMuted: '#64748b',
-  accent: '#6366f1',
+  accent: '#0284c7',
   cyan: '#22d3ee',
   green: '#4ec9b0',
-  purple: '#8b5cf6',
+  purple: '#0ea5e9',
   orange: '#f59e0b',
   pink: '#ec4899',
-  skillBar: '#6366f1',
+  skillBar: '#0284c7',
   skillBarBg: 'rgba(255,255,255,0.06)',
 }
 
@@ -105,9 +105,9 @@ function drawProfileSection(ctx, profilePhotoUrl, name, badge) {
 
   // Gradient ring
   const gradient = ctx.createLinearGradient(photoX - photoR, photoY - photoR, photoX + photoR, photoY + photoR)
-  gradient.addColorStop(0, '#6366f1')
+  gradient.addColorStop(0, '#0284c7')
   gradient.addColorStop(0.5, '#22d3ee')
-  gradient.addColorStop(1, '#8b5cf6')
+  gradient.addColorStop(1, '#0ea5e9')
 
   ctx.beginPath()
   ctx.arc(photoX, photoY, photoR + 3, 0, Math.PI * 2)
@@ -232,7 +232,7 @@ function drawSkillsSection(ctx, skills, animProgress) {
   const defaultSkills = [
     { name: 'React', level: 92, color: '#61dafb', icon: '⚛' },
     { name: 'Node.js', level: 85, color: '#68a063', icon: '⬢' },
-    { name: 'Three.js', level: 78, color: '#8b5cf6', icon: '△' },
+    { name: 'Three.js', level: 78, color: '#0ea5e9', icon: '△' },
     { name: 'Flutter', level: 70, color: '#02569b', icon: '◆' },
   ]
 
@@ -282,7 +282,7 @@ function drawSocialDock(ctx, socialLinks, ctaButtons) {
   // Divider
   const divGrad = ctx.createLinearGradient(x, y, x + 300, y)
   divGrad.addColorStop(0, 'transparent')
-  divGrad.addColorStop(0.5, 'rgba(99,102,241,0.3)')
+  divGrad.addColorStop(0.5, 'rgba(2, 132, 199,0.3)')
   divGrad.addColorStop(1, 'transparent')
   ctx.fillStyle = divGrad
   ctx.fillRect(x, y, 300, 1)
@@ -329,7 +329,7 @@ function drawSocialDock(ctx, socialLinks, ctaButtons) {
   ctx.fillText('ACTIONS', x, ctaY)
 
   const buttons = [
-    { text: '→ Contact Me', color: COLORS.accent, bg: 'rgba(99,102,241,0.15)' },
+    { text: '→ Contact Me', color: COLORS.accent, bg: 'rgba(2, 132, 199,0.15)' },
     { text: '◇ View Projects', color: COLORS.cyan, bg: 'rgba(34,211,238,0.1)' },
   ]
 
@@ -420,7 +420,7 @@ function drawWelcomePanel(ctx) {
     const ty = y + 104
 
     roundRect(ctx, tx, ty, 72, 24, 6)
-    ctx.fillStyle = 'rgba(99,102,241,0.1)'
+    ctx.fillStyle = 'rgba(2, 132, 199,0.1)'
     ctx.fill()
 
     ctx.fillStyle = COLORS.accent
@@ -542,7 +542,7 @@ export default function PortfolioDashboardScreen({ screenW = 2.48, screenH = 1.3
     ctx.fillRect(0, 0, W, H)
 
     const bgGrad = ctx.createRadialGradient(W * 0.3, H * 0.3, 0, W * 0.3, H * 0.3, W * 0.5)
-    bgGrad.addColorStop(0, 'rgba(99,102,241,0.04)')
+    bgGrad.addColorStop(0, 'rgba(2, 132, 199,0.04)')
     bgGrad.addColorStop(1, 'transparent')
     ctx.fillStyle = bgGrad
     ctx.fillRect(0, 0, W, H)

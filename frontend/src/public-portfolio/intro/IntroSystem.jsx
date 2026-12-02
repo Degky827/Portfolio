@@ -218,7 +218,7 @@ function IntroOverlay() {
         {overlay.sub && (
           <div
             className="font-mono text-sm sm:text-base tracking-widest"
-            style={{ color: '#8b5cf6', textShadow: '0 0 15px #8b5cf630' }}
+            style={{ color: '#0ea5e9', textShadow: '0 0 15px #0ea5e930' }}
           >
             {overlay.sub}
           </div>
