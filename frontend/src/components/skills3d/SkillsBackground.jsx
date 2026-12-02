@@ -2,9 +2,9 @@ import { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
-const PURPLE = new THREE.Color('#8b5cf6')
+const PURPLE = new THREE.Color('#0ea5e9')
 const CYAN = new THREE.Color('#22d3ee')
-const INDIGO = new THREE.Color('#6366f1')
+const INDIGO = new THREE.Color('#0284c7')
 const DARK_NAVY = new THREE.Color('#070B14')
 
 const gridVertexShader = /* glsl */ `

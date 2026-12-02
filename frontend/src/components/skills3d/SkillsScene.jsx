@@ -53,7 +53,7 @@ function LensFlare() {
     <mesh ref={meshRef} position={[3, 4, -4]}>
       <circleGeometry args={[0.8, 16]} />
       <meshBasicMaterial
-        color="#8b5cf6"
+        color="#0ea5e9"
         transparent
         opacity={0.2}
         blending={THREE.AdditiveBlending}
@@ -102,7 +102,7 @@ function GlassReflections({ isMobile }) {
     <mesh ref={meshRef} position={[0, 0, -3]}>
       <icosahedronGeometry args={[1.5, 1]} />
       <meshBasicMaterial
-        color="#8b5cf6"
+        color="#0ea5e9"
         wireframe
         transparent
         opacity={0.05}

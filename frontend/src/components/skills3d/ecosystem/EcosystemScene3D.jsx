@@ -29,7 +29,7 @@ const CABLE_CONFIGS = [
   },
   {
     id: 'frontend',
-    color: '#9333EA',
+    color: '#0284c7',
     points: [
       new THREE.Vector3(-3.0, 0.14, 2.5),
       new THREE.Vector3(-2.4, 0.14, 1.8),
@@ -316,7 +316,7 @@ function CentralDeveloper({ darkMode = true, daisRef, manRef }) {
         {[
           { pos: [-1.15, 0.14, -0.75], color: '#3B82F6' },
           { pos: [1.15, 0.14, -0.75], color: '#EA580C' },
-          { pos: [-1.15, 0.14, 0.75], color: '#9333EA' },
+          { pos: [-1.15, 0.14, 0.75], color: '#0284c7' },
           { pos: [1.15, 0.14, 0.75], color: '#10B981' },
         ].map((port, i) => (
           <group key={i} position={port.pos}>
@@ -1529,7 +1529,7 @@ function BackendPlatformDetailed({ darkMode = true }) {
             <mesh key={i} position={[0.05, y, 0.05]}>
               <planeGeometry args={[0.7 - (i % 2) * 0.2, 0.04]} />
               <meshBasicMaterial
-                color={i % 3 === 0 ? '#38BDF8' : i % 3 === 1 ? '#C084FC' : '#FB923C'}
+                color={i % 3 === 0 ? '#38BDF8' : i % 3 === 1 ? '#38bdf8' : '#FB923C'}
               />
             </mesh>
           ))}
@@ -1939,7 +1939,7 @@ function FrontendPlatformDetailed({ darkMode = true }) {
         {/* Main Overhead Cross-Pipe */}
         <mesh position={[0, 3.9, -0.1]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.11, 0.11, 4.6, 24]} />
-          <meshStandardMaterial color="#9333EA" metalness={0.85} roughness={0.2} />
+          <meshStandardMaterial color="#0284c7" metalness={0.85} roughness={0.2} />
         </mesh>
         {/* Overhead cyan pipe collar rings */}
         {[-2.0, -1.3, 0, 1.3, 2.0].map((x, i) => (
@@ -1952,7 +1952,7 @@ function FrontendPlatformDetailed({ darkMode = true }) {
         {/* Left Vertical Down-Pipe */}
         <mesh position={[-2.3, 3.0, -0.1]}>
           <cylinderGeometry args={[0.11, 0.11, 1.8, 24]} />
-          <meshStandardMaterial color="#9333EA" metalness={0.85} roughness={0.2} />
+          <meshStandardMaterial color="#0284c7" metalness={0.85} roughness={0.2} />
         </mesh>
         {/* Left 90-degree Elbow joint */}
         <mesh position={[-2.3, 3.9, -0.1]}>
@@ -1963,7 +1963,7 @@ function FrontendPlatformDetailed({ darkMode = true }) {
         {/* Right Vertical Down-Pipe */}
         <mesh position={[2.3, 3.0, -0.1]}>
           <cylinderGeometry args={[0.11, 0.11, 1.8, 24]} />
-          <meshStandardMaterial color="#9333EA" metalness={0.85} roughness={0.2} />
+          <meshStandardMaterial color="#0284c7" metalness={0.85} roughness={0.2} />
         </mesh>
         {/* Right 90-degree Elbow joint */}
         <mesh position={[2.3, 3.9, -0.1]}>
@@ -2476,7 +2476,7 @@ function FrontendPlatformDetailed({ darkMode = true }) {
                   ? '#F59E0B'
                   : i % 4 === 2
                   ? '#10B981'
-                  : '#C084FC'
+                  : '#38bdf8'
               }
             />
           </mesh>
@@ -2665,8 +2665,8 @@ function FrontendPlatformDetailed({ darkMode = true }) {
         <mesh position={[0, -0.24, 0]}>
           <boxGeometry args={[9.7, 0.09, 4.1]} />
           <meshStandardMaterial
-            color="#9333EA"
-            emissive="#9333EA"
+            color="#0284c7"
+            emissive="#0284c7"
             emissiveIntensity={0.85}
           />
         </mesh>
@@ -2747,7 +2747,7 @@ function FrontendPlatformDetailed({ darkMode = true }) {
           </mesh>
           <mesh position={[0, 0, -0.04]}>
             <cylinderGeometry args={[0.2, 0.2, 0.08, 16]} rotation={[Math.PI / 2, 0, 0]} />
-            <meshStandardMaterial color="#9333EA" emissive="#9333EA" emissiveIntensity={0.6} />
+            <meshStandardMaterial color="#0284c7" emissive="#0284c7" emissiveIntensity={0.6} />
           </mesh>
         </group>
       </group>
@@ -3119,7 +3119,7 @@ function ToolsPlatformDetailed({ darkMode = true }) {
                       ? '#F59E0B'
                       : i % 4 === 2
                       ? '#10B981'
-                      : '#C084FC'
+                      : '#38bdf8'
                   }
                 />
               </mesh>
@@ -3139,15 +3139,15 @@ function ToolsPlatformDetailed({ darkMode = true }) {
             </mesh>
             <mesh position={[0.2, 0.08, 0.005]}>
               <planeGeometry args={[0.03, 0.7]} />
-              <meshBasicMaterial color="#C084FC" />
+              <meshBasicMaterial color="#38bdf8" />
             </mesh>
             {/* Connected Nodes */}
             {[
               { x: -0.2, y: -0.42, color: '#38BDF8' },
               { x: -0.2, y: -0.16, color: '#38BDF8' },
               { x: -0.2, y: 0.12, color: '#38BDF8' },
-              { x: 0.2, y: 0.08, color: '#C084FC' },
-              { x: 0.2, y: 0.35, color: '#C084FC' },
+              { x: 0.2, y: 0.08, color: '#38bdf8' },
+              { x: 0.2, y: 0.35, color: '#38bdf8' },
               { x: -0.2, y: 0.45, color: '#10B981' },
             ].map((node, i) => (
               <mesh key={i} position={[node.x, node.y, 0.01]}>

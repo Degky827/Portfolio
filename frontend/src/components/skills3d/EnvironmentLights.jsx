@@ -2,9 +2,9 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
-const PURPLE = new THREE.Color('#8b5cf6')
+const PURPLE = new THREE.Color('#0ea5e9')
 const CYAN = new THREE.Color('#22d3ee')
-const INDIGO = new THREE.Color('#6366f1')
+const INDIGO = new THREE.Color('#0284c7')
 
 export default function EnvironmentLights() {
   const rimLightRef = useRef()
@@ -36,7 +36,7 @@ export default function EnvironmentLights() {
       <directionalLight
         position={[5, 8, 6]}
         intensity={0.9}
-        color="#818cf8"
+        color="#38bdf8"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}

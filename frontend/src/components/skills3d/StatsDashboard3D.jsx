@@ -40,14 +40,14 @@ export default function StatsDashboard3D({
       label: 'Technologies',
       value: technologies,
       animatedValue: techCount,
-      color: '#6366f1',
+      color: '#0284c7',
       icon: Code2,
     },
     {
       label: 'Certificates',
       value: certificates,
       animatedValue: certCount,
-      color: '#8b5cf6',
+      color: '#0ea5e9',
       icon: Award,
     },
     {
@@ -69,11 +69,11 @@ export default function StatsDashboard3D({
       className="mt-8 sm:mt-10 pt-6 sm:pt-8 border-t border-[var(--border-primary)] relative z-10"
     >
       <div className="flex items-center gap-2 mb-4 sm:mb-5">
-        <div className="w-1.5 h-1.5 rounded-full bg-[#6366f1] animate-pulse" />
+        <div className="w-1.5 h-1.5 rounded-full bg-[#0284c7] animate-pulse" />
         <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: 'var(--text-primary)' }}>
           Analytics
         </span>
-        <div className="flex-1 h-px bg-gradient-to-r from-[#6366f1]/20 to-transparent" />
+        <div className="flex-1 h-px bg-gradient-to-r from-[#0284c7]/20 to-transparent" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 md:gap-4">

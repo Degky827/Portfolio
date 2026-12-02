@@ -128,7 +128,7 @@ export const ArchitectureListView = memo(function ArchitectureListView({
                           />
                         </div>
                         <div>
-                          <h4 className="text-base font-extrabold group-hover:text-indigo-400 transition-colors">
+                          <h4 className="text-base font-extrabold group-hover:text-sky-400 transition-colors">
                             {tech.name}
                           </h4>
                           <span

@@ -347,7 +347,7 @@ function RightTerminalMonitor() {
           <mesh key={i} position={[0.05, y, 0.05]}>
             <planeGeometry args={[0.7 - (i % 2) * 0.2, 0.04]} />
             <meshBasicMaterial
-              color={i % 3 === 0 ? '#38BDF8' : i % 3 === 1 ? '#C084FC' : '#FB923C'}
+              color={i % 3 === 0 ? '#38BDF8' : i % 3 === 1 ? '#38bdf8' : '#FB923C'}
             />
           </mesh>
         ))}

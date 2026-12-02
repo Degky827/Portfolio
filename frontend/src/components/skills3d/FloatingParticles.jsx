@@ -53,7 +53,7 @@ const particleFragmentShader = /* glsl */ `
 `
 
 const CYAN = new THREE.Color('#22d3ee')
-const PURPLE = new THREE.Color('#8b5cf6')
+const PURPLE = new THREE.Color('#0ea5e9')
 
 export default function FloatingParticles({ count = 150 }) {
   const pointsRef = useRef()
