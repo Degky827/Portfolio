@@ -1,40 +1,14 @@
 ﻿import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, Send, Heart, ChevronRight, ArrowUp, Globe, ExternalLink } from 'lucide-react'
-import {
-  FaGithub, FaLinkedin, FaTelegram, FaYoutube, FaXTwitter,
-  FaDiscord, FaWhatsapp, FaInstagram, FaFacebook, FaTiktok,
-  FaReddit, FaMedium, FaStackOverflow, FaDev, FaTwitch,
-} from 'react-icons/fa6'
+import { Mail, Phone, MapPin, Send, Heart, ExternalLink } from 'lucide-react'
 import { getFooterContent } from '../../shared/services/footerService'
 import { getNavbarSettings } from '../../shared/services/navigationService'
 import { useSiteSettings } from '../../shared/context/SiteSettingsContext'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
+import { resolveSocialIcon } from '../../shared/utils/socialIcons'
 import Logo from '../../shared/components/Logo'
 import FormattedText from '../../shared/components/FormattedText'
-
-function resolveSocialIcon(platform) {
-  switch ((platform || '').toLowerCase()) {
-    case 'github': return FaGithub
-    case 'linkedin': return FaLinkedin
-    case 'telegram': return FaTelegram
-    case 'youtube': return FaYoutube
-    case 'x':
-    case 'twitter': return FaXTwitter
-    case 'discord': return FaDiscord
-    case 'whatsapp': return FaWhatsapp
-    case 'instagram': return FaInstagram
-    case 'facebook': return FaFacebook
-    case 'tiktok': return FaTiktok
-    case 'reddit': return FaReddit
-    case 'medium': return FaMedium
-    case 'stackoverflow': return FaStackOverflow
-    case 'devto':
-    case 'dev': return FaDev
-    case 'twitch': return FaTwitch
-    default: return Globe
-  }
-}
 
 const DEFAULT_QUICK_LINKS = [
   { label: 'About', href: '#about' },
@@ -45,15 +19,17 @@ const DEFAULT_QUICK_LINKS = [
 ]
 
 const DEFAULT_SOCIAL_LINKS = [
-  { icon: FaGithub, href: 'https://github.com/desalegnkasayemuluyekasaye-tech', title: 'GitHub' },
-  { icon: FaLinkedin, href: 'https://linkedin.com', title: 'LinkedIn' },
-  { icon: FaTelegram, href: 'https://t.me/Abirsh13', title: 'Telegram' },
-  { icon: FaYoutube, href: 'https://youtube.com', title: 'YouTube' },
+  { icon: resolveSocialIcon('github'), href: 'https://github.com/desalegnkasayemuluyekasaye-tech', title: 'GitHub' },
+  { icon: resolveSocialIcon('linkedin'), href: 'https://linkedin.com', title: 'LinkedIn' },
+  { icon: resolveSocialIcon('telegram'), href: 'https://t.me/Abirsh13', title: 'Telegram' },
+  { icon: resolveSocialIcon('youtube'), href: 'https://youtube.com', title: 'YouTube' },
 ]
 
 export default function Footer() {
+  const navigate = useNavigate()
+  const location = useLocation()
   const currentYear = new Date().getFullYear()
-  const { settings } = useSiteSettings()
+  const { settings: siteSettings } = useSiteSettings()
   const [content, setContent] = useState(null)
   const [ns, setNs] = useState(null)
   const [newsletterEmail, setNewsletterEmail] = useState('')
@@ -81,13 +57,22 @@ export default function Footer() {
   useSocketRefresh('content:updated', fetchNavbarSettings, { type: 'navbar' })
 
   const mergedSettings = useMemo(() => ({
-    ...settings,
-    brandName: ns?.brandName || settings?.brandName || 'Desalegn Kasaye',
-  }), [settings, ns])
+    ...siteSettings,
+    logoImage: ns?.logo || siteSettings?.logoImage || '',
+    logoSvg: ns?.logoSvg || siteSettings?.logoSvg || '',
+    brandName: ns?.brandName || siteSettings?.brandName || '',
+    logoText: ns?.logoAlt || siteSettings?.logoText || '',
+    logoWidth: ns?.logoWidth ?? siteSettings?.logoWidth ?? 36,
+    logoHeight: ns?.logoHeight ?? siteSettings?.logoHeight ?? 36,
+    logoBorderRadius: ns?.logoBorderRadius ?? siteSettings?.logoBorderRadius ?? 8,
+    logoBgColor: ns?.logoBgColor || siteSettings?.logoBgColor || 'transparent',
+    logoPosition: ns?.logoPosition || siteSettings?.logoPosition || 'left',
+    logoEnabled: ns?.logoEnabled !== false,
+  }), [siteSettings, ns])
 
   const brandName = mergedSettings?.brandName || content?.brandName || 'Desalegn Kasaye'
-  const emailAddress = content?.emailAddress || settings?.email || 'desalegnky827@gmail.com'
-  const phoneNumber = content?.phoneNumber || settings?.phone || '+251 908 720 092'
+  const emailAddress = content?.emailAddress || siteSettings?.email || 'desalegnky827@gmail.com'
+  const phoneNumber = content?.phoneNumber || siteSettings?.phone || '+251 908 720 092'
   const locationHeadline = content?.locationHeadline || 'Addis Ababa, Ethiopia'
   const mapUrl = content?.locationMapUrl || ''
 
@@ -196,7 +181,7 @@ export default function Footer() {
             {/* Header with decorative flanking lines */}
             <div className="flex items-center justify-center gap-4 sm:gap-8 max-w-2xl mx-auto mb-2">
               <div className="h-[1px] flex-1 bg-slate-300 dark:bg-slate-700" />
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight shrink-0 font-sans">
+              <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight font-sans">
                 Let's Stay Connected
               </h2>
               <div className="h-[1px] flex-1 bg-slate-300 dark:bg-slate-700" />
@@ -240,14 +225,17 @@ export default function Footer() {
                 {/* Home Page Portfolio Logo */}
                 <div className="mb-4">
                   <Logo
-                    settings={{
-                      ...mergedSettings,
-                      logoWidth: 46,
-                      logoHeight: 46,
-                      logoBorderRadius: 12,
-                    }}
+                    settings={mergedSettings}
                     showText={false}
-                    linkTo="#home"
+                    linkTo="/"
+                    onNavClick={(e) => {
+                      e.preventDefault()
+                      if (location.pathname === '/' || location.pathname === '/home') {
+                        window.scrollTo({ top: 0, behavior: 'smooth' })
+                      } else {
+                        navigate('/')
+                      }
+                    }}
                   />
                 </div>
                 <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight mb-1">

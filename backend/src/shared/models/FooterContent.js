@@ -19,7 +19,6 @@ const footerContentSchema = new mongoose.Schema({
   brandNameAm: { type: String, default: '' },
   brandDescription: { type: String, default: '' },
   brandDescriptionAm: { type: String, default: '' },
-  footerLogo: { type: String, default: '' },
   socialLinks: { type: [socialLinkSchema], default: [] },
 
   // ── Column 2: Navigation Links ──

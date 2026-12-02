@@ -13,7 +13,6 @@ import {
 } from 'react-icons/fa6'
 import PageHeader from '../shared/PageHeader'
 import Toast from '../shared/Toast'
-import ImageUpload from '../shared/ImageUpload'
 import RichTextarea from '../shared/RichTextarea'
 import FormattedText from '../../shared/components/FormattedText'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
@@ -83,7 +82,6 @@ export default function FooterContent() {
     brandName: '',
     brandNameAm: '',
     brandDescription: '',
-    footerLogo: '',
     copyrightText: '',
     attributionText: '',
 
@@ -155,7 +153,6 @@ export default function FooterContent() {
         brandName: footer.brandName || 'Desalegn Kasaye',
         brandNameAm: footer.brandNameAm || '',
         brandDescription: footer.brandDescription || 'Fullstack & Flutter Developer. Building robust digital experiences through modern web development and 3D interactions.',
-        footerLogo: footer.footerLogo || '',
         copyrightText: footer.copyrightText || '© {year} {brandName}. All rights reserved.',
         attributionText: footer.attributionText || 'Crafted with passion using React, Three.js & Tailwind CSS',
 
@@ -613,7 +610,7 @@ export default function FooterContent() {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-6"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6">
               {/* Brand Details */}
               <div className="rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
                 <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800">
@@ -683,43 +680,6 @@ export default function FooterContent() {
                     value={form.attributionText}
                     onChange={setField('attributionText')}
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
-                  />
-                </div>
-              </div>
-
-              {/* Logo Upload */}
-              <div className="rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-                <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                    <Sparkles size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Footer Logo
-                    </h3>
-                    <p className="text-[11px] text-slate-500">
-                      Upload brand logo or supply an asset path.
-                    </p>
-                  </div>
-                </div>
-
-                <ImageUpload
-                  label="Upload Logo Graphic"
-                  folder="footer"
-                  value={form.footerLogo}
-                  onChange={(url) => setForm({ ...form, footerLogo: url })}
-                />
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Or Direct Logo URL / Asset Path
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="e.g. /assets/logos/brand-logo.png or https://..."
-                    value={form.footerLogo}
-                    onChange={setField('footerLogo')}
-                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-mono"
                   />
                 </div>
               </div>
