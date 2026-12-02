@@ -201,7 +201,7 @@ function buildPromptForFeature(featureType, { title = '', notes = '', fileName =
   "credentialId": "credential ID if visible, else empty string",
   "description": "2 sentence description of what was achieved",
   "skills": "comma, separated, skills",
-  "badgeColor": "#0284c7" | "#0d9488" | "#2563eb" | "#d97706" | "#7c3aed" | "#10b981",
+  "badgeColor": "#0284c7" | "#0d9488" | "#2563eb" | "#d97706" | "#0284c7" | "#10b981",
   "iconType": one of ${JSON.stringify(ALLOWED_CERT_ICONS)},
   "guidance": "1-2 sentence tip for the admin"
 }`,
@@ -349,7 +349,7 @@ function buildHeuristicFallback(featureType, { title = '', notes = '', fileName 
       githubUrl: parsedJson?.githubUrl || kv.github || urls.githubUrl || currentValues?.githubUrl || '',
       liveDemoUrl: parsedJson?.liveDemoUrl || kv.demo || kv.url || urls.liveDemoUrl || currentValues?.liveDemoUrl || '',
       icon: isMobile ? 'Smartphone' : 'Code',
-      accentColor: '#6366f1',
+      accentColor: '#0284c7',
       status: ['completed', 'in_progress', 'planned'].includes(parsedJson?.status) ? parsedJson.status : 'completed',
       metaTitle: parsedJson?.metaTitle || `${topic} | Portfolio Project`,
       metaDescription: parsedJson?.metaDescription || `Explore ${topic}, built with ${techs.slice(0, 3).join(', ')}.`,

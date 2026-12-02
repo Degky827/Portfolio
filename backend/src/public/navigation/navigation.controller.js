@@ -190,19 +190,19 @@ const DEFAULT_NAVBAR_COLORS = {
   transparent: false,
   bgColor: '#ffffff',
   textColor: '#1f2937',
-  hoverColor: '#6C2BFF',
-  activeLinkColor: '#6C2BFF',
+  hoverColor: '#0284c7',
+  activeLinkColor: '#0284c7',
   drawerBgColor: '#ffffff',
   hamburgerColor: '#374151',
   lightTheme: {
     bgColor: '#ffffff',
     textColor: '#1f2937',
-    hoverColor: '#6C2BFF',
+    hoverColor: '#0284c7',
   },
   darkTheme: {
     bgColor: '#0f172a',
     textColor: '#e2e8f0',
-    hoverColor: '#8B5CF6',
+    hoverColor: '#0ea5e9',
   },
 }
 

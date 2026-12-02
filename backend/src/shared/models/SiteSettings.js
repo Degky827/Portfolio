@@ -42,7 +42,7 @@ const siteSettingsSchema = new mongoose.Schema({
   copyrightText: { type: String, default: '' },
 
   theme: {
-    primaryColor: { type: String, default: '#6366f1' },
+    primaryColor: { type: String, default: '#0284c7' },
     secondaryColor: { type: String, default: '#10b981' },
   },
 
