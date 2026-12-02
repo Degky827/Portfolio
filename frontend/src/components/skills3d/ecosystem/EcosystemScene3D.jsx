@@ -3521,11 +3521,16 @@ const ZOOM_CYCLE_TIME = TOUR_STATIONS.length * 4.0 // 5 stations * 4.0s = 20.0s
 const ROTATE_CYCLE_TIME = 12.0 // 12.0s smooth 360° rotation without zoom
 const TOTAL_MACRO_CYCLE = ZOOM_CYCLE_TIME + ROTATE_CYCLE_TIME // 32.0s total
 
-function CameraTourController({ tourStationRef }) {
-  const { camera } = useThree()
+function CameraTourController({ tourStationRef, zoomMultiplier = 1, tourPaused = false, resetSignal = 0 }) {
+  const { camera, size } = useThree()
   const controlsRef = useRef()
   const isUserInteracting = useRef(false)
   const lastInteractionTime = useRef(0)
+
+  // Aspect-aware framing so the full ecosystem + zoomed stations never clip on narrow/zoomed viewports
+  const aspect = size.width / Math.max(1, size.height)
+  const aspectFit = aspect < 1.55 ? Math.min(2.1, Math.max(1.0, 1.55 / aspect)) : 1.0
+  const effectiveZoom = aspectFit * zoomMultiplier
 
   useEffect(() => {
     const controls = controlsRef.current
@@ -3547,6 +3552,17 @@ function CameraTourController({ tourStationRef }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (!controlsRef.current) return
+    isUserInteracting.current = false
+    lastInteractionTime.current = 0
+    controlsRef.current.target.set(0, 1.1, 0)
+    camera.position.set(0, 8.8 * Math.min(1.4, effectiveZoom), 14.5 * effectiveZoom)
+    camera.fov = aspect < 0.85 ? 52 : aspect < 1.25 ? 49 : 46
+    camera.updateProjectionMatrix()
+    controlsRef.current.update()
+  }, [resetSignal, camera, aspect, effectiveZoom])
+
   useFrame((state, delta) => {
     const elapsed = state.clock.getElapsedTime()
     const controls = controlsRef.current
@@ -3554,7 +3570,12 @@ function CameraTourController({ tourStationRef }) {
 
     // 1. Initial entrance animation window (0.0s - 4.5s): stay steady at front overview
     if (elapsed < 4.5) {
-      controls.target.set(0, 0.9, 0)
+      const overviewPos = new THREE.Vector3(0, 8.8 * Math.min(1.4, effectiveZoom), 14.5 * effectiveZoom)
+      const baseFov = aspect < 0.85 ? 52 : aspect < 1.25 ? 49 : 46
+      camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov, delta * 4.0)
+      camera.updateProjectionMatrix()
+      camera.position.lerp(overviewPos, delta * 4.0)
+      controls.target.set(0, 1.1, 0)
       controls.update()
       return
     }
@@ -3567,6 +3588,22 @@ function CameraTourController({ tourStationRef }) {
       if (tourStationRef) {
         tourStationRef.current = { stationIndex: -1, approach: 0 }
       }
+      controls.update()
+      return
+    }
+
+    // 3. When user pauses tour or zooms out manually, stay in clean full overview
+    if (tourPaused) {
+      if (tourStationRef) {
+        tourStationRef.current = { stationIndex: -1, approach: 0 }
+      }
+      const overviewTarget = new THREE.Vector3(0, 1.1, 0)
+      const overviewCamPos = new THREE.Vector3(0, 8.8 * Math.min(1.4, effectiveZoom), 14.5 * effectiveZoom)
+      const baseFov = aspect < 0.85 ? 52 : aspect < 1.25 ? 49 : 46
+      camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov, delta * 3.5)
+      camera.updateProjectionMatrix()
+      controls.target.lerp(overviewTarget, delta * 4.0)
+      camera.position.lerp(overviewCamPos, delta * 4.0)
       controls.update()
       return
     }
@@ -3602,16 +3639,22 @@ function CameraTourController({ tourStationRef }) {
       // Overview transition path between stations
       const angleInterpolation = station.overviewAngle + (nextStation.overviewAngle - station.overviewAngle) * (localTime / 4.0)
       const overviewCamPos = new THREE.Vector3(
-        Math.sin(angleInterpolation) * 14.5,
-        8.4,
-        Math.cos(angleInterpolation) * 14.5
+        Math.sin(angleInterpolation) * 14.5 * effectiveZoom,
+        8.6 * Math.min(1.35, effectiveZoom),
+        Math.cos(angleInterpolation) * 14.5 * effectiveZoom
       )
-      const overviewTarget = new THREE.Vector3(0, 0.9, 0)
-      const overviewFov = 46
+      const overviewTarget = new THREE.Vector3(0, 1.1, 0)
+      const overviewFov = aspect < 0.85 ? 52 : aspect < 1.25 ? 49 : 46
+
+      // Scale station zoom offset so zoomed platforms still fit comfortably when browser is zoomed or narrow
+      const stationOffset = new THREE.Vector3().subVectors(station.cameraPos, station.target)
+      stationOffset.multiplyScalar(Math.max(1.0, effectiveZoom * 1.1))
+      const responsiveStationCam = new THREE.Vector3().addVectors(station.target, stationOffset)
+      const stationFov = Math.min(50, station.fov + (aspect < 1.1 ? 8 : 4))
 
       const activeTarget = new THREE.Vector3().lerpVectors(overviewTarget, station.target, p)
-      const activeCamPos = new THREE.Vector3().lerpVectors(overviewCamPos, station.cameraPos, p)
-      const activeFov = THREE.MathUtils.lerp(overviewFov, station.fov, p)
+      const activeCamPos = new THREE.Vector3().lerpVectors(overviewCamPos, responsiveStationCam, p)
+      const activeFov = THREE.MathUtils.lerp(overviewFov, stationFov, p)
 
       camera.fov = THREE.MathUtils.lerp(camera.fov, activeFov, delta * 3.5)
       camera.updateProjectionMatrix()
@@ -3629,13 +3672,14 @@ function CameraTourController({ tourStationRef }) {
       const orbitAngle = orbitProgress * Math.PI * 2
 
       const overviewCamPos = new THREE.Vector3(
-        Math.sin(orbitAngle) * 14.5,
-        8.4,
-        Math.cos(orbitAngle) * 14.5
+        Math.sin(orbitAngle) * 14.5 * effectiveZoom,
+        8.6 * Math.min(1.35, effectiveZoom),
+        Math.cos(orbitAngle) * 14.5 * effectiveZoom
       )
-      const overviewTarget = new THREE.Vector3(0, 0.9, 0)
+      const overviewTarget = new THREE.Vector3(0, 1.1, 0)
+      const overviewFov = aspect < 0.85 ? 52 : aspect < 1.25 ? 49 : 46
 
-      camera.fov = THREE.MathUtils.lerp(camera.fov, 46, delta * 3.5)
+      camera.fov = THREE.MathUtils.lerp(camera.fov, overviewFov, delta * 3.5)
       camera.updateProjectionMatrix()
 
       controls.target.lerp(overviewTarget, delta * 4.0)
@@ -3648,16 +3692,18 @@ function CameraTourController({ tourStationRef }) {
   return (
     <OrbitControls
       ref={controlsRef}
-      enableZoom={false}
+      enableZoom={true}
+      minDistance={6}
+      maxDistance={28}
       enablePan={false}
       maxPolarAngle={Math.PI / 2.1}
-      minPolarAngle={Math.PI / 4.8}
+      minPolarAngle={Math.PI / 5.2}
       dampingFactor={0.06}
     />
   )
 }
 
-export default function EcosystemScene3D({ darkMode = true }) {
+export default function EcosystemScene3D({ darkMode = true, zoomMultiplier = 1, tourPaused = false, resetSignal = 0 }) {
   const daisRef = useRef()
   const manRef = useRef()
   const cablesRef = useRef()
@@ -3813,7 +3859,12 @@ export default function EcosystemScene3D({ darkMode = true }) {
       <directionalLight position={[-6, 8, -6]} intensity={0.5} color="#93C5FD" />
 
       {/* Auto-Rotating Camera Tour with Dynamic Front Zoom-in */}
-      <CameraTourController tourStationRef={tourStationRef} />
+      <CameraTourController
+        tourStationRef={tourStationRef}
+        zoomMultiplier={zoomMultiplier}
+        tourPaused={tourPaused}
+        resetSignal={resetSignal}
+      />
 
       {/* Central 3D Developer Character (First seat appears, then man sits) */}
       <CentralDeveloper darkMode={darkMode} daisRef={daisRef} manRef={manRef} />
