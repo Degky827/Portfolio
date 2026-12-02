@@ -6,6 +6,7 @@ import { ThemeProvider } from '../context/ThemeContext'
 import { SocketProvider } from '../../shared/context/SocketContext'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
+import AdminAIGuideWidget from '../shared/AdminAIGuideWidget'
 
 function LayoutInner() {
   const { collapsed } = useAdmin()
@@ -44,6 +45,7 @@ function LayoutInner() {
           </AnimatePresence>
         </main>
       </div>
+      <AdminAIGuideWidget />
     </div>
   )
 }
