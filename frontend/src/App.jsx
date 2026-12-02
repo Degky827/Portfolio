@@ -35,13 +35,13 @@ const pageElement = (pageName, element) => (
 
 const layoutSpinner = (
   <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
-    <div className="w-10 h-10 border-4 rounded-full animate-spin" style={{ borderColor: 'rgba(99, 102, 241, 0.3)', borderTopColor: 'var(--input-focus-border)' }} />
+    <div className="w-10 h-10 border-4 rounded-full animate-spin" style={{ borderColor: 'rgba(2, 132, 199, 0.3)', borderTopColor: 'var(--input-focus-border)' }} />
   </div>
 )
 
 const sectionSpinner = (
   <div className="h-64 flex items-center justify-center">
-    <div className="w-10 h-10 border-4 rounded-full animate-spin" style={{ borderColor: 'rgba(99, 102, 241, 0.3)', borderTopColor: 'var(--input-focus-border)' }} />
+    <div className="w-10 h-10 border-4 rounded-full animate-spin" style={{ borderColor: 'rgba(2, 132, 199, 0.3)', borderTopColor: 'var(--input-focus-border)' }} />
   </div>
 )
 
@@ -187,12 +187,12 @@ function App() {
               <Route path="/:customSlug" element={pageElement('Custom page', <DynamicCustomPage />)} />
             </Route>
             <Route path="/workspace" element={pageElement('Workspace', (
-              <Suspense fallback={<div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#1a1a2e' }}><div className="w-10 h-10 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" /></div>}>
+              <Suspense fallback={<div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#1a1a2e' }}><div className="w-10 h-10 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" /></div>}>
                 <WorkspaceScene />
               </Suspense>
             ))} />
             <Route path="/workspace/:section" element={pageElement('Workspace', (
-              <Suspense fallback={<div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#1a1a2e' }}><div className="w-10 h-10 border-4 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" /></div>}>
+              <Suspense fallback={<div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#1a1a2e' }}><div className="w-10 h-10 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" /></div>}>
                 <WorkspaceScene />
               </Suspense>
             ))} />

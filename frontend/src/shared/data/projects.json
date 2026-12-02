@@ -39,7 +39,7 @@
     "description": "A modern, responsive portfolio website showcasing web development skills and projects. Built with React and Tailwind CSS with smooth animations.",
     "tags": ["React", "Tailwind", "Framer Motion"],
     "icon": "Globe",
-    "color": "#6366f1",
+    "color": "#0284c7",
     "liveUrl": "https://desalegnkasayemuluyekasaye-tech.github.io/portkiro/",
     "repoUrl": "https://github.com/desalegnkasayemuluyekasaye-tech/portkiro"
   },
@@ -48,7 +48,7 @@
     "description": "A media streaming and content platform built with modern web technologies. Features responsive design and seamless user experience.",
     "tags": ["React", "Next.js", "Vercel"],
     "icon": "Rocket",
-    "color": "#8b5cf6",
+    "color": "#0ea5e9",
     "liveUrl": "https://media-platform-omega.vercel.app",
     "repoUrl": "https://github.com/desalegnkasayemuluyekasaye-tech/media-platform"
   }

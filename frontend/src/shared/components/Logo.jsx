@@ -62,7 +62,7 @@ export default function Logo({ settings, showText = true, linkTo = '/', onNavCli
             dangerouslySetInnerHTML={{ __html: logoSvg }}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center rounded-xl bg-slate-900 border border-slate-700/80 text-[#8B5CF6] font-mono font-black text-xs sm:text-sm tracking-tight shadow-md select-none hover:scale-105 transition-transform">
+          <div className="w-full h-full flex items-center justify-center rounded-xl bg-slate-900 border border-slate-700/80 text-[#0ea5e9] font-mono font-black text-xs sm:text-sm tracking-tight shadow-md select-none hover:scale-105 transition-transform">
             &lt;/&gt;
           </div>
         )}
