@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 
@@ -46,7 +46,7 @@ export default function CodeScreenCanvas({
 }) {
   const { gl } = useThree()
   const canvasRef = useRef(null)
-  const textureRef = useRef(null)
+  const [texture, setTexture] = useState(null)
   const stateRef = useRef({
     cursorVisible: true,
     cursorBlink: 0,
@@ -59,17 +59,20 @@ export default function CodeScreenCanvas({
     canvas.height = H
     canvasRef.current = canvas
 
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.magFilter = THREE.LinearFilter
-    texture.generateMipmaps = true
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.minFilter = THREE.LinearMipmapLinearFilter
+    tex.magFilter = THREE.LinearFilter
+    tex.generateMipmaps = true
     const maxAnisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
-    texture.anisotropy = maxAnisotropy
-    textureRef.current = texture
+    tex.anisotropy = maxAnisotropy
 
     const ctx = canvas.getContext('2d')
     renderVSCode(ctx, true, customCode, codeLanguage)
-    texture.needsUpdate = true
+    tex.needsUpdate = true
+    setTexture(tex)
+    return () => {
+      tex.dispose()
+    }
   }, [gl, customCode, codeLanguage])
 
   useFrame((state, delta) => {
@@ -84,20 +87,20 @@ export default function CodeScreenCanvas({
       needRedraw = true
     }
 
-    if (needRedraw && canvasRef.current && textureRef.current) {
+    if (needRedraw && canvasRef.current && texture) {
       const ctx = canvasRef.current.getContext('2d')
       renderVSCode(ctx, s.cursorVisible, customCode, codeLanguage)
-      textureRef.current.needsUpdate = true
+      texture.needsUpdate = true
     }
   })
 
-  if (!textureRef.current) return null
+  if (!texture) return null
 
   return (
     <mesh position={[0, 0, 0.008]}>
       <planeGeometry args={[screenW, screenH]} />
       <meshBasicMaterial
-        map={textureRef.current}
+        map={texture}
         toneMapped={false}
       />
     </mesh>

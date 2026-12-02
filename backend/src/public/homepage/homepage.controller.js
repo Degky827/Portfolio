@@ -384,7 +384,6 @@ async function updateHomeContent(req, res) {
       const photoUrl = body.hero.profilePhoto.url
       try { await SiteSettings.findOneAndUpdate({}, { $set: { logoImage: photoUrl } }, { upsert: true }) } catch (e) { console.error('[homepage] sync SiteSettings.logoImage:', e.message) }
       try { await NavbarSettings.findOneAndUpdate({}, { $set: { logo: photoUrl } }, { upsert: true }) } catch (e) { console.error('[homepage] sync NavbarSettings.logo:', e.message) }
-      try { await FooterContent.findOneAndUpdate({}, { $set: { footerLogo: photoUrl } }, { upsert: true }) } catch (e) { console.error('[homepage] sync FooterContent.footerLogo:', e.message) }
       try { await User.updateMany({}, { $set: { avatar: photoUrl } }) } catch (e) { console.error('[homepage] sync User.avatar:', e.message) }
     }
 
