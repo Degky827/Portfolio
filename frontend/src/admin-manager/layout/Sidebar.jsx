@@ -32,7 +32,7 @@ function UserAvatar({ user, size = 'md', className = '' }) {
   }
 
   return (
-    <div className={`${dim} rounded-lg bg-indigo-600 text-white font-black flex items-center justify-center shrink-0 ${className}`}>
+    <div className={`${dim} rounded-lg bg-sky-600 text-white font-black flex items-center justify-center shrink-0 ${className}`}>
       {initials}
     </div>
   )
@@ -246,7 +246,7 @@ export default function Sidebar() {
                   <span className="font-extrabold text-white text-base tracking-wider uppercase leading-tight select-none">
                     Portfolio
                   </span>
-                  <span className="text-[10px] font-bold text-indigo-400 tracking-widest uppercase select-none">
+                  <span className="text-[10px] font-bold text-sky-400 tracking-widest uppercase select-none">
                     Admin Console
                   </span>
                 </div>
@@ -325,7 +325,7 @@ const SearchBar = forwardRef(function SearchBar({ value, onChange }, ref) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Quick search..."
-        className="w-full h-9 pl-9 pr-3 text-sm rounded-xl border border-white/10 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50 transition-all duration-200"
+        className="w-full h-9 pl-9 pr-3 text-sm rounded-xl border border-white/10 bg-white/5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500/50 transition-all duration-200"
         aria-label="Search navigation"
       />
       {!value && (
@@ -407,7 +407,7 @@ function NavGroup({ group, collapsed, isOpen, onToggle, onItemClick, unreadMessa
         onClick={onToggle}
         className={`flex items-center justify-between w-full px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
           hasActiveChild
-            ? 'text-indigo-400'
+            ? 'text-sky-400'
             : 'text-gray-400 hover:text-white hover:bg-white/10'
         }`}
         aria-expanded={isOpen}
@@ -516,14 +516,14 @@ function NavItem({ item, collapsed, onItemClick, badge }) {
             whileTap={{ scale: 0.92 }}
             className={`relative flex items-center justify-center w-full h-10 rounded-xl text-sm font-medium transition-all duration-200 ${
               isActive
-                ? 'bg-indigo-500/25 text-indigo-400 shadow-sm shadow-indigo-500/20'
+                ? 'bg-sky-500/25 text-sky-400 shadow-sm shadow-sky-500/20'
                 : 'text-gray-400 hover:bg-white/10 hover:text-white'
             }`}
           >
             {isActive && (
               <motion.div
                 layoutId="activeIndicator"
-                className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full bg-indigo-500"
+                className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-5 rounded-full bg-sky-500"
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
               />
             )}
@@ -565,19 +565,19 @@ function NavItem({ item, collapsed, onItemClick, badge }) {
         whileTap={{ scale: 0.97 }}
         className={`relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
           isActive
-            ? 'bg-indigo-500/20 text-indigo-300 font-semibold shadow-sm'
+            ? 'bg-sky-500/20 text-sky-300 font-semibold shadow-sm'
             : 'text-gray-400 hover:bg-white/10 hover:text-white'
         }`}
       >
         {isActive && (
           <motion.div
             layoutId="activeIndicatorExpanded"
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 rounded-full bg-indigo-500"
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 rounded-full bg-sky-500"
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
           />
         )}
         <motion.span
-          className="shrink-0 flex items-center justify-center transition-transform duration-200 group-hover/nav:scale-110 group-hover/nav:text-indigo-400"
+          className="shrink-0 flex items-center justify-center transition-transform duration-200 group-hover/nav:scale-110 group-hover/nav:text-sky-400"
         >
           <item.icon size={18} />
         </motion.span>
@@ -608,7 +608,7 @@ function DesktopHeader({ collapsed, onToggle }) {
           <button
             type="button"
             onClick={onToggle}
-            className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-600/30 hover:text-white flex items-center justify-center font-black text-sm tracking-widest transition-all cursor-pointer"
+            className="w-10 h-10 rounded-xl bg-sky-600/20 border border-sky-500/30 text-sky-400 hover:bg-sky-600/30 hover:text-white flex items-center justify-center font-black text-sm tracking-widest transition-all cursor-pointer"
             title="Expand sidebar"
             aria-label="Expand sidebar"
           >
@@ -621,7 +621,7 @@ function DesktopHeader({ collapsed, onToggle }) {
             <span className="font-extrabold text-white text-base tracking-wider uppercase leading-tight select-none">
               Portfolio
             </span>
-            <span className="text-[10px] font-bold text-indigo-400 tracking-widest uppercase select-none">
+            <span className="text-[10px] font-bold text-sky-400 tracking-widest uppercase select-none">
               Admin Console
             </span>
           </motion.div>

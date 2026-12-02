@@ -27,9 +27,9 @@ function AnimatedCounter({ value, duration = 1.2 }) {
 
 const accentConfig = {
   primary: {
-    bg: 'bg-[#6C2BFF] text-white shadow-[#6C2BFF]/25',
-    pill: 'bg-purple-50 dark:bg-purple-950/40 text-[#6C2BFF] dark:text-purple-300 border-purple-200/50 dark:border-purple-800/50',
-    indicator: 'from-[#6C2BFF] to-[#8B5CF6]',
+    bg: 'bg-[#0284c7] text-white shadow-[#0284c7]/25',
+    pill: 'bg-blue-50 dark:bg-blue-950/40 text-[#0284c7] dark:text-blue-300 border-blue-200/50 dark:border-blue-800/50',
+    indicator: 'from-[#0284c7] to-[#0ea5e9]',
   },
   emerald: {
     bg: 'bg-emerald-600 text-white shadow-emerald-600/25',

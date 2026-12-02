@@ -160,13 +160,13 @@ export default function AdminAIFillBar({
       onDrop={handleDrop}
       className={`rounded-2xl border-2 transition-colors ${
         isDragging
-          ? 'border-[#6C2BFF] bg-indigo-100/80 dark:bg-indigo-950/60'
-          : 'border-indigo-200/80 dark:border-indigo-500/30 bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/70 dark:from-indigo-950/30 dark:via-slate-900 dark:to-violet-950/20'
+          ? 'border-[#0284c7] bg-sky-100/80 dark:bg-sky-950/60'
+          : 'border-sky-200/80 dark:border-sky-500/30 bg-gradient-to-br from-sky-50/80 via-white to-cyan-50/70 dark:from-sky-950/30 dark:via-slate-900 dark:to-cyan-950/20'
       } ${compact ? 'p-3.5' : 'p-4 sm:p-5'} shadow-xs space-y-3`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#6C2BFF] to-indigo-500 text-white flex items-center justify-center shadow-sm shadow-[#6C2BFF]/30 shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#0284c7] to-sky-500 text-white flex items-center justify-center shadow-sm shadow-[#0284c7]/30 shrink-0">
             <Sparkles size={16} />
           </div>
           <div>
@@ -211,7 +211,7 @@ export default function AdminAIFillBar({
             }
           }}
           placeholder={titleValue ? `Using "${titleValue}" — or drop a file / add extra notes...` : placeholder}
-          className="flex-1 px-3.5 py-2.5 rounded-xl border border-indigo-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/35"
+          className="flex-1 px-3.5 py-2.5 rounded-xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/35"
         />
 
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
@@ -226,7 +226,7 @@ export default function AdminAIFillBar({
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={predicting}
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-[#6C2BFF] hover:text-[#6C2BFF] transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-[#0284c7] hover:text-[#0284c7] transition-colors cursor-pointer disabled:opacity-50"
             title="Upload PDF, DOCX, TXT, MD, JSON, or Image to scan and auto-fill"
           >
             <FileUp size={15} />
@@ -237,7 +237,7 @@ export default function AdminAIFillBar({
             type="button"
             onClick={() => runPrediction()}
             disabled={predicting}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#6C2BFF] to-indigo-600 hover:opacity-95 text-white text-xs font-extrabold shadow-md shadow-[#6C2BFF]/25 transition-all cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0284c7] to-sky-600 hover:opacity-95 text-white text-xs font-extrabold shadow-md shadow-[#0284c7]/25 transition-all cursor-pointer disabled:opacity-50"
           >
             {predicting ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
             <span>{predicting ? 'Scanning...' : 'Scan & Auto-Fill'}</span>

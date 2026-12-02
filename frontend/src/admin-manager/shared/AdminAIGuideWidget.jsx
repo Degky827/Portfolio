@@ -233,7 +233,7 @@ export default function AdminAIGuideWidget() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#6C2BFF] to-indigo-600 text-white text-xs font-extrabold shadow-xl shadow-[#6C2BFF]/30 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#0284c7] to-sky-600 text-white text-xs font-extrabold shadow-xl shadow-[#0284c7]/30 hover:scale-105 active:scale-95 transition-all cursor-pointer"
         aria-label="Open AI File Scanner Auto-Fill"
         title="Scan File & Auto-Fill Form"
       >
@@ -252,9 +252,9 @@ export default function AdminAIGuideWidget() {
             className="fixed bottom-20 right-4 sm:right-5 z-50 w-[calc(100vw-2rem)] sm:w-[410px] max-h-[82vh] flex flex-col rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden"
           >
             {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-[#6C2BFF]/10 to-indigo-500/10">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-[#0284c7]/10 to-sky-500/10">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-[#6C2BFF] text-white flex items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-[#0284c7] text-white flex items-center justify-center shrink-0">
                   <Sparkles size={16} />
                 </div>
                 <div className="min-w-0">
@@ -272,7 +272,7 @@ export default function AdminAIGuideWidget() {
                   onClick={() => setMode((m) => (m === 'scan' ? 'guide' : 'scan'))}
                   className={`px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
                     mode === 'guide'
-                      ? 'bg-[#6C2BFF] text-white'
+                      ? 'bg-[#0284c7] text-white'
                       : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                   title={mode === 'scan' ? 'Switch to Quick Help' : 'Back to File Scanner'}
@@ -301,7 +301,7 @@ export default function AdminAIGuideWidget() {
                   <select
                     value={targetFeature}
                     onChange={(e) => setTargetFeature(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30"
                   >
                     {FEATURE_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -327,8 +327,8 @@ export default function AdminAIGuideWidget() {
                   onClick={() => fileInputRef.current?.click()}
                   className={`rounded-2xl border-2 border-dashed p-5 text-center cursor-pointer transition-all ${
                     isDragging
-                      ? 'border-[#6C2BFF] bg-[#6C2BFF]/10'
-                      : 'border-indigo-300 dark:border-indigo-500/40 bg-indigo-50/60 dark:bg-indigo-950/20 hover:border-[#6C2BFF]'
+                      ? 'border-[#0284c7] bg-[#0284c7]/10'
+                      : 'border-sky-300 dark:border-sky-500/40 bg-sky-50/60 dark:bg-sky-950/20 hover:border-[#0284c7]'
                   }`}
                 >
                   <input
@@ -342,7 +342,7 @@ export default function AdminAIGuideWidget() {
                     }}
                     className="hidden"
                   />
-                  <div className="w-10 h-10 mx-auto mb-2 rounded-xl bg-[#6C2BFF] text-white flex items-center justify-center shadow-md shadow-[#6C2BFF]/25">
+                  <div className="w-10 h-10 mx-auto mb-2 rounded-xl bg-[#0284c7] text-white flex items-center justify-center shadow-md shadow-[#0284c7]/25">
                     {scanning ? <Loader2 size={18} className="animate-spin" /> : <FileUp size={18} />}
                   </div>
                   <p className="text-xs font-extrabold text-slate-900 dark:text-white">
@@ -360,13 +360,13 @@ export default function AdminAIGuideWidget() {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Optional notes (e.g. emphasize Flutter & Node.js stack)..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30 resize-none"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 resize-none"
                   />
                   <button
                     type="button"
                     onClick={() => handleScanAndAutoFill()}
                     disabled={scanning || (!selectedFile && !notes.trim())}
-                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#6C2BFF] to-indigo-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md shadow-[#6C2BFF]/25 hover:opacity-95 disabled:opacity-45 cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#0284c7] to-sky-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md shadow-[#0284c7]/25 hover:opacity-95 disabled:opacity-45 cursor-pointer"
                   >
                     {scanning ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />}
                     <span>{scanning ? 'Scanning File & Filling Form...' : 'Scan File & Auto-Fill Form'}</span>
@@ -436,7 +436,7 @@ export default function AdminAIGuideWidget() {
                         <div
                           className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs whitespace-pre-wrap leading-relaxed ${
                             m.role === 'user'
-                              ? 'bg-[#6C2BFF] text-white rounded-br-sm'
+                              ? 'bg-[#0284c7] text-white rounded-br-sm'
                               : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-bl-sm'
                           }`}
                         >
@@ -459,12 +459,12 @@ export default function AdminAIGuideWidget() {
                     value={guideInput}
                     onChange={(e) => setGuideInput(e.target.value)}
                     placeholder="Ask AI a quick question..."
-                    className="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30"
+                    className="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30"
                   />
                   <button
                     type="submit"
                     disabled={!guideInput.trim() || guideLoading}
-                    className="p-2.5 rounded-xl bg-[#6C2BFF] text-white hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                    className="p-2.5 rounded-xl bg-[#0284c7] text-white hover:opacity-90 disabled:opacity-40 cursor-pointer"
                     aria-label="Send question"
                   >
                     {guideLoading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
