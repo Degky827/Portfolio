@@ -35,7 +35,7 @@ describe('EcosystemInteractiveView Balanced Stage', () => {
     expect(screen.getByTestId('balance-pan-database')).toBeInTheDocument()
     expect(screen.getByTestId('balance-pan-tools')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /React —/i }))
+    fireEvent.click(screen.getAllByRole('button', { name: /React —/i })[0])
     expect(screen.getByTestId('tech-detail-modal')).toHaveTextContent('react')
   })
 })
