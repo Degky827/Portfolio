@@ -1,3 +1,4 @@
+const { GoogleGenerativeAI } = require('@google/generative-ai')
 const CVContent = require('../models/CVContent')
 const Project = require('../models/Project')
 const Skill = require('../models/Skill')
@@ -56,13 +57,46 @@ function text(value) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
+function stripHtml(value) {
+  const raw = text(value)
+  if (!raw) return ''
+  return raw
+    .replace(/<(br|\/p|\/li|\/div|\/h[1-6])\b[^>]*>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function firstText(...values) {
   return values.map(text).find(Boolean) || ''
 }
 
 function strings(value) {
   if (!Array.isArray(value)) return []
-  return value.map(text).filter(Boolean)
+  return value.map(stripHtml).filter(Boolean)
+}
+
+const TECH_CLASSIFIERS = [
+  ['mobile', /\b(flutter|dart|react\s*native|android|ios|swift|kotlin|expo|ionic|mobile)\b/i],
+  ['databases', /\b(mongo(?:db)?|postgres(?:ql)?|mysql|sqlite|redis|supabase|firebase|dynamodb|prisma|mongoose|oracle|sql)\b/i],
+  ['frontend', /\b(react|next\.?js|vue(?:\.?js)?|angular|svelte|tailwind(?:\s*css)?|html5?|css3?|sass|scss|javascript|typescript|vite|redux|three\.?js|webgl|framer\s*motion|ui\/ux)\b/i],
+  ['backend', /\b(node\.?js|express|nest\.?js|fastapi|django|flask|python|laravel|php|spring(?:\s*boot)?|go(?:lang)?|rust|graphql|rest(?:\s*apis?)?|microservices?|rabbitmq|socket\.?io|grpc|jwt)\b/i],
+  ['devops', /\b(docker|kubernetes|k8s|aws|gcp|azure|linux|git|github\s*actions|ci\/cd|nginx|vercel|netlify|terraform|cisco|vlan|firewall|network(?:ing)?|cybersecurity)\b/i],
+]
+
+function classifyTechnology(techName) {
+  const clean = text(techName)
+  if (!clean) return 'devops'
+  for (const [category, pattern] of TECH_CLASSIFIERS) {
+    if (pattern.test(clean)) return category
+  }
+  return 'devops'
 }
 
 function publicDocument(document) {
@@ -110,7 +144,7 @@ function parsePeriod(period, dateYear = '', dateSub = '') {
 function buildProjects(projects) {
   return projects.map((project) => ({
     name: text(project.title),
-    description: firstText(project.fullDescription, project.shortDescription),
+    description: firstText(stripHtml(project.fullDescription), stripHtml(project.shortDescription)),
     technologies: strings(project.technologies),
     highlights: strings(project.features),
     url: firstText(project.liveDemoUrl, project.appUrl) || null,
@@ -369,12 +403,355 @@ async function performSync(sections) {
   return content
 }
 
-function syncCVContent(sections = ALL_SECTIONS) {
+const ACTION_VERB_PREFIX = /^(built|designed|developed|architected|engineered|implemented|created|integrated|deployed|optimized|led|managed|automated|delivered|launched|configured|secured|streamlined|tested|maintained)\b/i
+
+function formatRecommendedActivity(rawActivity, fallbackVerb = 'Implemented') {
+  const clean = stripHtml(rawActivity).replace(/^[-•*\s]+/, '').trim()
+  if (!clean) return ''
+  const capitalized = clean.charAt(0).toUpperCase() + clean.slice(1)
+  if (ACTION_VERB_PREFIX.test(capitalized)) return capitalized
+  return `${fallbackVerb} ${clean.charAt(0).toLowerCase()}${clean.slice(1)}`
+}
+
+function summarizeProjectForCV(project) {
+  const shortDesc = stripHtml(project.shortDescription)
+  const fullDesc = stripHtml(project.fullDescription)
+  const base = shortDesc || fullDesc
+  if (!base) return ''
+  if (base.length <= 240) return base
+  const firstTwoSentences = base.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ').trim()
+  if (firstTwoSentences && firstTwoSentences.length <= 260) return firstTwoSentences
+  return `${base.slice(0, 237).trimEnd()}...`
+}
+
+function buildRecommendedHighlightsForProject(project) {
+  const features = strings(project.features)
+  if (features.length > 0) {
+    const verbs = ['Implemented', 'Built', 'Engineered', 'Integrated', 'Delivered']
+    return features.slice(0, 5).map((item, idx) => formatRecommendedActivity(item, verbs[idx % verbs.length]))
+  }
+
+  const derived = []
+  const fullDesc = stripHtml(project.fullDescription)
+  if (fullDesc) {
+    const sentences = fullDesc
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 16 && s.length <= 160)
+    sentences.slice(0, 2).forEach((s, idx) => {
+      derived.push(formatRecommendedActivity(s.replace(/\.$/, ''), idx === 0 ? 'Architected' : 'Delivered'))
+    })
+  }
+
+  const techs = strings(project.technologies)
+  const category = text(project.category) || text(project.platform) || 'software'
+  if (derived.length === 0 && techs.length > 0) {
+    derived.push(`Built ${category.toLowerCase()} solution using ${techs.slice(0, 4).join(', ')}`)
+  }
+  if (techs.length > 1 && derived.length < 3) {
+    derived.push(`Integrated ${techs.slice(0, 3).join(' and ')} for scalable performance and maintainability`)
+  }
+  return [...new Set(derived)].slice(0, 4)
+}
+
+function mergeTechIntoSkills(baseSkills, projects = [], experiences = []) {
+  const next = {
+    frontend: [...(baseSkills?.frontend || [])],
+    backend: [...(baseSkills?.backend || [])],
+    mobile: [...(baseSkills?.mobile || [])],
+    databases: [...(baseSkills?.databases || [])],
+    devops: [...(baseSkills?.devops || [])],
+  }
+  const existingLower = new Set(
+    Object.values(next).flat().map((item) => text(item).toLowerCase()).filter(Boolean),
+  )
+
+  const candidates = []
+  projects.forEach((p) => {
+    strings(p.technologies).forEach((t) => candidates.push(t))
+  })
+  experiences.forEach((exp) => {
+    strings(exp.primaryTags).forEach((t) => candidates.push(t))
+    strings(exp.extraTags).forEach((t) => candidates.push(t))
+  })
+
+  candidates.forEach((tech) => {
+    const key = tech.toLowerCase()
+    if (existingLower.has(key)) return
+    existingLower.add(key)
+    const bucket = classifyTechnology(tech)
+    next[bucket].push(tech)
+  })
+
+  return next
+}
+
+function parseAiJson(rawText) {
+  if (!rawText || typeof rawText !== 'string') return null
+  const trimmed = rawText.trim()
+  try {
+    return JSON.parse(trimmed)
+  } catch {
+    const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
+    if (fenced) {
+      try {
+        return JSON.parse(fenced[1].trim())
+      } catch {
+        // continue
+      }
+    }
+    const start = trimmed.indexOf('{')
+    const end = trimmed.lastIndexOf('}')
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(trimmed.slice(start, end + 1))
+      } catch {
+        return null
+      }
+    }
+    return null
+  }
+}
+
+function buildSmartPortfolioAnalysis(sources, currentCV, trigger = 'portfolio_sync') {
+  const baseProjects = buildProjects(sources.projects)
+  const recommendedProjects = baseProjects.map((proj, index) => {
+    const rawProject = sources.projects[index] || {}
+    return {
+      ...proj,
+      description: summarizeProjectForCV(rawProject) || proj.description,
+      highlights: buildRecommendedHighlightsForProject(rawProject),
+    }
+  })
+
+  const baseSkills = buildSkills(sources.skills)
+  const mergedSkills = mergeTechIntoSkills(baseSkills, sources.projects, sources.experiences)
+  const totalSkillCount = Object.values(mergedSkills).flat().length
+
+  const baseSummary = buildSummary(sources.home, sources.about, sources.site, sources.settings)
+  const existingSummary = text(currentCV?.summary)
+  const topTechs = [
+    ...mergedSkills.frontend.slice(0, 2),
+    ...mergedSkills.backend.slice(0, 2),
+    ...mergedSkills.mobile.slice(0, 1),
+  ].filter(Boolean)
+
+  let recommendedSummary = existingSummary || baseSummary
+  if (!recommendedSummary && recommendedProjects.length > 0) {
+    const projectNames = recommendedProjects.slice(0, 2).map((p) => p.name).join(' and ')
+    recommendedSummary = `Software developer experienced with ${topTechs.join(', ') || 'modern web & mobile technologies'}, delivering projects such as ${projectNames}.`
+  }
+
+  const recommendations = []
+  const missingHighlights = baseProjects.filter((p) => !p.highlights || p.highlights.length === 0)
+  if (missingHighlights.length > 0) {
+    recommendations.push(`Generated action-oriented activity bullets for ${missingHighlights.length} project(s); review them in the Projects tab.`)
+  }
+  if (recommendedProjects.length > 0 && !recommendedProjects.some((p) => p.url || p.github)) {
+    recommendations.push('Add live demo or GitHub repository URLs to your portfolio projects so recruiters can inspect your work.')
+  }
+  if (totalSkillCount > 0) {
+    recommendations.push(`Synced ${totalSkillCount} technical skills across Frontend, Backend, Mobile, Databases, and DevOps from your portfolio.`)
+  }
+  if (recommendations.length === 0) {
+    recommendations.push('Your CV is aligned with your portfolio projects, skills, and experience.')
+  }
+
+  const triggerLabel = trigger ? trigger.replace(/_/g, ' ') : 'portfolio sync'
+  return {
+    summary: recommendedSummary,
+    projects: recommendedProjects,
+    skills: mergedSkills,
+    recommendations: recommendations.slice(0, 4),
+    summaryNote: `Analyzed ${recommendedProjects.length} project(s), ${totalSkillCount} skill(s), and ${sources.experiences.length} experience record(s) (${triggerLabel}).`,
+    source: 'smart-analyzer',
+  }
+}
+
+async function runGeminiPortfolioAnalysis(sources, currentCV, trigger) {
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey || (!apiKey.startsWith('AIza') && !apiKey.startsWith('AQ.'))) {
+    return null
+  }
+
+  const snapshot = {
+    trigger,
+    owner: buildProfile(sources.home, sources.about, sources.contact, sources.site, sources.settings),
+    currentSummary: text(currentCV?.summary) || buildSummary(sources.home, sources.about, sources.site, sources.settings),
+    projects: sources.projects.slice(0, 12).map((p) => ({
+      name: text(p.title),
+      category: text(p.category),
+      platform: text(p.platform),
+      status: text(p.status),
+      shortDescription: stripHtml(p.shortDescription),
+      fullDescription: stripHtml(p.fullDescription).slice(0, 600),
+      technologies: strings(p.technologies),
+      features: strings(p.features),
+      featured: p.featured === true,
+    })),
+    skills: sources.skills.slice(0, 40).map((s) => ({ name: text(s.name), category: text(s.category) })),
+    experiences: sources.experiences.slice(0, 8).map((e) => ({
+      role: text(e.role),
+      company: text(e.company),
+      summary: stripHtml(e.summary),
+      contributions: strings(e.contributions),
+      tags: [...strings(e.primaryTags), ...strings(e.extraTags)],
+    })),
+    achievements: buildAchievements(sources.home),
+  }
+
+  const prompt = `You are an expert Technical Career Coach & Resume Writer. Analyze this developer's live portfolio data and update their CV in the recommended resume style.
+
+Rules:
+1. Keep every project's exact "name" from the portfolio projects list.
+2. For each project, write a crisp, recruiter-ready plain-text "description" (1-2 sentences, no HTML) and 2-4 strong action-verb "highlights" representing key project activities, technical architecture, and outcomes.
+3. Recommend categorized technical skills (frontend, backend, mobile, databases, devops) combining explicit skills plus technologies discovered in projects/experiences, without duplicates.
+4. Refine "summary" into a compelling 2-3 sentence professional CV summary reflecting their actual projects and stack.
+5. Provide a concise "summaryNote" describing what was updated and 2-4 actionable "recommendations".
+
+Portfolio Snapshot:
+${JSON.stringify(snapshot)}
+
+Respond with ONLY valid JSON matching:
+{
+  "summary": "2-3 sentence professional summary",
+  "projects": [
+    {
+      "name": "Exact Project Title",
+      "description": "Concise 1-2 sentence CV description",
+      "highlights": ["Action-verb activity bullet 1", "Action-verb activity bullet 2"]
+    }
+  ],
+  "skills": {
+    "frontend": [],
+    "backend": [],
+    "mobile": [],
+    "databases": [],
+    "devops": []
+  },
+  "summaryNote": "1-2 sentence summary of updates made",
+  "recommendations": ["Tip 1", "Tip 2"]
+}`
+
+  try {
+    const genAI = new GoogleGenerativeAI(apiKey)
+    const model = genAI.getGenerativeModel({
+      model: process.env.AI_MODEL || 'gemini-2.5-flash',
+      systemInstruction: 'Always return strictly valid JSON matching the requested CV analysis schema.',
+    })
+    const result = await model.generateContent(prompt)
+    const parsed = parseAiJson(result?.response?.text?.() || '')
+    if (parsed && typeof parsed === 'object') {
+      return parsed
+    }
+  } catch (err) {
+    console.warn('[cv-ai-sync] Gemini portfolio analysis unavailable, using smart analyzer:', err.message)
+  }
+  return null
+}
+
+async function performAIPortfolioSync({ trigger = 'manual_ai_sync' } = {}) {
+  const sources = await loadSources(new Set(ALL_SECTIONS))
+  let content = await CVContent.findOne()
+  if (!content) content = new CVContent()
+
+  const fallback = buildSmartPortfolioAnalysis(sources, content, trigger)
+  const aiResult = await runGeminiPortfolioAnalysis(sources, content, trigger)
+
+  let finalProjects = fallback.projects
+  let finalSkills = fallback.skills
+  let finalSummary = fallback.summary
+  let finalRecommendations = fallback.recommendations
+  let finalSummaryNote = fallback.summaryNote
+  let source = fallback.source
+
+  if (aiResult) {
+    source = 'gemini'
+    if (text(aiResult.summary)) finalSummary = stripHtml(aiResult.summary)
+
+    if (Array.isArray(aiResult.projects) && aiResult.projects.length > 0) {
+      const aiByName = new Map(
+        aiResult.projects
+          .filter((item) => item && text(item.name))
+          .map((item) => [text(item.name).toLowerCase(), item]),
+      )
+      finalProjects = fallback.projects.map((proj) => {
+        const match = aiByName.get(proj.name.toLowerCase())
+        if (!match) return proj
+        const aiHighlights = strings(match.highlights)
+        return {
+          ...proj,
+          description: stripHtml(match.description) || proj.description,
+          highlights: aiHighlights.length > 0 ? aiHighlights.slice(0, 5) : proj.highlights,
+        }
+      })
+    }
+
+    if (aiResult.skills && typeof aiResult.skills === 'object') {
+      const merged = { ...finalSkills }
+      ;['frontend', 'backend', 'mobile', 'databases', 'devops'].forEach((cat) => {
+        const existingLower = new Set((merged[cat] || []).map((s) => s.toLowerCase()))
+        strings(aiResult.skills[cat]).forEach((skillName) => {
+          if (!existingLower.has(skillName.toLowerCase())) {
+            existingLower.add(skillName.toLowerCase())
+            merged[cat] = [...(merged[cat] || []), skillName]
+          }
+        })
+      })
+      finalSkills = merged
+    }
+
+    if (Array.isArray(aiResult.recommendations) && aiResult.recommendations.length > 0) {
+      finalRecommendations = strings(aiResult.recommendations).slice(0, 4)
+    }
+    if (text(aiResult.summaryNote)) {
+      finalSummaryNote = stripHtml(aiResult.summaryNote)
+    }
+  }
+
+  const profile = buildProfile(sources.home, sources.about, sources.contact, sources.site, sources.settings)
+  const currentProfile = content.personal?.toObject?.() || content.personal || {}
+  const mergedProfile = { ...currentProfile }
+  Object.entries(profile).forEach(([field, value]) => {
+    if (value) mergedProfile[field] = value
+  })
+
+  content.set({
+    personal: mergedProfile,
+    summary: finalSummary,
+    skills: finalSkills,
+    projects: finalProjects,
+    experience: buildExperience(sources.experiences, sources.about),
+    education: buildEducation(sources.about),
+    certifications: buildCertificates(sources.certificates, sources.about, sources.skills),
+    achievements: buildAchievements(sources.home),
+    aiMetadata: {
+      lastAnalyzedAt: new Date(),
+      source,
+      trigger,
+      summaryNote: finalSummaryNote,
+      recommendations: finalRecommendations,
+    },
+  })
+
+  await content.save()
+  emitToAll('content:updated', { type: 'cv' })
+  emitToAll('cv:updated', { aiAnalyzed: true, source })
+  return content
+}
+
+function syncCVContent(sections = ALL_SECTIONS, options = {}) {
   const normalized = normalizeSections(sections)
   if (normalized.size === 0) return Promise.resolve(null)
 
   syncQueue = syncQueue
-    .then(() => performSync(normalized))
+    .then(async () => {
+      const synced = await performSync(normalized)
+      if (options?.aiAnalyze) {
+        return performAIPortfolioSync({ trigger: options.trigger || 'portfolio_updated' })
+      }
+      return synced
+    })
     .catch((error) => {
       console.error('[cv-sync] Failed to synchronize CV content:', error)
       return null
@@ -383,4 +760,22 @@ function syncCVContent(sections = ALL_SECTIONS) {
   return syncQueue
 }
 
-module.exports = { ALL_SECTIONS, syncCVContent }
+function analyzePortfolioAndSyncCV(options = {}) {
+  syncQueue = syncQueue
+    .then(() => performAIPortfolioSync({ trigger: options.trigger || 'manual_ai_sync' }))
+    .catch((error) => {
+      console.error('[cv-sync] Failed to run AI CV analysis:', error)
+      return null
+    })
+
+  return syncQueue
+}
+
+module.exports = {
+  ALL_SECTIONS,
+  syncCVContent,
+  analyzePortfolioAndSyncCV,
+  stripHtml,
+  classifyTechnology,
+  buildRecommendedHighlightsForProject,
+}
