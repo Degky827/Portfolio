@@ -262,7 +262,178 @@ const PLAQUE_POSITIONS = [
   },
 ]
 
+function useIsDesktopStage() {
+  const getMatches = () => {
+    if (typeof window === 'undefined') return true
+    if (typeof window.matchMedia === 'function') {
+      const mql = window.matchMedia('(min-width: 1024px)')
+      if (typeof mql?.matches === 'boolean' && window.innerWidth) {
+        return window.innerWidth >= 1024
+      }
+      return mql.matches
+    }
+    return window.innerWidth >= 1024
+  }
+
+  const [isDesktop, setIsDesktop] = useState(getMatches)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const handleResize = () => setIsDesktop(getMatches())
+    window.addEventListener('resize', handleResize, { passive: true })
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  return isDesktop
+}
+
+function CertificateCenterpiece() {
+  return (
+    <div className="relative z-30 flex flex-col items-center justify-center pointer-events-none">
+      <div className="relative z-40 -mb-2 pointer-events-auto">
+        <Certificate3DBrain />
+      </div>
+
+      {/* Stepped Pedestal (Solid Colors with Borders) */}
+      <div className="relative flex flex-col items-center pointer-events-none z-10">
+        <div
+          className="w-40 sm:w-52 lg:w-56 h-5 sm:h-6 rounded-full border border-slate-300 dark:border-slate-600"
+          style={{
+            background: '#e2e8f0',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+          }}
+        />
+        <div
+          className="w-48 sm:w-64 lg:w-68 h-4 sm:h-5 rounded-full -mt-2.5 sm:-mt-3 border border-slate-300 dark:border-slate-600"
+          style={{
+            background: '#cbd5e1',
+            boxShadow: '0 6px 16px rgba(0,0,0,0.2)',
+          }}
+        />
+        <div
+          className="w-56 sm:w-76 lg:w-84 h-4 sm:h-5 rounded-full -mt-2 sm:-mt-2.5 border border-slate-400 dark:border-slate-600"
+          style={{
+            background: '#94a3b8',
+            boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
+          }}
+        />
+        <div className="mt-3 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px] sm:text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 shadow-sm select-none pointer-events-none">
+          <Sparkles size={12} className="text-cyan-500 animate-pulse" />
+          <span>3D INTERACTIVE • DRAG TO ROTATE</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CertificatePlaqueCard({
+  cardItem,
+  idx,
+  activeCategory,
+  position,
+  variant = 'orbital',
+  onCardClick,
+  onOpenDetail,
+}) {
+  const cert = cardItem.cert
+  const isCategoryView = activeCategory !== 'all'
+  const isOrbital = variant === 'orbital'
+
+  return (
+    <motion.div
+      role="button"
+      tabIndex={0}
+      aria-label={`Certificate: ${cert.title}`}
+      onClick={(e) => {
+        e.stopPropagation()
+        onCardClick(cardItem)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onCardClick(cardItem)
+        }
+      }}
+      initial={{ opacity: 0, scale: isOrbital ? 0.85 : 0.96, y: isOrbital ? 30 : 14 }}
+      animate={{
+        opacity: 1,
+        scale: 1,
+        y: 0,
+        ...(isOrbital && position ? position.rotate : {}),
+      }}
+      exit={{ opacity: 0, scale: isOrbital ? 0.85 : 0.96, y: -16 }}
+      transition={{ duration: isOrbital ? 0.5 : 0.35, delay: Math.min(idx, 5) * 0.06, ease: [0.16, 1, 0.3, 1] }}
+      whileHover={isOrbital ? { scale: 1.05, y: -6 } : undefined}
+      whileTap={{ scale: 0.98 }}
+      className={
+        isOrbital
+          ? `group absolute ${position?.positionClasses || ''} z-30 w-[240px] sm:w-[280px] pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-all duration-300 select-auto outline-none bg-white dark:bg-[#161f30] border-2 border-slate-300 dark:border-slate-700 shadow-xl`
+          : 'group relative z-10 w-full pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-colors duration-200 select-auto outline-none bg-white dark:bg-[#161f30] border-2 border-slate-300 dark:border-slate-700 shadow-lg flex flex-col justify-between'
+      }
+    >
+      <ChromeBolt className="top-2 left-2" />
+      <ChromeBolt className="top-2 right-2" />
+      <ChromeBolt className="bottom-2 left-2" />
+      <ChromeBolt className="bottom-2 right-2" />
+
+      {/* Top Badge: Solid Blue */}
+      {!isCategoryView && cardItem.count > 1 && (
+        <div className="absolute -top-3 right-3 z-30 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-600 text-white shadow-md border border-white/60 flex items-center gap-1">
+          <Layers size={10} />
+          <span>{cardItem.count} Cards</span>
+        </div>
+      )}
+
+      <div>
+        <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <CredentialIcon
+              type={cert.iconType || cardItem.groupKey}
+              imageUrl={cert.imageUrl}
+              color={cert.badgeColor || cardItem.catMeta?.badgeColor}
+            />
+            <div className="text-left min-w-0 flex-1">
+              <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors break-words">
+                {cert.title}
+              </h4>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-center my-1.5">
+          <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
+            {cert.type}
+          </p>
+          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium mt-0.5 line-clamp-2">
+            {cert.detail || cert.issuer}
+          </p>
+        </div>
+
+        <div className="flex items-center justify-center gap-2 mt-2">
+          <RibbonSeal />
+        </div>
+      </div>
+
+      {/* ── Detail Button on Each Card (Solid Background, Crisp Text) ── */}
+      <div className="mt-3 flex items-center justify-center">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onOpenDetail(cert, cardItem.groupKey)
+          }}
+          className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer group-hover:bg-blue-600 group-hover:text-white"
+        >
+          <Eye size={13} />
+          <span>View Details ↗</span>
+        </button>
+      </div>
+    </motion.div>
+  )
+}
+
 const CertificateGallery = memo(function CertificateGallery({ certificates: initialCerts }) {
+  const isDesktopStage = useIsDesktopStage()
   const [activeCategory, setActiveCategory] = useState('all')
   const [selectedCert, setSelectedCert] = useState(null)
   const [modalGroup, setModalGroup] = useState([])
@@ -439,10 +610,10 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
   return (
     <div
       ref={containerRef}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="relative w-full max-w-6xl mx-auto py-12 px-4 select-none overflow-visible"
-      style={{ perspective: 1200 }}
+      onMouseMove={isDesktopStage ? handleMouseMove : undefined}
+      onMouseLeave={isDesktopStage ? handleMouseLeave : undefined}
+      className="relative w-full max-w-6xl mx-auto py-8 sm:py-12 px-3 sm:px-4 select-none overflow-visible"
+      style={isDesktopStage ? { perspective: 1200 } : undefined}
     >
       {/* ── 3D Interactive Extruded Headline ── */}
       <div className="text-center mb-8 sm:mb-10">
@@ -503,207 +674,123 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
         )}
       </div>
 
-      {/* ── Studio Stage: Stepped Pedestal + 3D Brain + Floating Acrylic Plaques ── */}
-      <motion.div
-        style={{
-          rotateX,
-          rotateY,
-          transformStyle: 'preserve-3d',
-        }}
-        className="relative min-h-[580px] sm:min-h-[640px] flex items-center justify-center overflow-visible"
-      >
-        {/* Monochromatic Guilloche Background */}
-        <GuillocheWaves className="absolute inset-0 z-0 opacity-40 dark:opacity-30 pointer-events-none" />
-
-        {/* Orbital Chrome Wire Loops */}
-        <svg
-          className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible"
-          viewBox="0 0 1000 700"
+      {/* ── Studio Stage: Orbital 3D Stage on Desktop (lg+), Clean Stacked Grid on Mobile/Tablet ── */}
+      {isDesktopStage ? (
+        <motion.div
+          style={{
+            rotateX,
+            rotateY,
+            transformStyle: 'preserve-3d',
+          }}
+          className="relative min-h-[640px] flex items-center justify-center overflow-visible"
         >
-          <ellipse
-            cx="500"
-            cy="350"
-            rx="460"
-            ry="210"
-            fill="none"
-            stroke="#cbd5e1"
-            strokeWidth="3"
-            transform="rotate(-15 500 350)"
-            className="opacity-80 dark:opacity-40"
-          />
-          <ellipse
-            cx="500"
-            cy="350"
-            rx="470"
-            ry="180"
-            fill="none"
-            stroke="#94a3b8"
-            strokeWidth="2.5"
-            transform="rotate(18 500 350)"
-            className="opacity-70 dark:opacity-35"
-          />
-          <ellipse
-            cx="500"
-            cy="350"
-            rx="480"
-            ry="140"
-            fill="none"
-            stroke="#64748b"
-            strokeWidth="1.8"
-            transform="rotate(38 500 350)"
-            className="opacity-55 dark:opacity-25"
-          />
-        </svg>
+          {/* Monochromatic Guilloche Background */}
+          <GuillocheWaves className="absolute inset-0 z-0 opacity-40 dark:opacity-30 pointer-events-none" />
 
-        {/* Floating Solid Chrome Spheres (No Gradients) */}
-        <motion.div
-          animate={{ y: [-5, 5, -5] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute top-16 left-1/4 w-8 h-8 rounded-full z-0 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md"
-        />
-        <motion.div
-          animate={{ y: [5, -5, 5] }}
-          transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
-          className="absolute bottom-24 right-1/4 w-9 h-9 rounded-full z-0 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md"
-        />
-        <div className="absolute bottom-6 right-10 sm:right-16 w-12 h-12 rounded-full z-20 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md" />
-        <div className="absolute bottom-8 left-10 sm:left-16 w-10 h-10 rounded-full z-20 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md" />
+          {/* Orbital Chrome Wire Loops */}
+          <svg
+            className="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible"
+            viewBox="0 0 1000 700"
+          >
+            <ellipse
+              cx="500"
+              cy="350"
+              rx="460"
+              ry="210"
+              fill="none"
+              stroke="#cbd5e1"
+              strokeWidth="3"
+              transform="rotate(-15 500 350)"
+              className="opacity-80 dark:opacity-40"
+            />
+            <ellipse
+              cx="500"
+              cy="350"
+              rx="470"
+              ry="180"
+              fill="none"
+              stroke="#94a3b8"
+              strokeWidth="2.5"
+              transform="rotate(18 500 350)"
+              className="opacity-70 dark:opacity-35"
+            />
+            <ellipse
+              cx="500"
+              cy="350"
+              rx="480"
+              ry="140"
+              fill="none"
+              stroke="#64748b"
+              strokeWidth="1.8"
+              transform="rotate(38 500 350)"
+              className="opacity-55 dark:opacity-25"
+            />
+          </svg>
 
-        {/* ══════════════════════════════════════════════════════
-            CENTERPIECE: Stepped Pedestal & 3D Brain (Solid, No Gradients)
-           ══════════════════════════════════════════════════════ */}
-        <div className="relative z-30 flex flex-col items-center justify-center pointer-events-none">
-          <div className="relative z-40 -mb-2 pointer-events-auto">
-            <Certificate3DBrain />
+          {/* Floating Solid Chrome Spheres (No Gradients) */}
+          <motion.div
+            animate={{ y: [-5, 5, -5] }}
+            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute top-16 left-1/4 w-8 h-8 rounded-full z-0 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md"
+          />
+          <motion.div
+            animate={{ y: [5, -5, 5] }}
+            transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut', delay: 0.6 }}
+            className="absolute bottom-24 right-1/4 w-9 h-9 rounded-full z-0 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md"
+          />
+          <div className="absolute bottom-6 right-10 sm:right-16 w-12 h-12 rounded-full z-20 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md" />
+          <div className="absolute bottom-8 left-10 sm:left-16 w-10 h-10 rounded-full z-20 pointer-events-none bg-slate-300 dark:bg-slate-600 border border-white/60 shadow-md" />
+
+          <CertificateCenterpiece />
+
+          {/* ══════════════════════════════════════════════════════
+              THE FLOATING CARDS (SOLID STYLING & HIGH CONTRAST)
+             ══════════════════════════════════════════════════════ */}
+          <div className="absolute inset-0 z-20 pointer-events-none overflow-visible flex items-center justify-center">
+            <AnimatePresence mode="popLayout">
+              {currentStageCards.map((cardItem, idx) => {
+                const position = PLAQUE_POSITIONS[idx]
+                if (!position || !cardItem?.cert) return null
+
+                return (
+                  <CertificatePlaqueCard
+                    key={`${activeCategory}-${cardItem.cert._id || cardItem.cert.id || cardItem.groupKey || idx}`}
+                    cardItem={cardItem}
+                    idx={idx}
+                    activeCategory={activeCategory}
+                    position={position}
+                    variant="orbital"
+                    onCardClick={handleCardClick}
+                    onOpenDetail={handleOpenDetailModal}
+                  />
+                )
+              })}
+            </AnimatePresence>
           </div>
+        </motion.div>
+      ) : (
+        <div className="relative flex flex-col items-center gap-7 pb-2" data-testid="certificates-mobile-stage">
+          <CertificateCenterpiece />
 
-          {/* Stepped Pedestal (Solid Colors with Borders) */}
-          <div className="relative flex flex-col items-center pointer-events-none z-10">
-            <div
-              className="w-48 sm:w-56 h-6 rounded-full border border-slate-300 dark:border-slate-600"
-              style={{
-                background: '#e2e8f0',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-              }}
-            />
-            <div
-              className="w-56 sm:w-68 h-5 rounded-full -mt-3 border border-slate-300 dark:border-slate-600"
-              style={{
-                background: '#cbd5e1',
-                boxShadow: '0 6px 16px rgba(0,0,0,0.2)',
-              }}
-            />
-            <div
-              className="w-68 sm:w-84 h-5 rounded-full -mt-2.5 border border-slate-400 dark:border-slate-600"
-              style={{
-                background: '#94a3b8',
-                boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
-              }}
-            />
-            <div className="mt-3 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 shadow-sm select-none pointer-events-none">
-              <Sparkles size={12} className="text-cyan-500 animate-pulse" />
-              <span>3D INTERACTIVE • DRAG TO ROTATE</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ══════════════════════════════════════════════════════
-            THE FLOATING CARDS (SOLID STYLING & HIGH CONTRAST)
-           ══════════════════════════════════════════════════════ */}
-        <div className="absolute inset-0 z-20 pointer-events-none overflow-visible flex items-center justify-center">
-          <AnimatePresence mode="popLayout">
+          <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             {currentStageCards.map((cardItem, idx) => {
-              const position = PLAQUE_POSITIONS[idx]
-              if (!position || !cardItem?.cert) return null
-
-              const cert = cardItem.cert
-              const isCategoryView = activeCategory !== 'all'
+              if (!cardItem?.cert) return null
 
               return (
-                <motion.div
-                  key={`${activeCategory}-${cert._id || cert.id || cardItem.groupKey || idx}`}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Certificate: ${cert.title}`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleCardClick(cardItem)
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault()
-                      handleCardClick(cardItem)
-                    }
-                  }}
-                  initial={{ opacity: 0, scale: 0.85, y: 30 }}
-                  animate={{ opacity: 1, scale: 1, y: 0, ...position.rotate }}
-                  exit={{ opacity: 0, scale: 0.85, y: -20 }}
-                  transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.16, 1, 0.3, 1] }}
-                  whileHover={{ scale: 1.05, y: -6 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`group absolute ${position.positionClasses} z-30 w-[240px] sm:w-[280px] pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-all duration-300 select-auto outline-none bg-white dark:bg-[#161f30] border-2 border-slate-300 dark:border-slate-700 shadow-xl`}
-                >
-                  <ChromeBolt className="top-2 left-2" />
-                  <ChromeBolt className="top-2 right-2" />
-                  <ChromeBolt className="bottom-2 left-2" />
-                  <ChromeBolt className="bottom-2 right-2" />
-
-                  {/* Top Badge: Solid Blue */}
-                  {!isCategoryView && cardItem.count > 1 && (
-                    <div className="absolute -top-3 -right-2 z-30 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-600 text-white shadow-md border border-white/60 flex items-center gap-1">
-                      <Layers size={10} />
-                      <span>{cardItem.count} Cards</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex items-center gap-3">
-                      <CredentialIcon
-                        type={cert.iconType || cardItem.groupKey}
-                        imageUrl={cert.imageUrl}
-                        color={cert.badgeColor || cardItem.catMeta?.badgeColor}
-                      />
-                      <div className="text-left">
-                        <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors">
-                          {cert.title}
-                        </h4>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="text-center my-1.5">
-                    <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
-                      {cert.type}
-                    </p>
-                    <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium mt-0.5 line-clamp-1">
-                      {cert.detail || cert.issuer}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-center gap-2 mt-2">
-                    <RibbonSeal />
-                  </div>
-
-                  {/* ── Detail Button on Each Card (Solid Background, Crisp Text) ── */}
-                  <div className="mt-3 flex items-center justify-center">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleOpenDetailModal(cert, cardItem.groupKey)
-                      }}
-                      className="w-full py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer group-hover:bg-blue-600 group-hover:text-white"
-                    >
-                      <Eye size={13} />
-                      <span>View Details ↗</span>
-                    </button>
-                  </div>
-                </motion.div>
+                <CertificatePlaqueCard
+                  key={`${activeCategory}-${cardItem.cert._id || cardItem.cert.id || cardItem.groupKey || idx}`}
+                  cardItem={cardItem}
+                  idx={idx}
+                  activeCategory={activeCategory}
+                  variant="grid"
+                  onCardClick={handleCardClick}
+                  onOpenDetail={handleOpenDetailModal}
+                />
               )
             })}
-          </AnimatePresence>
+          </div>
         </div>
-      </motion.div>
+      )}
 
       {/* ══════════════════════════════════════════════════════
           MINIMIZED BOTTOM AUTO-PASSING CARD (HALF SIZE, SOLID)
