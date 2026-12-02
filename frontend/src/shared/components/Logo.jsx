@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { getMediaUrl } from '../services/api'
 
-export default function Logo({ settings, showText = true, linkTo = '/', onNavClick, className = '' }) {
+export default function Logo({ settings, showText = true, linkTo = '/', onNavClick, className = '', textColor }) {
   const [imgError, setImgError] = useState(false)
 
   const brandName = settings?.brandName || 'Desalegn Kasaye'
@@ -15,6 +15,10 @@ export default function Logo({ settings, showText = true, linkTo = '/', onNavCli
   const logoBorderRadius = settings?.logoBorderRadius ?? 10
   const logoBgColor = settings?.logoBgColor || 'transparent'
   const logoPosition = settings?.logoPosition || 'left'
+
+  useEffect(() => {
+    setImgError(false)
+  }, [logoImage, logoSvg])
 
   const handleClick = (e) => {
     if (onNavClick) {
@@ -65,7 +69,10 @@ export default function Logo({ settings, showText = true, linkTo = '/', onNavCli
       </div>
 
       {showText && (
-        <span className="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white flex items-center gap-1 select-none">
+        <span
+          className={`font-extrabold text-base sm:text-lg tracking-tight flex items-center gap-1 select-none ${textColor ? '' : 'text-slate-900 dark:text-white'}`}
+          style={textColor ? { color: textColor } : undefined}
+        >
           {brandName === 'DESALEGN' || brandName === 'DK' ? 'Desalegn Kasaye' : (brandName || logoText)}
         </span>
       )}

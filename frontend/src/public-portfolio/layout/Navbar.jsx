@@ -198,6 +198,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
       fullWidth: !!s.fullWidth,
       bgColor: s.bgColor || '#ffffff',
       textColor: s.textColor || '#1f2937',
+      useDefaultColors: s.useDefaultColors !== false,
       hoverColor: s.hoverColor || '#6C2BFF',
       activeLinkColor: s.activeLinkColor || '#6C2BFF',
       borderColor: s.borderColor || 'rgba(0,0,0,0.06)',
@@ -212,11 +213,11 @@ export default function Navbar({ darkMode, onToggleDark }) {
       buttonPadding: s.buttonPadding ?? 10,
       themeEnabled: s.themeEnabled !== false,
       themeMode: s.themeMode || 'auto',
-      lightBg: s.lightTheme?.bgColor || '#ffffff',
-      lightText: s.lightTheme?.textColor || '#1f2937',
-      lightHover: s.lightTheme?.hoverColor || '#6C2BFF',
-      darkBg: s.darkTheme?.bgColor || '#1a1a2e',
-      darkText: s.darkTheme?.textColor || '#ffffff',
+      lightBg: s.lightTheme?.bgColor || s.bgColor || '#ffffff',
+      lightText: s.lightTheme?.textColor || s.textColor || '#1f2937',
+      lightHover: s.lightTheme?.hoverColor || s.hoverColor || '#6C2BFF',
+      darkBg: s.darkTheme?.bgColor || '#0f172a',
+      darkText: s.darkTheme?.textColor || '#e2e8f0',
       darkHover: s.darkTheme?.hoverColor || '#8B5CF6',
       hamburgerColor: s.hamburgerColor || '#374151',
       hamburgerPosition: s.hamburgerPosition || 'right',
@@ -275,16 +276,26 @@ export default function Navbar({ darkMode, onToggleDark }) {
       style.right = '0'
       style.margin = '0 auto'
     }
+    const useDefault = settings.useDefaultColors !== false
+    const lightCustomBg = ns?.lightTheme?.bgColor || settings.bgColor
+    const darkCustomBg = ns?.darkTheme?.bgColor || settings.darkBg
+
     if (isOpen) {
-      style.backgroundColor = darkMode ? 'rgba(8,11,20,1)' : (settings.bgColor || 'rgba(255,255,255,1)')
+      style.backgroundColor = useDefault
+        ? (darkMode ? 'rgba(8,11,20,1)' : '#ffffff')
+        : (darkMode ? (darkCustomBg || 'rgba(8,11,20,1)') : (lightCustomBg || '#ffffff'))
     } else if (settings.transparent && !scrolled) {
       style.backgroundColor = 'transparent'
       style.backdropFilter = 'none'
       style.WebkitBackdropFilter = 'none'
       style.boxShadow = 'none'
       style.borderBottom = 'none'
+    } else if (useDefault) {
+      style.backgroundColor = darkMode ? 'rgba(8,11,20,0.85)' : 'rgba(255,255,255,0.92)'
     } else {
-      style.backgroundColor = darkMode ? 'rgba(8,11,20,0.85)' : (settings.bgColor || 'rgba(255,255,255,0.92)')
+      style.backgroundColor = darkMode
+        ? (darkCustomBg || 'rgba(8,11,20,0.85)')
+        : (lightCustomBg || 'rgba(255,255,255,0.92)')
     }
     if (!settings.transparent || scrolled) {
       style.backdropFilter = settings.backdropFilter ? 'blur(16px)' : 'none'
@@ -302,6 +313,9 @@ export default function Navbar({ darkMode, onToggleDark }) {
   }, [settings.activeLinkColor])
 
   const linkTextColor = useMemo(() => {
+    if (settings.useDefaultColors !== false) {
+      return darkMode ? '#e2e8f0' : '#1f2937'
+    }
     if (darkMode) {
       return ns?.darkTheme?.textColor || settings.darkText || '#ffffff'
     }
@@ -316,9 +330,12 @@ export default function Navbar({ darkMode, onToggleDark }) {
   }, [darkMode, ns, settings])
 
   const drawerBg = useMemo(() => {
+    if (settings.useDefaultColors !== false) {
+      return darkMode ? '#0f172a' : '#ffffff'
+    }
     return darkMode
-      ? (ns?.darkTheme?.bgColor || '#1a1a2e')
-      : settings.drawerBgColor
+      ? (ns?.darkTheme?.bgColor || '#0f172a')
+      : (settings.drawerBgColor || ns?.lightTheme?.bgColor || settings.bgColor || '#ffffff')
   }, [settings, ns, darkMode])
 
   const navVariants = useMemo(() => {
@@ -326,8 +343,8 @@ export default function Navbar({ darkMode, onToggleDark }) {
   }, [])
 
   const hamburgerBtnStyle = useMemo(() => ({
-    color: settings.hamburgerColor,
-  }), [settings.hamburgerColor])
+    color: settings.useDefaultColors === false ? linkTextColor : (darkMode ? '#ffffff' : settings.hamburgerColor),
+  }), [settings.hamburgerColor, settings.useDefaultColors, linkTextColor, darkMode])
 
   const drawerVariants = useMemo(() => ({
     initial: { x: '100%', opacity: 0 },
@@ -490,7 +507,11 @@ export default function Navbar({ darkMode, onToggleDark }) {
       >
         {/* Top Left Corner: Logo */}
         <div className="shrink-0 flex items-center" style={settings.logoMargin ? { marginLeft: settings.logoMargin + 'px', marginRight: settings.logoMargin + 'px' } : {}}>
-          <Logo settings={mergedSettings} linkTo="/" onNavClick={(e) => {
+          <Logo
+            settings={mergedSettings}
+            linkTo="/"
+            textColor={settings.useDefaultColors === false ? linkTextColor : undefined}
+            onNavClick={(e) => {
             e.preventDefault()
             if (location.pathname === '/' || location.pathname === '/home') {
               window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -525,7 +546,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                     rel={item.isExternal && item.openNewTab ? 'noopener noreferrer' : undefined}
                     className="text-sm lg:text-[15px] font-medium transition-colors relative group whitespace-nowrap cursor-pointer pb-1"
                     style={{
-                      color: isActive ? activeColor : undefined,
+                      color: isActive ? activeColor : (settings.useDefaultColors === false ? linkTextColor : undefined),
                     }}
                     onClick={(e) => handleNavClick(e, item)}
                   >
@@ -692,7 +713,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 onClick={() => setIsOpen(false)}
-                className="fixed inset-0 bg-black backdrop-blur-sm z-[1002] md:hidden"
+                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1002] md:hidden"
               />
               <motion.div
                 initial={drawerVariants.initial}
