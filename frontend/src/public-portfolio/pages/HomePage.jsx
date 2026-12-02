@@ -14,7 +14,7 @@ const Contact = lazy(() => import('./sections/Contact'))
 
 const spinner = (
   <div className="h-64 flex items-center justify-center">
-    <div className="w-10 h-10 border-4 border-indigo-600/30 border-t-indigo-600 rounded-full animate-spin" />
+    <div className="w-10 h-10 border-4 border-sky-600/30 border-t-sky-600 rounded-full animate-spin" />
   </div>
 )
 

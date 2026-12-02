@@ -320,7 +320,7 @@ export default function Contact() {
                   </p>
                   <a
                     href={`mailto:${emailText}`}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 dark:bg-indigo-600 hover:opacity-90 transition-opacity"
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 dark:bg-sky-600 hover:opacity-90 transition-opacity"
                   >
                     Email {emailText}
                   </a>
@@ -506,7 +506,7 @@ export default function Contact() {
               transition={{ duration: 0.7, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
               className="w-full h-[220px] sm:h-[240px] lg:h-[250px] relative flex items-center justify-center overflow-visible mb-1"
             >
-              <WebGLErrorBoundary fallback={<div className="w-24 h-24 rounded-full bg-indigo-500/10 flex items-center justify-center text-xs font-mono text-indigo-400">3D Orb</div>}>
+              <WebGLErrorBoundary fallback={<div className="w-24 h-24 rounded-full bg-sky-500/10 flex items-center justify-center text-xs font-mono text-sky-400">3D Orb</div>}>
                 <Suspense
                   fallback={
                     <div className="w-36 h-36 rounded-full bg-slate-200/60 animate-pulse flex items-center justify-center" />

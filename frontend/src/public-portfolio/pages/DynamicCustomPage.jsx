@@ -181,10 +181,10 @@ function SectionRenderer({ section }) {
             rel={sectionData.openInNewTab ? 'noopener noreferrer' : undefined}
             className={`inline-block px-8 py-3 rounded-xl font-semibold transition-all duration-200 ${
               sectionData.variant === 'primary'
-                ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/25'
+                ? 'bg-sky-600 hover:bg-sky-700 text-white shadow-lg shadow-sky-500/25'
                 : sectionData.variant === 'secondary'
                   ? 'bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600'
-                  : 'border-2 border-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10'
+                  : 'border-2 border-sky-600 hover:bg-sky-50 dark:hover:bg-sky-500/10'
             }`}
             style={sectionData.variant !== 'primary' ? { color: 'var(--text-primary)' } : undefined}
           >

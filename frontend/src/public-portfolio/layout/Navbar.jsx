@@ -199,10 +199,10 @@ export default function Navbar({ darkMode, onToggleDark }) {
       bgColor: s.bgColor || '#ffffff',
       textColor: s.textColor || '#1f2937',
       useDefaultColors: s.useDefaultColors !== false,
-      hoverColor: s.hoverColor || '#6C2BFF',
-      activeLinkColor: s.activeLinkColor || '#6C2BFF',
+      hoverColor: s.hoverColor || '#0284c7',
+      activeLinkColor: s.activeLinkColor || '#0284c7',
       borderColor: s.borderColor || 'rgba(0,0,0,0.06)',
-      shadowColor: s.shadowColor || 'rgba(108,43,255,0.08)',
+      shadowColor: s.shadowColor || 'rgba(2, 132, 199,0.08)',
       glassmorphism: s.glassmorphism !== false,
       blurEffect: s.blurEffect !== false,
       shadow: s.shadow !== false,
@@ -215,10 +215,10 @@ export default function Navbar({ darkMode, onToggleDark }) {
       themeMode: s.themeMode || 'auto',
       lightBg: s.lightTheme?.bgColor || s.bgColor || '#ffffff',
       lightText: s.lightTheme?.textColor || s.textColor || '#1f2937',
-      lightHover: s.lightTheme?.hoverColor || s.hoverColor || '#6C2BFF',
+      lightHover: s.lightTheme?.hoverColor || s.hoverColor || '#0284c7',
       darkBg: s.darkTheme?.bgColor || '#0f172a',
       darkText: s.darkTheme?.textColor || '#e2e8f0',
-      darkHover: s.darkTheme?.hoverColor || '#8B5CF6',
+      darkHover: s.darkTheme?.hoverColor || '#0ea5e9',
       hamburgerColor: s.hamburgerColor || '#374151',
       hamburgerPosition: s.hamburgerPosition || 'right',
       hamburgerWidth: s.hamburgerWidth ?? 24,
@@ -309,7 +309,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
   }, [settings, ns, scrolled, darkMode, isOpen])
 
   const activeColor = useMemo(() => {
-    return settings.activeLinkColor || '#6C2BFF'
+    return settings.activeLinkColor || '#0284c7'
   }, [settings.activeLinkColor])
 
   const linkTextColor = useMemo(() => {
@@ -324,9 +324,9 @@ export default function Navbar({ darkMode, onToggleDark }) {
 
   const linkHoverColor = useMemo(() => {
     if (darkMode) {
-      return ns?.darkTheme?.hoverColor || settings.darkHover || settings.hoverColor || '#8B5CF6'
+      return ns?.darkTheme?.hoverColor || settings.darkHover || settings.hoverColor || '#0ea5e9'
     }
-    return ns?.lightTheme?.hoverColor || settings.lightHover || settings.hoverColor || '#6C2BFF'
+    return ns?.lightTheme?.hoverColor || settings.lightHover || settings.hoverColor || '#0284c7'
   }, [darkMode, ns, settings])
 
   const drawerBg = useMemo(() => {
@@ -478,7 +478,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
   }, [location.pathname, navigate])
 
   const hoverUnderlineStyle = useMemo(() => ({
-    backgroundColor: linkHoverColor || '#6C2BFF',
+    backgroundColor: linkHoverColor || '#0284c7',
   }), [linkHoverColor])
 
   const controlBg = useMemo(() => {
@@ -581,7 +581,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer shadow-sm text-white"
                 style={{
-                  backgroundColor: ns?.resumeBgColor || '#6C2BFF',
+                  backgroundColor: ns?.resumeBgColor || '#0284c7',
                   color: ns?.resumeTextColor || '#ffffff',
                 }}
                 title={ns?.resumeText || 'Download CV'}
@@ -598,12 +598,12 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer ${
                   location.pathname === '/cv'
-                    ? 'bg-[#6C2BFF] text-white shadow-sm shadow-[#6C2BFF]/30'
-                    : 'text-slate-700 dark:text-slate-200 hover:text-[#6C2BFF] dark:hover:text-[#6C2BFF] bg-slate-100 dark:bg-white/10 hover:bg-[#6C2BFF]/10'
+                    ? 'bg-[#0284c7] text-white shadow-sm shadow-[#0284c7]/30'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-[#0284c7] dark:hover:text-[#0284c7] bg-slate-100 dark:bg-white/10 hover:bg-[#0284c7]/10'
                 }`}
                 title="View CV / Resume"
               >
-                <FileText size={14} className={location.pathname === '/cv' ? 'text-white' : 'text-[#6C2BFF]'} />
+                <FileText size={14} className={location.pathname === '/cv' ? 'text-white' : 'text-[#0284c7]'} />
                 <span>{ns?.resumeText || 'CV'}</span>
               </a>
             )
@@ -612,7 +612,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
           {settings.themeEnabled && (
             <button
               onClick={onToggleDark}
-              className="w-9 h-9 flex items-center justify-center rounded-full transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-slate-200/80 dark:border-white/10 hover:border-[#6C2BFF]/50 relative overflow-hidden"
+              className="w-9 h-9 flex items-center justify-center rounded-full transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer border border-slate-200/80 dark:border-white/10 hover:border-[#0284c7]/50 relative overflow-hidden"
               style={{ backgroundColor: controlBg, color: controlTextColor }}
               aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -629,7 +629,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                   {darkMode ? (
                     <Sun size={16} className="text-amber-400" />
                   ) : (
-                    <Moon size={16} className="text-indigo-400" />
+                    <Moon size={16} className="text-sky-400" />
                   )}
                 </motion.div>
               </AnimatePresence>
@@ -646,7 +646,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="h-9 px-2.5 flex items-center gap-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-white"
-                style={{ backgroundColor: ns?.resumeBgColor || '#6C2BFF' }}
+                style={{ backgroundColor: ns?.resumeBgColor || '#0284c7' }}
                 aria-label={ns?.resumeText || 'Download CV'}
               >
                 <FileText size={14} />
@@ -660,10 +660,10 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 }}
                 className={`h-9 px-2.5 flex items-center gap-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   location.pathname === '/cv'
-                    ? 'bg-[#6C2BFF] text-white'
-                    : 'text-slate-700 dark:text-slate-200 hover:text-[#6C2BFF]'
+                    ? 'bg-[#0284c7] text-white'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-[#0284c7]'
                 }`}
-                style={{ backgroundColor: location.pathname === '/cv' ? '#6C2BFF' : controlBg }}
+                style={{ backgroundColor: location.pathname === '/cv' ? '#0284c7' : controlBg }}
                 aria-label="View CV"
               >
                 <FileText size={14} />
@@ -689,13 +689,13 @@ export default function Navbar({ darkMode, onToggleDark }) {
                   transition={{ duration: 0.3, ease: 'easeOut' }}
                   className="flex items-center justify-center"
                 >
-                  {darkMode ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} className="text-indigo-400" />}
+                  {darkMode ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} className="text-sky-400" />}
                 </motion.div>
               </AnimatePresence>
             </button>
           )}
           <button
-            className="w-10 h-10 flex items-center justify-center cursor-pointer z-[1002] rounded-lg hover:bg-[#6C2BFF] hover:text-white transition-colors relative"
+            className="w-10 h-10 flex items-center justify-center cursor-pointer z-[1002] rounded-lg hover:bg-[#0284c7] hover:text-white transition-colors relative"
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Toggle menu"
             style={{ ...hamburgerBtnStyle, backgroundColor: controlBg }}
@@ -732,7 +732,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                     whileHover={{ scale: 1.1, rotate: 90 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setIsOpen(false)}
-                    className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#6C2BFF] hover:text-white transition-all cursor-pointer"
+                    className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-[#0284c7] hover:text-white transition-all cursor-pointer"
                     style={{ backgroundColor: controlBg, color: controlTextColor }}
                   >
                     <X size={20} />
@@ -758,7 +758,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                           rel={item.isExternal && item.openNewTab ? 'noopener noreferrer' : undefined}
                           className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight cursor-pointer"
                           style={{
-                            color: isActive ? '#6C2BFF' : linkTextColor,
+                            color: isActive ? '#0284c7' : linkTextColor,
                           }}
                           onClick={(e) => handleNavClick(e, item)}
                         >
@@ -766,8 +766,8 @@ export default function Navbar({ darkMode, onToggleDark }) {
                             {displayTitle}
                           </span>
                           <ChevronRight
-                            className={`transition-all duration-300 w-5 h-5 ${isActive ? 'opacity-100 text-[#6C2BFF]' : 'opacity-0 group-hover:opacity-100'}`}
-                            style={{ color: isActive ? '#6C2BFF' : linkHoverColor }}
+                            className={`transition-all duration-300 w-5 h-5 ${isActive ? 'opacity-100 text-[#0284c7]' : 'opacity-0 group-hover:opacity-100'}`}
+                            style={{ color: isActive ? '#0284c7' : linkHoverColor }}
                           />
                         </a>
                       </motion.li>
@@ -824,7 +824,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                     </span>
                     <button
                       onClick={onToggleDark}
-                      className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-[#6C2BFF] hover:text-white transition-all cursor-pointer border border-slate-200/80 dark:border-white/10 relative overflow-hidden"
+                      className="w-10 h-10 rounded-xl flex items-center justify-center hover:bg-[#0284c7] hover:text-white transition-all cursor-pointer border border-slate-200/80 dark:border-white/10 relative overflow-hidden"
                       style={{ backgroundColor: controlBg, color: controlTextColor }}
                       aria-label={darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
                       title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
@@ -838,7 +838,7 @@ export default function Navbar({ darkMode, onToggleDark }) {
                           transition={{ duration: 0.3, ease: 'easeOut' }}
                           className="flex items-center justify-center"
                         >
-                          {darkMode ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} className="text-indigo-400" />}
+                          {darkMode ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} className="text-sky-400" />}
                         </motion.div>
                       </AnimatePresence>
                     </button>

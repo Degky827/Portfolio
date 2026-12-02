@@ -135,7 +135,7 @@ function Hero({ content }) {
               aria-label={leftBtn.text || 'View Work and Projects'}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white flex items-center justify-center shadow-md shadow-[#6C2BFF]/30">
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white flex items-center justify-center shadow-md shadow-[#0284c7]/30">
                   <LeftIcon size={17} />
                 </div>
                 <div className="text-left min-w-0">
@@ -207,7 +207,7 @@ function Hero({ content }) {
             aria-label={leftBtn.text || 'View Work and Projects'}
           >
             {/* 3D Icon Block */}
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white flex items-center justify-center shadow-md shadow-[#6C2BFF]/30 group-hover:rotate-[-6deg] transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white flex items-center justify-center shadow-md shadow-[#0284c7]/30 group-hover:rotate-[-6deg] transition-transform">
               <LeftIcon size={18} />
             </div>
 
@@ -215,7 +215,7 @@ function Hero({ content }) {
               <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {leftBtn.subtitle || 'Portfolio'}
               </span>
-              <span className="block text-sm font-extrabold tracking-tight group-hover:text-[#6C2BFF] dark:group-hover:text-[#A78BFA] transition-colors">
+              <span className="block text-sm font-extrabold tracking-tight group-hover:text-[#0284c7] dark:group-hover:text-[#38bdf8] transition-colors">
                 {leftBtn.text || 'View Work'}
               </span>
             </div>
