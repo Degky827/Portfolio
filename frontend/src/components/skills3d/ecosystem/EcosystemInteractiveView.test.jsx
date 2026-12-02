@@ -20,7 +20,7 @@ vi.mock('./TechDetailModal', () => ({
 }))
 
 describe('EcosystemInteractiveView Balanced Stage', () => {
-  it('replaces Cards View with Balanced Stage divided into Frontend, Backend, DB, and Tools', () => {
+  it('renders orbiting 3D icon medallions with hover tooltips across Frontend, Backend, Database, and Tools', () => {
     render(<EcosystemInteractiveView />)
 
     expect(screen.queryByRole('button', { name: /Cards View/i })).not.toBeInTheDocument()
@@ -35,7 +35,13 @@ describe('EcosystemInteractiveView Balanced Stage', () => {
     expect(screen.getByTestId('balance-pan-database')).toBeInTheDocument()
     expect(screen.getByTestId('balance-pan-tools')).toBeInTheDocument()
 
-    fireEvent.click(screen.getAllByRole('button', { name: /React —/i })[0])
+    // Tech button shows icon with hover-only tooltip and opens modal on click
+    const reactBtn = screen.getByRole('button', { name: 'React' })
+    const tooltip = reactBtn.querySelector('[role="tooltip"]')
+    expect(tooltip).toHaveTextContent('React')
+    expect(tooltip).toHaveClass('opacity-0')
+
+    fireEvent.click(reactBtn)
     expect(screen.getByTestId('tech-detail-modal')).toHaveTextContent('react')
   })
 })

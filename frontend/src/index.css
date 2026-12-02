@@ -1179,3 +1179,36 @@ html.theme-transitioning * {
     0 10px 25px rgba(0, 0, 0, 0.7);
 }
 
+/* ── Skills Balanced Orbit Stage ───────────────────────────────── */
+@keyframes skillOrbitCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes skillOrbitCCW {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+.skill-orbit-track {
+  animation: skillOrbitCW 30s linear infinite;
+}
+
+.skill-orbit-counter {
+  animation: skillOrbitCCW 30s linear infinite;
+}
+
+.skill-orbit-stage:hover .skill-orbit-track,
+.skill-orbit-stage:hover .skill-orbit-counter,
+.skill-orbit-stage:focus-within .skill-orbit-track,
+.skill-orbit-stage:focus-within .skill-orbit-counter {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-orbit-track,
+  .skill-orbit-counter {
+    animation: none;
+  }
+}
+

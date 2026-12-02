@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { Database, Terminal, Monitor, Wrench, Scale, ArrowRight } from 'lucide-react'
+import { Database, Terminal, Monitor, Wrench, Scale } from 'lucide-react'
 import TechLogo from './TechLogo'
 import { ECOSYSTEM_ENVIRONMENTS } from './ecosystemData'
 
@@ -17,214 +17,147 @@ const SHORT_LABEL_MAP = {
   tools: 'Tools',
 }
 
-// Left wing (Frontend + Backend) balanced against Right wing (Database + Tools)
+// Symmetrical balance order: Left (Frontend + Backend), Right (Database + Tools)
 const ORDERED_PAN_IDS = ['frontend', 'database', 'backend', 'tools']
 
-// SVG ViewBox (420 x 300) coordinates matching the reference hub-and-spoke diagram
-const RADIAL_POSITIONS_4 = [
-  { x: 210, y: 46 },   // Top
-  { x: 76, y: 150 },   // Left
-  { x: 344, y: 150 },  // Right
-  { x: 210, y: 254 },  // Bottom
-]
+function OrbitingTechOrb3D({ tech, angleDeg, darkMode, onSelectTech }) {
+  const rad = (angleDeg * Math.PI) / 180
+  // Circular orbit percentage from stage center (radius ~36% of stage box)
+  const orbitPct = 36
+  const leftPct = 50 + orbitPct * Math.cos(rad)
+  const topPct = 50 + orbitPct * Math.sin(rad)
 
-const RADIAL_POSITIONS_5 = [
-  { x: 230, y: 44 },   // Top-center
-  { x: 84, y: 80 },    // Upper-left
-  { x: 80, y: 216 },   // Lower-left
-  { x: 212, y: 256 },  // Bottom-center
-  { x: 342, y: 168 },  // Middle-right
-]
+  // Keep bright yellow JavaScript logo crisp in light mode
+  const forceDarkBadge = !darkMode && tech.id === 'javascript'
 
-const CENTER_POS = { x: 210, y: 150 }
-
-function computeArrowSegment(target, hubRadius = 46, nodeRx = 54, nodeRy = 32) {
-  const dx = target.x - CENTER_POS.x
-  const dy = target.y - CENTER_POS.y
-  const dist = Math.hypot(dx, dy) || 1
-  const ux = dx / dist
-  const uy = dy / dist
-
-  // Approximate intersection with outer oval perimeter along vector (-ux, -uy)
-  const ovalOffset = Math.hypot(ux * nodeRx, uy * nodeRy) || nodeRx
-  const startX = CENTER_POS.x + ux * (hubRadius + 4)
-  const startY = CENTER_POS.y + uy * (hubRadius + 4)
-  const endX = target.x - ux * Math.min(dist * 0.45, Math.max(30, ovalOffset * 0.62))
-  const endY = target.y - uy * Math.min(dist * 0.45, Math.max(24, ovalOffset * 0.56))
-
-  return { x1: startX, y1: startY, x2: endX, y2: endY }
-}
-
-function TechIconChip({ tech, darkMode }) {
-  // Ensure bright yellow JavaScript logo stays sharp in light mode too
-  const forceDarkChip = !darkMode && tech.id === 'javascript'
   return (
-    <span
-      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 border ${
-        forceDarkChip
-          ? 'bg-slate-900 border-slate-700'
-          : darkMode
-            ? 'bg-slate-900 border-slate-600'
-            : 'bg-white border-slate-300 shadow-2xs'
-      }`}
+    <div
+      style={{
+        left: `${leftPct.toFixed(2)}%`,
+        top: `${topPct.toFixed(2)}%`,
+        transform: 'translate(-50%, -50%)',
+      }}
+      className="absolute z-20"
     >
-      <TechLogo
-        techId={tech.id}
-        size={17}
-        darkMode={forceDarkChip ? true : darkMode}
-      />
-    </span>
+      {/* Counter-rotates at the exact same speed so icon and hover label stay upright */}
+      <div className="skill-orbit-counter">
+        <button
+          type="button"
+          onClick={() => onSelectTech(tech.id)}
+          aria-label={tech.name}
+          title={tech.name}
+          className="group relative flex items-center justify-center focus:outline-none cursor-pointer"
+        >
+          {/* 3D Sculpted Sphere / Puck Medallion — Icon Only */}
+          <span
+            className={`relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center border-2 transition-transform duration-300 group-hover:scale-115 group-focus-visible:scale-115 ${
+              forceDarkBadge
+                ? 'bg-slate-900 border-slate-700'
+                : darkMode
+                  ? 'bg-slate-800 border-slate-600'
+                  : 'bg-white border-slate-300'
+            }`}
+            style={{
+              transform: 'perspective(500px) rotateX(10deg)',
+              boxShadow: darkMode
+                ? '0 8px 0 #0f172a, 0 14px 20px rgba(0, 0, 0, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.16)'
+                : '0 7px 0 #cbd5e1, 0 12px 18px rgba(15, 23, 42, 0.16), inset 0 2px 4px rgba(255, 255, 255, 0.95)',
+            }}
+          >
+            {/* Subtle top-left specular highlight for 3D spherical gloss */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 left-2 w-4 h-2 rounded-full bg-white/40 dark:bg-white/15 blur-[1px]"
+            />
+
+            <TechLogo
+              techId={tech.id}
+              size={24}
+              darkMode={forceDarkBadge ? true : darkMode}
+            />
+          </span>
+
+          {/* Hover / Focus Name Tooltip (Hidden until hovered) */}
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-extrabold tracking-tight bg-slate-900 text-white dark:bg-white dark:text-slate-900 border border-slate-700 dark:border-slate-300 shadow-lg opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 transition-all duration-200 z-40"
+          >
+            {tech.name}
+          </span>
+        </button>
+      </div>
+    </div>
   )
 }
 
-function RadialCategoryDiagram({ env, darkMode, onSelectTech }) {
+function OrbitCategoryCard({ env, isDimmed, darkMode, onSelectTech }) {
   const Icon = ICON_MAP[env.id] || Database
-  const coords = env.technologies.length >= 5 ? RADIAL_POSITIONS_5 : RADIAL_POSITIONS_4
-  const markerId = `arrow-${env.id}`
-  const strokeColor = env.themeColor || '#6C2BFF'
+  const count = env.technologies.length
 
   return (
-    <>
-      {/* ── Desktop & Tablet Radial Hub-and-Spoke Diagram (>= 640px) ── */}
-      <div className="hidden sm:block relative w-full aspect-[420/300] max-h-[340px] mx-auto select-none">
-        {/* Directional SVG Arrows from Central Hub to Each Tech Oval */}
-        <svg
-          className="absolute inset-0 w-full h-full pointer-events-none"
-          viewBox="0 0 420 300"
-          preserveAspectRatio="xMidYMid meet"
-          aria-hidden="true"
-        >
-          <defs>
-            <marker
-              id={markerId}
-              viewBox="0 0 10 10"
-              refX="8"
-              refY="5"
-              markerWidth="6"
-              markerHeight="6"
-              orient="auto-start-reverse"
-            >
-              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill={strokeColor} />
-            </marker>
-          </defs>
-
-          {env.technologies.map((tech, idx) => {
-            const target = coords[idx]
-            if (!target) return null
-            const seg = computeArrowSegment(target)
-            return (
-              <line
-                key={tech.id}
-                x1={seg.x1}
-                y1={seg.y1}
-                x2={seg.x2}
-                y2={seg.y2}
-                stroke={strokeColor}
-                strokeWidth="2"
-                strokeLinecap="round"
-                markerEnd={`url(#${markerId})`}
-                className="opacity-85"
-              />
-            )
-          })}
-        </svg>
-
-        {/* Central Hub Circle (Category Name + Icon) */}
-        <div
-          style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)', borderColor: strokeColor }}
-          className="absolute z-20 w-[96px] h-[96px] lg:w-[106px] lg:h-[106px] rounded-full border-2 bg-slate-100 dark:bg-slate-800 shadow-md flex flex-col items-center justify-center text-center px-2"
-        >
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-white mb-1 shadow-xs"
-            style={{ backgroundColor: strokeColor }}
-          >
+    <div
+      data-testid={`balance-pan-${env.id}`}
+      className={`rounded-3xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-[#161f30] p-4 sm:p-5 shadow-md transition-opacity duration-300 ${
+        isDimmed ? 'opacity-40' : 'opacity-100'
+      }`}
+    >
+      {/* Fixed-Color Card Header */}
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-700/80">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[#6C2BFF] text-white flex items-center justify-center shadow-xs shrink-0">
             <Icon size={16} />
           </div>
-          <span className="text-xs font-extrabold text-slate-900 dark:text-white leading-tight">
+          <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
+            {SHORT_LABEL_MAP[env.id] || env.name}
+          </h3>
+        </div>
+
+        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600">
+          {count} Icons
+        </span>
+      </div>
+
+      {/* Circular Auto-Rotating 3D Orbit Stage */}
+      <div className="skill-orbit-stage relative w-full max-w-[310px] sm:max-w-[340px] aspect-square mx-auto my-2 flex items-center justify-center select-none">
+        {/* Static Orbit Track Ring */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute w-[72%] h-[72%] rounded-full border-2 border-dashed border-slate-300 dark:border-slate-600/80"
+        />
+
+        {/* Central 3D Category Hub */}
+        <div
+          className="relative z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-[#6C2BFF]/70 dark:border-[#8B5CF6]/70 bg-slate-100 dark:bg-slate-800 flex flex-col items-center justify-center text-center px-2"
+          style={{
+            transform: 'perspective(500px) rotateX(10deg)',
+            boxShadow: darkMode
+              ? '0 8px 0 #0f172a, 0 14px 24px rgba(0, 0, 0, 0.5)'
+              : '0 7px 0 #cbd5e1, 0 12px 20px rgba(15, 23, 42, 0.14)',
+          }}
+        >
+          <Icon size={20} className="text-[#6C2BFF] dark:text-indigo-400 mb-1" />
+          <span className="text-[11px] sm:text-xs font-black text-slate-900 dark:text-white leading-tight">
             {SHORT_LABEL_MAP[env.id] || env.name}
           </span>
         </div>
 
-        {/* Outer Satellite Tech Oval Nodes */}
-        {env.technologies.map((tech, idx) => {
-          const target = coords[idx]
-          if (!target) return null
-          return (
-            <button
-              key={tech.id}
-              type="button"
-              onClick={() => onSelectTech(tech.id)}
-              style={{
-                left: `${(target.x / 420) * 100}%`,
-                top: `${(target.y / 300) * 100}%`,
-                transform: 'translate(-50%, -50%)',
-                borderColor: strokeColor,
-              }}
-              className="group absolute z-20 min-w-[114px] max-w-[136px] px-3 py-2 rounded-full border-2 bg-slate-100 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/40"
-              aria-label={`${tech.name} — ${tech.proficiency}%`}
-            >
-              <TechIconChip tech={tech} darkMode={darkMode} />
-              <div className="min-w-0 text-left">
-                <div className="text-[11px] lg:text-xs font-extrabold text-slate-900 dark:text-white leading-tight truncate group-hover:text-[#6C2BFF] dark:group-hover:text-cyan-300">
-                  {tech.name}
-                </div>
-                <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
-                  {tech.proficiency}%
-                </div>
-              </div>
-            </button>
-          )
-        })}
-      </div>
-
-      {/* ── Mobile Responsive Branching Hub-and-Spoke Layout (< 640px) ── */}
-      <div className="sm:hidden flex flex-col items-center gap-3 pt-1">
-        <div
-          style={{ borderColor: strokeColor }}
-          className="px-5 py-2.5 rounded-full border-2 bg-slate-100 dark:bg-slate-800 shadow-sm flex items-center gap-2.5"
-        >
-          <span
-            className="w-7 h-7 rounded-full flex items-center justify-center text-white shrink-0"
-            style={{ backgroundColor: strokeColor }}
-          >
-            <Icon size={14} />
-          </span>
-          <span className="text-xs font-extrabold text-slate-900 dark:text-white">
-            {SHORT_LABEL_MAP[env.id] || env.name} Hub
-          </span>
-        </div>
-
-        {/* Connector Stem */}
-        <div className="w-0.5 h-3 rounded-full" style={{ backgroundColor: strokeColor }} aria-hidden="true" />
-
-        {/* Oval Satellite Pills */}
-        <div className="w-full grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5">
-          {env.technologies.map((tech) => (
-            <button
-              key={tech.id}
-              type="button"
-              onClick={() => onSelectTech(tech.id)}
-              style={{ borderColor: strokeColor }}
-              className="group w-full px-3 py-2 rounded-full border-2 bg-slate-100 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 shadow-xs transition-all cursor-pointer flex items-center justify-between gap-2 text-left"
-              aria-label={`${tech.name} — ${tech.proficiency}%`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <TechIconChip tech={tech} darkMode={darkMode} />
-                <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
-                    {tech.name}
-                  </div>
-                  <div className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
-                    {tech.proficiency}%
-                  </div>
-                </div>
-              </div>
-              <ArrowRight size={12} className="shrink-0 opacity-60" style={{ color: strokeColor }} />
-            </button>
-          ))}
+        {/* Slowly Rotating Satellite Ring of 3D Skill Icons */}
+        <div className="skill-orbit-track absolute inset-0">
+          {env.technologies.map((tech, idx) => {
+            const angleDeg = -90 + (idx * 360) / count
+            return (
+              <OrbitingTechOrb3D
+                key={tech.id}
+                tech={tech}
+                angleDeg={angleDeg}
+                darkMode={darkMode}
+                onSelectTech={onSelectTech}
+              />
+            )
+          })}
         </div>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -250,7 +183,7 @@ export const EcosystemStageOverlay = memo(function EcosystemStageOverlay({
           <button
             type="button"
             onClick={() => setSelectedQuadrant('all')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
               selectedQuadrant === 'all'
                 ? 'bg-[#6C2BFF] border-[#6C2BFF] text-white shadow-sm'
                 : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#6C2BFF]'
@@ -268,28 +201,20 @@ export const EcosystemStageOverlay = memo(function EcosystemStageOverlay({
                 key={env.id}
                 type="button"
                 onClick={() => setSelectedQuadrant((prev) => (prev === env.id ? 'all' : env.id))}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-colors cursor-pointer ${
                   isActive
-                    ? 'text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500'
+                    ? 'bg-[#6C2BFF] border-[#6C2BFF] text-white shadow-sm'
+                    : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#6C2BFF]'
                 }`}
-                style={
-                  isActive
-                    ? {
-                        backgroundColor: env.themeColor,
-                        borderColor: env.themeColor,
-                      }
-                    : undefined
-                }
               >
-                <Icon size={13} style={!isActive ? { color: env.themeColor } : undefined} />
+                <Icon size={13} />
                 <span>{SHORT_LABEL_MAP[env.id] || env.name}</span>
               </button>
             )
           })}
         </div>
 
-        {/* Equilibrium Balance Bar Matching Other Sections' Solid Borders & Accent */}
+        {/* Equilibrium Balance Beam */}
         <div className="hidden md:flex items-center justify-center w-full max-w-3xl gap-3">
           <div className="flex-1 flex items-center justify-end gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
@@ -311,58 +236,17 @@ export const EcosystemStageOverlay = memo(function EcosystemStageOverlay({
         </div>
       </div>
 
-      {/* Symmetrical 2x2 Radial Diagram Cards: Left (Frontend/Backend) | Right (Database/Tools) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
-        {orderedEnvs.map((env) => {
-          const Icon = ICON_MAP[env.id] || Database
-          const isDimmed = selectedQuadrant !== 'all' && selectedQuadrant !== env.id
-
-          return (
-            <div
-              key={env.id}
-              data-testid={`balance-pan-${env.id}`}
-              className={`rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-[#161f30] p-4 sm:p-5 shadow-md transition-all duration-300 ${
-                isDimmed ? 'opacity-40' : 'opacity-100'
-              }`}
-              style={{
-                borderTop: `4px solid ${env.themeColor}`,
-              }}
-            >
-              {/* Card Title Header */}
-              <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-200 dark:border-slate-700/80">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className="w-8 h-8 rounded-xl text-white flex items-center justify-center shadow-xs shrink-0"
-                    style={{ backgroundColor: env.themeColor }}
-                  >
-                    <Icon size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight leading-none">
-                      {SHORT_LABEL_MAP[env.id] || env.name}
-                    </h3>
-                    <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 mt-0.5">
-                      {env.subtitle}
-                    </p>
-                  </div>
-                </div>
-
-                <span
-                  className="px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600"
-                >
-                  {env.technologies.length} Skills
-                </span>
-              </div>
-
-              {/* Hub-and-Spoke Radial Diagram with Arrows & Exact Brand Icons */}
-              <RadialCategoryDiagram
-                env={env}
-                darkMode={darkMode}
-                onSelectTech={onSelectTech}
-              />
-            </div>
-          )
-        })}
+      {/* Symmetrical 2x2 Balanced Orbit Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
+        {orderedEnvs.map((env) => (
+          <OrbitCategoryCard
+            key={env.id}
+            env={env}
+            isDimmed={selectedQuadrant !== 'all' && selectedQuadrant !== env.id}
+            darkMode={darkMode}
+            onSelectTech={onSelectTech}
+          />
+        ))}
       </div>
     </div>
   )
