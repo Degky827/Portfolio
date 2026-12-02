@@ -88,7 +88,7 @@ export default function WindowsOSScreen({
             />
 
             {/* Subtle Glowing Radial Accent */}
-            <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+            <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-sky-500/10 blur-3xl pointer-events-none" />
             <div className="absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
 
             {/* Top Row: Clean Project Indicator */}
@@ -109,7 +109,7 @@ export default function WindowsOSScreen({
 
             {/* Center: Sleek Project Code / Mock Canvas */}
             <div className="relative z-10 my-auto flex flex-col items-center justify-center text-center py-2">
-              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-indigo-400 mb-2 shadow-inner">
+              <div className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-sky-400 mb-2 shadow-inner">
                 <Monitor size={24} />
               </div>
               <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-[260px]">

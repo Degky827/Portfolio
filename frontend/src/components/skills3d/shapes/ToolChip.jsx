@@ -43,7 +43,7 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-export default function ToolChip({ color = '#6366f1', isHovered = false }) {
+export default function ToolChip({ color = '#0284c7', isHovered = false }) {
   const meshRef = useRef()
   const materialRef = useRef()
 

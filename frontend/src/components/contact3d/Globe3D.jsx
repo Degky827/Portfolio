@@ -116,7 +116,7 @@ function OrbitingRing({ radius = 2.8, tubeRadius = 0.015, color = '#06b6d4', spe
   )
 }
 
-function OrbitingRibbon({ radius = 2.5, color = '#8b5cf6', speed = 0.2, tiltX = 0.3, tiltZ = 0.2 }) {
+function OrbitingRibbon({ radius = 2.5, color = '#0ea5e9', speed = 0.2, tiltX = 0.3, tiltZ = 0.2 }) {
   const meshRef = useRef()
   const materialRef = useRef()
 
@@ -233,7 +233,7 @@ export default function Globe3D({ isMobile }) {
       <OrbitingRing
         radius={isMobile ? 2.4 : 3.0}
         tubeRadius={0.01}
-        color="#8b5cf6"
+        color="#0ea5e9"
         speed={0.15}
         tiltX={0.6}
         tiltZ={-0.2}
@@ -249,7 +249,7 @@ export default function Globe3D({ isMobile }) {
       />
       <OrbitingRibbon
         radius={isMobile ? 2.1 : 2.7}
-        color="#8b5cf6"
+        color="#0ea5e9"
         speed={-0.1}
         tiltX={-0.25}
         tiltZ={0.4}
@@ -259,7 +259,7 @@ export default function Globe3D({ isMobile }) {
 
       <ambientLight intensity={0.1} color="#cffafe" />
       <pointLight position={[5, 3, 4]} intensity={1.0} color="#06b6d4" distance={20} decay={2} />
-      <pointLight position={[-4, -2, 3]} intensity={0.4} color="#8b5cf6" distance={15} decay={2} />
+      <pointLight position={[-4, -2, 3]} intensity={0.4} color="#0ea5e9" distance={15} decay={2} />
       <directionalLight position={[3, 5, 5]} intensity={0.4} color="#67e8f9" />
     </group>
   )

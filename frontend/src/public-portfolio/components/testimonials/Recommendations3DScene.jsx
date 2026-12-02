@@ -191,7 +191,7 @@ export default function Recommendations3DScene({
       <div className="absolute -inset-x-12 sm:-inset-x-28 -inset-y-20 pointer-events-none overflow-hidden -z-10">
         {/* Monochromatic purple Guilloche mathematical ribbon wave background matching About page */}
         <GuillocheWaves className="absolute inset-0 z-0 opacity-55 dark:opacity-40 pointer-events-none" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[750px] h-[550px] bg-purple-500/[0.08] dark:bg-purple-900/20 rounded-full blur-[150px] pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[750px] h-[550px] bg-blue-500/[0.08] dark:bg-blue-900/20 rounded-full blur-[150px] pointer-events-none" />
       </div>
 
       {/* ── Main 3D Stage: Hand Supporting the Glowing Tray with 3D Glass Cube ── */}
@@ -264,31 +264,31 @@ export default function Recommendations3DScene({
             >
               {/* ── Face 0: Front (Emily Rodriguez) ── */}
               <div
-                className="absolute inset-0 p-3 sm:p-3.5 rounded-[22px] flex flex-col justify-between border-2 border-[#36454F]/85 dark:border-slate-500/85 shadow-[0_0_25px_rgba(54,69,79,0.3),inset_0_0_20px_rgba(255,255,255,0.9)] backdrop-blur-2xl bg-gradient-to-br from-white/95 via-purple-50/90 to-white/90 text-slate-900"
+                className="absolute inset-0 p-3 sm:p-3.5 rounded-[22px] flex flex-col justify-between border-2 border-[#36454F]/85 dark:border-slate-500/85 shadow-[0_0_25px_rgba(54,69,79,0.3),inset_0_0_20px_rgba(255,255,255,0.9)] backdrop-blur-2xl bg-gradient-to-br from-white/95 via-blue-50/90 to-white/90 text-slate-900"
                 style={{
                   transform: `translateZ(${halfSize}px)`,
                   backfaceVisibility: 'hidden',
                 }}
               >
                 <div>
-                  <span className="text-purple-600 font-serif text-xl sm:text-2xl leading-none block font-black">
+                  <span className="text-blue-600 font-serif text-xl sm:text-2xl leading-none block font-black">
                     &ldquo;&ldquo;
                   </span>
                   <p className="mt-1 text-[10.5px] sm:text-[11px] font-medium leading-snug text-slate-800 line-clamp-3">
                     {cubeFaces[0].content}
                   </p>
-                  <div className="flex items-center gap-0.5 mt-1 text-purple-600">
+                  <div className="flex items-center gap-0.5 mt-1 text-blue-600">
                     {Array.from({ length: 5 }, (_, i) => (
-                      <Star key={i} className="w-3 h-3 fill-purple-600 text-purple-600" />
+                      <Star key={i} className="w-3 h-3 fill-blue-600 text-blue-600" />
                     ))}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1.5 border-t border-purple-100">
+                <div className="flex items-center gap-2 pt-1.5 border-t border-blue-100">
                   <img
                     src={cubeFaces[0].avatar}
                     alt={cubeFaces[0].name}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1.5 ring-purple-400 shadow-sm"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1.5 ring-blue-400 shadow-sm"
                   />
                   <div className="min-w-0">
                     <h4 className="text-[11px] sm:text-xs font-bold truncate text-[#1a0b3b]">
@@ -303,31 +303,31 @@ export default function Recommendations3DScene({
 
               {/* ── Face 1: Right (Daniel Tesfaye) ── */}
               <div
-                className="absolute inset-0 p-3 sm:p-3.5 rounded-[22px] flex flex-col justify-between border-2 border-[#36454F]/85 dark:border-slate-500/85 shadow-[0_0_25px_rgba(54,69,79,0.3),inset_0_0_20px_rgba(255,255,255,0.9)] backdrop-blur-2xl bg-gradient-to-br from-white/95 via-purple-50/90 to-white/90 text-slate-900"
+                className="absolute inset-0 p-3 sm:p-3.5 rounded-[22px] flex flex-col justify-between border-2 border-[#36454F]/85 dark:border-slate-500/85 shadow-[0_0_25px_rgba(54,69,79,0.3),inset_0_0_20px_rgba(255,255,255,0.9)] backdrop-blur-2xl bg-gradient-to-br from-white/95 via-blue-50/90 to-white/90 text-slate-900"
                 style={{
                   transform: `rotateY(90deg) translateZ(${halfSize}px)`,
                   backfaceVisibility: 'hidden',
                 }}
               >
                 <div>
-                  <span className="text-purple-600 font-serif text-xl sm:text-2xl leading-none block font-black">
+                  <span className="text-blue-600 font-serif text-xl sm:text-2xl leading-none block font-black">
                     &ldquo;&ldquo;
                   </span>
                   <p className="mt-1 text-[10.5px] sm:text-[11px] font-medium leading-snug text-slate-800 line-clamp-3">
                     {cubeFaces[1].content}
                   </p>
-                  <div className="flex items-center gap-0.5 mt-1 text-purple-600">
+                  <div className="flex items-center gap-0.5 mt-1 text-blue-600">
                     {Array.from({ length: 5 }, (_, i) => (
-                      <Star key={i} className="w-3 h-3 fill-purple-600 text-purple-600" />
+                      <Star key={i} className="w-3 h-3 fill-blue-600 text-blue-600" />
                     ))}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1.5 border-t border-purple-100">
+                <div className="flex items-center gap-2 pt-1.5 border-t border-blue-100">
                   <img
                     src={cubeFaces[1].avatar}
                     alt={cubeFaces[1].name}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1.5 ring-purple-400 shadow-sm"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1.5 ring-blue-400 shadow-sm"
                   />
                   <div className="min-w-0">
                     <h4 className="text-[11px] sm:text-xs font-bold truncate text-[#1a0b3b]">
@@ -342,31 +342,31 @@ export default function Recommendations3DScene({
 
               {/* ── Face 2: Back (Abebe Kebede) ── */}
               <div
-                className="absolute inset-0 p-3 sm:p-3.5 rounded-[22px] flex flex-col justify-between border-2 border-[#36454F]/85 dark:border-slate-500/85 shadow-[0_0_25px_rgba(54,69,79,0.3),inset_0_0_20px_rgba(255,255,255,0.9)] backdrop-blur-2xl bg-gradient-to-br from-white/95 via-purple-50/90 to-white/90 text-slate-900"
+                className="absolute inset-0 p-3 sm:p-3.5 rounded-[22px] flex flex-col justify-between border-2 border-[#36454F]/85 dark:border-slate-500/85 shadow-[0_0_25px_rgba(54,69,79,0.3),inset_0_0_20px_rgba(255,255,255,0.9)] backdrop-blur-2xl bg-gradient-to-br from-white/95 via-blue-50/90 to-white/90 text-slate-900"
                 style={{
                   transform: `rotateY(180deg) translateZ(${halfSize}px)`,
                   backfaceVisibility: 'hidden',
                 }}
               >
                 <div>
-                  <span className="text-purple-600 font-serif text-xl sm:text-2xl leading-none block font-black">
+                  <span className="text-blue-600 font-serif text-xl sm:text-2xl leading-none block font-black">
                     &ldquo;&ldquo;
                   </span>
                   <p className="mt-1 text-[10.5px] sm:text-[11px] font-medium leading-snug text-slate-800 line-clamp-3">
                     {cubeFaces[2].content}
                   </p>
-                  <div className="flex items-center gap-0.5 mt-1 text-purple-600">
+                  <div className="flex items-center gap-0.5 mt-1 text-blue-600">
                     {Array.from({ length: 5 }, (_, i) => (
-                      <Star key={i} className="w-3 h-3 fill-purple-600 text-purple-600" />
+                      <Star key={i} className="w-3 h-3 fill-blue-600 text-blue-600" />
                     ))}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1.5 border-t border-purple-100">
+                <div className="flex items-center gap-2 pt-1.5 border-t border-blue-100">
                   <img
                     src={cubeFaces[2].avatar}
                     alt={cubeFaces[2].name}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1.5 ring-purple-400 shadow-sm"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1.5 ring-blue-400 shadow-sm"
                   />
                   <div className="min-w-0">
                     <h4 className="text-[11px] sm:text-xs font-bold truncate text-[#1a0b3b]">
@@ -381,31 +381,31 @@ export default function Recommendations3DScene({
 
               {/* ── Face 3: Left (Sara Mohammed) ── */}
               <div
-                className="absolute inset-0 p-3 sm:p-3.5 rounded-[22px] flex flex-col justify-between border-2 border-[#36454F]/85 dark:border-slate-500/85 shadow-[0_0_25px_rgba(54,69,79,0.3),inset_0_0_20px_rgba(255,255,255,0.9)] backdrop-blur-2xl bg-gradient-to-br from-white/95 via-purple-50/90 to-white/90 text-slate-900"
+                className="absolute inset-0 p-3 sm:p-3.5 rounded-[22px] flex flex-col justify-between border-2 border-[#36454F]/85 dark:border-slate-500/85 shadow-[0_0_25px_rgba(54,69,79,0.3),inset_0_0_20px_rgba(255,255,255,0.9)] backdrop-blur-2xl bg-gradient-to-br from-white/95 via-blue-50/90 to-white/90 text-slate-900"
                 style={{
                   transform: `rotateY(270deg) translateZ(${halfSize}px)`,
                   backfaceVisibility: 'hidden',
                 }}
               >
                 <div>
-                  <span className="text-purple-600 font-serif text-xl sm:text-2xl leading-none block font-black">
+                  <span className="text-blue-600 font-serif text-xl sm:text-2xl leading-none block font-black">
                     &ldquo;&ldquo;
                   </span>
                   <p className="mt-1 text-[10.5px] sm:text-[11px] font-medium leading-snug text-slate-800 line-clamp-3">
                     {cubeFaces[3].content}
                   </p>
-                  <div className="flex items-center gap-0.5 mt-1 text-purple-600">
+                  <div className="flex items-center gap-0.5 mt-1 text-blue-600">
                     {Array.from({ length: 5 }, (_, i) => (
-                      <Star key={i} className="w-3 h-3 fill-purple-600 text-purple-600" />
+                      <Star key={i} className="w-3 h-3 fill-blue-600 text-blue-600" />
                     ))}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1.5 border-t border-purple-100">
+                <div className="flex items-center gap-2 pt-1.5 border-t border-blue-100">
                   <img
                     src={cubeFaces[3].avatar}
                     alt={cubeFaces[3].name}
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1.5 ring-purple-400 shadow-sm"
+                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-1.5 ring-blue-400 shadow-sm"
                   />
                   <div className="min-w-0">
                     <h4 className="text-[11px] sm:text-xs font-bold truncate text-[#1a0b3b]">
@@ -498,13 +498,13 @@ export default function Recommendations3DScene({
                   <button
                     type="button"
                     onClick={() => setIsPopoverOpen(false)}
-                    className="absolute top-4 right-4 w-7 h-7 rounded-full bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 flex items-center justify-center transition-colors cursor-pointer"
+                    className="absolute top-4 right-4 w-7 h-7 rounded-full bg-slate-100 hover:bg-sky-100 text-slate-600 hover:text-sky-700 flex items-center justify-center transition-colors cursor-pointer"
                     aria-label="Close popover"
                   >
                     <X size={15} />
                   </button>
 
-                  <span className="text-purple-600 font-serif text-3xl sm:text-4xl leading-none block font-black">
+                  <span className="text-blue-600 font-serif text-3xl sm:text-4xl leading-none block font-black">
                     &ldquo;&ldquo;
                   </span>
 
@@ -515,27 +515,27 @@ export default function Recommendations3DScene({
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5 mt-3.5 text-purple-600">
+                  <div className="flex items-center gap-1.5 mt-3.5 text-blue-600">
                     {Array.from({ length: 5 }, (_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-purple-600 text-purple-600" />
+                      <Star key={i} className="w-4 h-4 fill-blue-600 text-blue-600" />
                     ))}
-                    <span className="ml-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-100">
+                    <span className="ml-1.5 text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-100">
                       5.0 Star Rating
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 mt-4 pt-3 border-t border-purple-100">
+                  <div className="flex items-center gap-3 mt-4 pt-3 border-t border-blue-100">
                     <img
                       src={activeReview.avatar}
                       alt={activeReview.name}
-                      className="w-11 h-11 rounded-full object-cover ring-2 ring-purple-500 shadow-sm"
+                      className="w-11 h-11 rounded-full object-cover ring-2 ring-blue-500 shadow-sm"
                     />
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h4 className="text-sm font-bold text-[#1a0b3b]">
                           {activeReview.name}
                         </h4>
-                        <BadgeCheck size={15} className="text-purple-600" />
+                        <BadgeCheck size={15} className="text-blue-600" />
                       </div>
                       <p className="text-xs text-slate-500 font-medium">
                         {activeReview.role}
@@ -565,8 +565,8 @@ export default function Recommendations3DScene({
               onClick={() => rotateToFace(index)}
               className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
                 activeFaceIndex === index
-                  ? 'bg-[#4f46e5] hover:bg-[#4338ca] text-white shadow-md shadow-indigo-500/30 scale-105 border border-indigo-400/40'
-                  : 'bg-white/95 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-50/70 dark:hover:bg-slate-700 hover:border-indigo-300 hover:text-indigo-900'
+                  ? 'bg-[#0369a1] hover:bg-[#075985] text-white shadow-md shadow-sky-500/30 scale-105 border border-sky-400/40'
+                  : 'bg-white/95 dark:bg-slate-800 border border-slate-200/90 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-sky-50/70 dark:hover:bg-slate-700 hover:border-sky-300 hover:text-sky-900'
               }`}
             >
               <img
@@ -585,27 +585,27 @@ export default function Recommendations3DScene({
           animate={isInView ? { opacity: 1, y: 0, rotateX: 0 } : { opacity: 0, y: 25, rotateX: 15 }}
           transition={{ duration: 0.7, delay: 1.3, ease: [0.16, 1, 0.3, 1] }}
           style={{ transformStyle: 'preserve-3d', perspective: '800px' }}
-          className="w-full p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-purple-50/70 via-white to-purple-50/70 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-800/80 border border-purple-200/80 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5"
+          className="w-full p-2.5 sm:p-3 rounded-xl bg-gradient-to-r from-blue-50/70 via-white to-blue-50/70 dark:from-slate-800/80 dark:via-slate-900/90 dark:to-slate-800/80 border border-blue-200/80 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5"
         >
           <div className="flex items-center gap-2.5 shrink-0">
             <img
               src={activeReview.avatar}
               alt={activeReview.name}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover ring-2 ring-purple-500 shadow-sm"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover ring-2 ring-blue-500 shadow-sm"
             />
             <div>
               <div className="flex items-center gap-1">
                 <h4 className="text-xs sm:text-sm font-bold text-[#1a0b3b] dark:text-white">
                   {activeReview.name}
                 </h4>
-                <BadgeCheck size={13} className="text-purple-600" />
+                <BadgeCheck size={13} className="text-blue-600" />
               </div>
               <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium">
                 {activeReview.role}
               </p>
-              <div className="flex items-center gap-0.5 mt-0.5 text-purple-600">
+              <div className="flex items-center gap-0.5 mt-0.5 text-blue-600">
                 {Array.from({ length: 5 }, (_, i) => (
-                  <Star key={i} className="w-2.5 h-2.5 fill-purple-600 text-purple-600" />
+                  <Star key={i} className="w-2.5 h-2.5 fill-blue-600 text-blue-600" />
                 ))}
               </div>
             </div>

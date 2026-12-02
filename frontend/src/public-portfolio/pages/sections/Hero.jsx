@@ -91,11 +91,11 @@ function Hero({ content }) {
   return (
     <section
       id="home"
-      className="w-full min-h-[calc(100vh-5rem)] h-[calc(100vh-5rem)] bg-white dark:bg-[#1a1a2e] text-slate-900 dark:text-white transition-colors duration-300 relative select-none"
+      className="w-full min-h-[calc(100dvh-4rem)] lg:min-h-[calc(100vh-5rem)] lg:h-[calc(100vh-5rem)] bg-white dark:bg-[#1a1a2e] text-slate-900 dark:text-white transition-colors duration-300 relative select-none flex flex-col justify-between overflow-hidden"
       aria-label="Hero section"
     >
       {/* ── True 3D Home Scene: 3D Workstation, 3D Extruded Title & 3D Background Curves ── */}
-      <div className="absolute inset-0 z-10 w-full h-full">
+      <div className="relative lg:absolute lg:inset-0 z-10 w-full h-[56dvh] min-h-[340px] sm:h-[62dvh] sm:min-h-[420px] lg:h-full">
         <WebGLErrorBoundary fallback={
           <div className="w-full h-full flex flex-col items-center justify-center text-center px-4">
             <h1 className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white mb-4 tracking-tight">
@@ -121,10 +121,73 @@ function Hero({ content }) {
         </WebGLErrorBoundary>
       </div>
 
-      {/* ── Zone 2: 3D Side Action Buttons Flanking Workstation ── */}
+      {/* ── Mobile & Tablet Clear Dual Action Buttons (Always visible with full labels below 3D monitor) ── */}
+      {(leftBtn.visible !== false || rightBtn.visible !== false) && (
+        <div className="lg:hidden relative z-20 w-full px-4 pb-6 pt-2 flex flex-wrap items-center justify-center gap-3 sm:gap-4 pointer-events-auto">
+          {leftBtn.visible !== false && (
+            <motion.button
+              onClick={scrollToWork}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              whileTap={{ scale: 0.96 }}
+              className="group flex-1 min-w-[148px] max-w-[230px] flex items-center justify-between gap-2.5 px-3.5 py-3 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200 dark:border-white/15 text-slate-900 dark:text-white shadow-lg cursor-pointer"
+              aria-label={leftBtn.text || 'View Work and Projects'}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white flex items-center justify-center shadow-md shadow-[#0284c7]/30">
+                  <LeftIcon size={17} />
+                </div>
+                <div className="text-left min-w-0">
+                  <span className="block text-[9px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                    {leftBtn.subtitle || 'Portfolio'}
+                  </span>
+                  <span className="block text-xs sm:text-sm font-extrabold tracking-tight truncate">
+                    {leftBtn.text || 'View Work'}
+                  </span>
+                </div>
+              </div>
+              <div className="w-6 h-6 shrink-0 rounded-lg bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                <ArrowRight size={13} />
+              </div>
+            </motion.button>
+          )}
+
+          {rightBtn.visible !== false && (
+            <motion.button
+              onClick={scrollToContact}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              whileTap={{ scale: 0.96 }}
+              className="group flex-1 min-w-[148px] max-w-[230px] flex items-center justify-between gap-2.5 px-3.5 py-3 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200 dark:border-white/15 text-slate-900 dark:text-white shadow-lg cursor-pointer"
+              aria-label={rightBtn.text || 'Contact Desalegn'}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shadow-md shadow-emerald-500/30">
+                  <RightIcon size={17} />
+                </div>
+                <div className="text-left min-w-0">
+                  <span className="block text-[9px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+                    {rightBtn.subtitle || 'Get In Touch'}
+                  </span>
+                  <span className="block text-xs sm:text-sm font-extrabold tracking-tight truncate">
+                    {rightBtn.text || 'Contact Me'}
+                  </span>
+                </div>
+              </div>
+              <div className="w-6 h-6 shrink-0 rounded-lg bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                <ArrowRight size={13} />
+              </div>
+            </motion.button>
+          )}
+        </div>
+      )}
+
+      {/* ── Zone 2 (Desktop lg+): 3D Side Action Buttons Flanking Workstation ── */}
       {/* Left 3D Button: Work / Projects */}
       {leftBtn.visible !== false && (
-        <div className="absolute left-4 sm:left-8 md:left-14 top-1/2 -translate-y-1/2 z-20 pointer-events-auto">
+        <div className="hidden lg:block absolute left-6 xl:left-14 top-[54%] -translate-y-1/2 z-20 pointer-events-auto">
           <motion.button
             onClick={scrollToWork}
             initial={{ opacity: 0, x: -40 }}
@@ -132,7 +195,7 @@ function Hero({ content }) {
             transition={{ duration: 0.7, delay: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
             whileHover={{ scale: 1.06, x: 3, rotateY: 5 }}
             whileTap={{ scale: 0.95 }}
-            className="group relative flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 text-slate-900 dark:text-white cursor-pointer select-none transition-all duration-300"
+            className="group relative flex items-center gap-3 px-4 xl:px-5 py-3.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 text-slate-900 dark:text-white cursor-pointer select-none transition-all duration-300"
             style={{
               boxShadow: `
                 0 14px 30px rgba(0, 0, 0, 0.15),
@@ -144,15 +207,15 @@ function Hero({ content }) {
             aria-label={leftBtn.text || 'View Work and Projects'}
           >
             {/* 3D Icon Block */}
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white flex items-center justify-center shadow-md shadow-[#6C2BFF]/30 group-hover:rotate-[-6deg] transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white flex items-center justify-center shadow-md shadow-[#0284c7]/30 group-hover:rotate-[-6deg] transition-transform">
               <LeftIcon size={18} />
             </div>
 
-            <div className="text-left hidden sm:block">
+            <div className="text-left">
               <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {leftBtn.subtitle || 'Portfolio'}
               </span>
-              <span className="block text-xs sm:text-sm font-extrabold tracking-tight group-hover:text-[#6C2BFF] dark:group-hover:text-[#A78BFA] transition-colors">
+              <span className="block text-sm font-extrabold tracking-tight group-hover:text-[#0284c7] dark:group-hover:text-[#38bdf8] transition-colors">
                 {leftBtn.text || 'View Work'}
               </span>
             </div>
@@ -166,7 +229,7 @@ function Hero({ content }) {
 
       {/* Right 3D Button: Contact */}
       {rightBtn.visible !== false && (
-        <div className="absolute right-4 sm:right-8 md:right-14 top-1/2 -translate-y-1/2 z-20 pointer-events-auto">
+        <div className="hidden lg:block absolute right-6 xl:right-14 top-[54%] -translate-y-1/2 z-20 pointer-events-auto">
           <motion.button
             onClick={scrollToContact}
             initial={{ opacity: 0, x: 40 }}
@@ -174,7 +237,7 @@ function Hero({ content }) {
             transition={{ duration: 0.7, delay: 0.4, type: 'spring', stiffness: 200, damping: 20 }}
             whileHover={{ scale: 1.06, x: -3, rotateY: -5 }}
             whileTap={{ scale: 0.95 }}
-            className="group relative flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-3.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 text-slate-900 dark:text-white cursor-pointer select-none transition-all duration-300"
+            className="group relative flex items-center gap-3 px-4 xl:px-5 py-3.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 text-slate-900 dark:text-white cursor-pointer select-none transition-all duration-300"
             style={{
               boxShadow: `
                 0 14px 30px rgba(0, 0, 0, 0.15),
@@ -186,20 +249,20 @@ function Hero({ content }) {
             aria-label={rightBtn.text || 'Contact Desalegn'}
           >
             <div className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-white/10 flex items-center justify-center text-slate-600 dark:text-slate-300 group-hover:-translate-x-0.5 transition-transform">
-              <ArrowLeft size={13} className="rotate-180 sm:rotate-0" />
+              <ArrowLeft size={13} />
             </div>
 
-            <div className="text-right hidden sm:block">
+            <div className="text-right">
               <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {rightBtn.subtitle || 'Get In Touch'}
               </span>
-              <span className="block text-xs sm:text-sm font-extrabold tracking-tight group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
+              <span className="block text-sm font-extrabold tracking-tight group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors">
                 {rightBtn.text || 'Contact Me'}
               </span>
             </div>
 
             {/* 3D Icon Block */}
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shadow-md shadow-emerald-500/30 group-hover:rotate-[6deg] transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shadow-md shadow-emerald-500/30 group-hover:rotate-[6deg] transition-transform">
               <RightIcon size={18} />
             </div>
           </motion.button>

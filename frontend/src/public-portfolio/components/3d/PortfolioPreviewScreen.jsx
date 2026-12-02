@@ -20,8 +20,8 @@ const C = {
   nav: 'rgba(10,10,22,0.85)',
   text: '#f8fafc',
   muted: '#9aa3b5',
-  accent: '#6366f1',
-  accentSoft: '#818cf8',
+  accent: '#0284c7',
+  accentSoft: '#38bdf8',
   cyan: '#22d3ee',
   panel: 'rgba(255,255,255,0.05)',
   border: 'rgba(255,255,255,0.08)',
@@ -66,7 +66,7 @@ function drawBackground(ctx) {
   ctx.fillRect(0, 0, W, H)
 
   const g = ctx.createRadialGradient(W * 0.72, H * 0.42, 40, W * 0.72, H * 0.42, 520)
-  g.addColorStop(0, 'rgba(99,102,241,0.28)')
+  g.addColorStop(0, 'rgba(2, 132, 199,0.28)')
   g.addColorStop(0.5, 'rgba(59,130,246,0.08)')
   g.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = g
@@ -180,7 +180,7 @@ function drawGlobe(ctx, t) {
   const r = 170
 
   ctx.save()
-  ctx.shadowColor = 'rgba(99,102,241,0.7)'
+  ctx.shadowColor = 'rgba(2, 132, 199,0.7)'
   ctx.shadowBlur = 70
   ctx.beginPath()
   ctx.arc(cx, cy, r, 0, Math.PI * 2)
@@ -197,7 +197,7 @@ function drawGlobe(ctx, t) {
   ctx.arc(cx, cy, r, 0, Math.PI * 2)
   ctx.clip()
 
-  ctx.strokeStyle = 'rgba(129,140,248,0.28)'
+  ctx.strokeStyle = 'rgba(56, 189, 248,0.28)'
   ctx.lineWidth = 1
   for (let i = -3; i <= 3; i++) {
     const y = cy + (i * r) / 3.6
@@ -239,7 +239,7 @@ function drawGlobe(ctx, t) {
 
   ctx.beginPath()
   ctx.arc(cx, cy, r + 1, 0, Math.PI * 2)
-  ctx.strokeStyle = 'rgba(129,140,248,0.55)'
+  ctx.strokeStyle = 'rgba(56, 189, 248,0.55)'
   ctx.lineWidth = 1.5
   ctx.stroke()
   ctx.lineWidth = 1
@@ -255,7 +255,7 @@ function drawGlobe(ctx, t) {
     roundRect(ctx, bx - 18, by - 18, 36, 36, 10)
     ctx.fillStyle = 'rgba(15,15,35,0.9)'
     ctx.fill()
-    ctx.strokeStyle = 'rgba(129,140,248,0.6)'
+    ctx.strokeStyle = 'rgba(56, 189, 248,0.6)'
     ctx.stroke()
     ctx.strokeStyle = C.text
     ctx.lineWidth = 2

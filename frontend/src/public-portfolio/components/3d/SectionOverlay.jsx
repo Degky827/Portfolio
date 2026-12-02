@@ -16,7 +16,7 @@ const SECTION_CONFIG = {
   home: {
     icon: Home,
     label: 'Home',
-    color: '#6366f1',
+    color: '#0284c7',
     Component: Hero,
     seoTitle: 'Home - Portfolio',
     seoDescription: 'Welcome to my developer portfolio.',
@@ -24,7 +24,7 @@ const SECTION_CONFIG = {
   about: {
     icon: Monitor,
     label: 'About Me',
-    color: '#8b5cf6',
+    color: '#0ea5e9',
     Component: About,
     seoTitle: 'About - Portfolio',
     seoDescription: 'Learn about my background, education, and professional journey.',
@@ -48,7 +48,7 @@ const SECTION_CONFIG = {
   projects: {
     icon: Cpu,
     label: 'Projects',
-    color: '#6366f1',
+    color: '#0284c7',
     Component: Projects,
     seoTitle: 'Projects - Portfolio',
     seoDescription: 'View my web and mobile development projects.',
@@ -64,7 +64,7 @@ const SECTION_CONFIG = {
   contact: {
     icon: Volume2,
     label: 'Get In Touch',
-    color: '#a78bfa',
+    color: '#38bdf8',
     Component: Contact,
     seoTitle: 'Contact - Portfolio',
     seoDescription: 'Get in touch with me for collaborations and inquiries.',
@@ -72,7 +72,7 @@ const SECTION_CONFIG = {
   cv: {
     icon: FileText,
     label: 'CV / Resume',
-    color: '#4F46E5',
+    color: '#0369a1',
     Component: CVPage,
     seoTitle: 'CV - Desalegn Kasaye',
     seoDescription: 'Professional CV of Desalegn Kasaye, Full-Stack Developer.',

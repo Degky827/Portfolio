@@ -183,7 +183,7 @@ export default function Navbar() {
                   {b.path ? (
                     <Link
                       to={b.path}
-                      className="text-gray-900 dark:text-white font-medium truncate hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                      className="text-gray-900 dark:text-white font-medium truncate hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
                     >
                       {b.label}
                     </Link>
@@ -244,11 +244,11 @@ export default function Navbar() {
                 aria-expanded={dropdownOpen}
               >
                 {getMediaUrl(user?.avatar) ? (
-                  <img src={getMediaUrl(user.avatar)} alt="" className="w-7 h-7 rounded-lg object-cover shadow-md shadow-indigo-500/20" />
+                  <img src={getMediaUrl(user.avatar)} alt="" className="w-7 h-7 rounded-lg object-cover shadow-md shadow-sky-500/20" />
                 ) : (
                   <motion.div
                     whileHover={{ scale: 1.05 }}
-                    className="w-7 h-7 rounded-lg bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center"
+                    className="w-7 h-7 rounded-lg bg-sky-600 text-white text-[10px] font-black flex items-center justify-center"
                   >
                     {user?.displayName?.charAt(0).toUpperCase() || user?.name?.charAt(0).toUpperCase() || 'D'}
                   </motion.div>
@@ -275,11 +275,11 @@ export default function Navbar() {
                       <div className="px-4 py-4 border-b border-gray-100/60 dark:border-slate-800/60">
                         <div className="flex items-center gap-3">
                           {getMediaUrl(user?.avatar) ? (
-                            <img src={getMediaUrl(user.avatar)} alt="" className="w-10 h-10 rounded-xl object-cover shadow-md shadow-indigo-500/20" />
+                            <img src={getMediaUrl(user.avatar)} alt="" className="w-10 h-10 rounded-xl object-cover shadow-md shadow-sky-500/20" />
                           ) : (
                             <motion.div
                               whileHover={{ scale: 1.05 }}
-                              className="w-10 h-10 rounded-xl bg-indigo-600 text-white text-sm font-black flex items-center justify-center"
+                              className="w-10 h-10 rounded-xl bg-sky-600 text-white text-sm font-black flex items-center justify-center"
                             >
                               {user?.displayName?.charAt(0).toUpperCase() || user?.name?.charAt(0).toUpperCase() || 'D'}
                             </motion.div>
@@ -292,7 +292,7 @@ export default function Navbar() {
                             <motion.span
                               initial={{ scale: 0.9 }}
                               animate={{ scale: 1 }}
-                              className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 capitalize"
+                              className="inline-block mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 capitalize"
                             >
                               {user?.role?.replace('_', ' ') || 'Admin'}
                             </motion.span>
@@ -385,7 +385,7 @@ export default function Navbar() {
                         onMouseEnter={() => { selectedIndexRef.current = i }}
                         className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left transition-colors ${
                           i === selectedIndexRef.current
-                            ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                            ? 'bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400'
                             : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50/50 dark:hover:bg-slate-800/50'
                         }`}
                       >

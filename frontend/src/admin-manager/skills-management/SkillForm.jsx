@@ -6,12 +6,15 @@ import { createSkill, updateSkill, getSkill } from '../../shared/services/skillS
 import { getCategories } from '../../shared/services/categoryService'
 import ImageUpload from '../shared/ImageUpload'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applySkillFields } from '../shared/aiFieldMappers'
 
 const FIXED_CATEGORIES = [
-  { title: 'Frontend Development', color: '#6366f1' },
+  { title: 'Frontend Development', color: '#0284c7' },
   { title: 'Backend Development', color: '#10b981' },
   { title: 'Mobile Development', color: '#3b82f6' },
-  { title: 'Networking', color: '#8b5cf6' },
+  { title: 'Networking', color: '#0ea5e9' },
   { title: 'Tools', color: '#ef4444' },
   { title: 'Certificates', color: '#14b8a6' },
 ]
@@ -50,6 +53,19 @@ export default function SkillForm() {
   const isCert = form.category?.toLowerCase() === 'certificates'
   const selectedCat = categories.find((c) => c.title === form.category)
 
+  useAdminAIForm({
+    featureType: 'skill',
+    label: 'Skill Form',
+    getCurrentValues: () => ({ name: form.name, category: form.category }),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) setForm((p) => ({ ...p, icon: url }))
+    },
+    onApplyFields: (fields) => {
+      setForm((prev) => applySkillFields(prev, fields, categories))
+      setErrors({})
+    },
+  })
+
   useEffect(() => {
     ;(async () => {
       try {
@@ -58,7 +74,7 @@ export default function SkillForm() {
         if (fetched.length > 0) {
           setCategories(fetched.map((c) => ({
             title: c.name || c.title,
-            color: c.color || '#6366f1',
+            color: c.color || '#0284c7',
           })))
         }
       } catch {
@@ -173,6 +189,21 @@ export default function SkillForm() {
           {serverError}
         </div>
       )}
+
+      <div className="mb-6">
+        <AdminAIFillBar
+          featureType="skill"
+          titleValue={form.name}
+          imageUrl={form.icon}
+          currentValues={{ name: form.name, category: form.category }}
+          uploadFolder="certificates"
+          onImageUploaded={(url) => setForm((p) => ({ ...p, icon: url }))}
+          onApplyFields={(fields) => {
+            setForm((prev) => applySkillFields(prev, fields, categories))
+            setErrors({})
+          }}
+        />
+      </div>
 
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

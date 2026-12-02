@@ -6,7 +6,7 @@ import {
   Sun, Moon, Globe, Download, ExternalLink,
   Copy, ToggleLeft, ToggleRight, Edit2, Sliders,
   Check, FileText, Smartphone, Monitor, Palette,
-  ArrowUpRight, Link2, Sparkles, AlertCircle
+  ArrowUpRight, Link2, Sparkles, AlertCircle, RotateCcw
 } from 'lucide-react'
 import PageHeader from '../shared/PageHeader'
 import Toast from '../shared/Toast'
@@ -14,7 +14,7 @@ import ConfirmModal from '../shared/ConfirmModal'
 import MediaPicker from '../shared/MediaPicker'
 import {
   getNavigation, createNavigation, updateNavigation, deleteNavigation, reorderNavigation,
-  getNavbarSettings, updateNavbarSettings,
+  getNavbarSettings, updateNavbarSettings, resetNavbarColors,
 } from '../../shared/services/navigationService'
 import { updateSiteSettings } from '../../shared/services/siteSettingsService'
 import api, { getMediaUrl } from '../../shared/services/api'
@@ -57,7 +57,7 @@ function FormInput({ value, onChange, placeholder, type = 'text', className = ''
       onChange={onChange}
       placeholder={placeholder}
       required={required}
-      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30 transition-all ${className}`}
+      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 transition-all ${className}`}
     />
   )
 }
@@ -67,7 +67,7 @@ function FormSelect({ value, onChange, options, className = '' }) {
     <select
       value={value ?? ''}
       onChange={onChange}
-      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#6C2BFF]/30 transition-all ${className}`}
+      className={`w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30 transition-all ${className}`}
     >
       {options.map((opt) => (
         <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -89,7 +89,7 @@ function FormToggle({ value, onChange, label, description }) {
         aria-checked={value}
         onClick={() => onChange(!value)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(!value) } }}
-        className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 ${value ? 'bg-[#6C2BFF]' : 'bg-gray-300 dark:bg-slate-700'}`}
+        className={`relative w-10 h-5.5 rounded-full transition-colors shrink-0 ${value ? 'bg-[#0284c7]' : 'bg-gray-300 dark:bg-slate-700'}`}
       >
         <motion.div
           animate={{ x: value ? 20 : 2 }}
@@ -101,18 +101,58 @@ function FormToggle({ value, onChange, label, description }) {
   )
 }
 
-function ColorPickerRow({ label, value, onChange, fallback = '#6C2BFF' }) {
+const DEFAULT_NAVBAR_COLORS = {
+  useDefaultColors: true,
+  transparent: false,
+  bgColor: '#ffffff',
+  textColor: '#1f2937',
+  hoverColor: '#0284c7',
+  activeLinkColor: '#0284c7',
+  drawerBgColor: '#ffffff',
+  hamburgerColor: '#374151',
+  lightTheme: {
+    bgColor: '#ffffff',
+    textColor: '#1f2937',
+    hoverColor: '#0284c7',
+  },
+  darkTheme: {
+    bgColor: '#0f172a',
+    textColor: '#e2e8f0',
+    hoverColor: '#0ea5e9',
+  },
+}
+
+function ColorPickerRow({ label, value, onChange, fallback = '#0284c7', onReset }) {
+  const current = value || fallback
+  const colorInputValue = /^#[0-9a-fA-F]{6}$/.test(current) ? current : fallback
   return (
-    <div className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800">
-      <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">{label}</span>
-      <div className="flex items-center gap-2">
+    <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/40 border border-gray-100 dark:border-slate-800">
+      <span className="text-xs font-semibold text-gray-700 dark:text-gray-300 truncate">{label}</span>
+      <div className="flex items-center gap-2 shrink-0">
         <input
           type="color"
-          value={value || fallback}
+          value={colorInputValue}
           onChange={(e) => onChange(e.target.value)}
           className="w-8 h-8 rounded-lg border-0 cursor-pointer bg-transparent"
+          aria-label={label}
         />
-        <span className="font-mono text-[11px] text-gray-500 uppercase">{value || fallback}</span>
+        <input
+          type="text"
+          value={current}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-20 px-2 py-1 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-mono text-[11px] text-gray-700 dark:text-gray-200 uppercase focus:outline-none focus:ring-2 focus:ring-[#0284c7]/30"
+          aria-label={`${label} hex`}
+        />
+        {onReset && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="p-1 rounded-md text-gray-400 hover:text-[#0284c7] hover:bg-white dark:hover:bg-slate-700 transition-colors"
+            title={`Reset to ${fallback}`}
+          >
+            <RotateCcw size={12} />
+          </button>
+        )}
       </div>
     </div>
   )
@@ -129,6 +169,8 @@ export default function NavigationManagement() {
   const [toast, setToast] = useState(null)
   const [activeTab, setActiveTab] = useState('menu-items')
   const [previewMode, setPreviewMode] = useState('desktop') // 'desktop' or 'mobile'
+  const [previewTheme, setPreviewTheme] = useState('light') // 'light' or 'dark'
+  const [resettingColors, setResettingColors] = useState(false)
 
   // Modals & Pickers
   const [showItemModal, setShowItemModal] = useState(false)
@@ -187,6 +229,61 @@ export default function NavigationManagement() {
       ...prev,
       [key]: value,
     }))
+  }
+
+  // Update a color setting and automatically mark custom colors active
+  const handleUpdateColor = (key, value) => {
+    setSettings((prev) => {
+      const next = {
+        ...prev,
+        useDefaultColors: false,
+        [key]: value,
+      }
+      if (key === 'bgColor') {
+        next.lightTheme = { ...(prev?.lightTheme || {}), bgColor: value }
+      } else if (key === 'textColor') {
+        next.lightTheme = { ...(prev?.lightTheme || {}), textColor: value }
+      } else if (key === 'hoverColor') {
+        next.lightTheme = { ...(prev?.lightTheme || {}), hoverColor: value }
+      }
+      return next
+    })
+  }
+
+  const handleUpdateThemeColor = (themeKey, prop, value) => {
+    setSettings((prev) => {
+      const updatedTheme = { ...(prev?.[themeKey] || {}), [prop]: value }
+      const next = {
+        ...prev,
+        useDefaultColors: false,
+        [themeKey]: updatedTheme,
+      }
+      if (themeKey === 'lightTheme') {
+        if (prop === 'bgColor') next.bgColor = value
+        if (prop === 'textColor') next.textColor = value
+        if (prop === 'hoverColor') next.hoverColor = value
+      }
+      return next
+    })
+  }
+
+  const handleResetColorsToDefault = async () => {
+    setResettingColors(true)
+    try {
+      const res = await resetNavbarColors()
+      if (res?.settings) {
+        setSettings(res.settings)
+      } else {
+        setSettings((prev) => ({ ...prev, ...DEFAULT_NAVBAR_COLORS }))
+      }
+      refreshSettings()
+      setToast({ message: 'Navbar colors reset to default', type: 'success' })
+    } catch {
+      setSettings((prev) => ({ ...prev, ...DEFAULT_NAVBAR_COLORS }))
+      setToast({ message: 'Navbar colors restored to defaults (click Save Configuration to persist)', type: 'info' })
+    } finally {
+      setResettingColors(false)
+    }
   }
 
   // Save Settings
@@ -335,7 +432,7 @@ export default function NavigationManagement() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <RefreshCw size={28} className="animate-spin text-[#6C2BFF] mb-3" />
+        <RefreshCw size={28} className="animate-spin text-[#0284c7] mb-3" />
         <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">Loading Navigation Studio...</p>
       </div>
     )
@@ -382,7 +479,7 @@ export default function NavigationManagement() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold">
               <Layout size={18} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
@@ -397,7 +494,7 @@ export default function NavigationManagement() {
         <button
           onClick={handleSaveSettings}
           disabled={saving}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#6C2BFF] to-[#8B5CF6] hover:opacity-95 shadow-md shadow-[#6C2BFF]/25 transition-all disabled:opacity-50 self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#0284c7] to-[#0ea5e9] hover:opacity-95 shadow-md shadow-[#0284c7]/25 transition-all disabled:opacity-50 self-start sm:self-auto"
         >
           {saving ? <RefreshCw size={14} className="animate-spin" /> : <Save size={14} />}
           <span>{saving ? 'Saving Changes...' : 'Save Configuration'}</span>
@@ -408,90 +505,145 @@ export default function NavigationManagement() {
       <div className="rounded-3xl bg-white dark:bg-slate-900 border border-gray-200/80 dark:border-slate-800/80 p-5 shadow-sm space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-wider">
-            <Sparkles size={13} className="text-[#6C2BFF]" />
+            <Sparkles size={13} className="text-[#0284c7]" />
             <span>Interactive Live Header Preview</span>
           </div>
 
-          <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-semibold">
-            <button
-              onClick={() => setPreviewMode('desktop')}
-              className={`p-1.5 rounded-md transition-all ${
-                previewMode === 'desktop' ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs' : 'text-gray-400'
-              }`}
-              title="Desktop preview"
-            >
-              <Monitor size={14} />
-            </button>
-            <button
-              onClick={() => setPreviewMode('mobile')}
-              className={`p-1.5 rounded-md transition-all ${
-                previewMode === 'mobile' ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs' : 'text-gray-400'
-              }`}
-              title="Mobile preview"
-            >
-              <Smartphone size={14} />
-            </button>
+          <div className="flex items-center gap-2">
+            {/* Light / Dark Preview Toggle */}
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setPreviewTheme('light')}
+                className={`p-1.5 rounded-md transition-all ${
+                  previewTheme === 'light' ? 'bg-white dark:bg-slate-900 text-amber-500 shadow-xs' : 'text-gray-400'
+                }`}
+                title="Light theme preview"
+              >
+                <Sun size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewTheme('dark')}
+                className={`p-1.5 rounded-md transition-all ${
+                  previewTheme === 'dark' ? 'bg-white dark:bg-slate-900 text-sky-400 shadow-xs' : 'text-gray-400'
+                }`}
+                title="Dark theme preview"
+              >
+                <Moon size={14} />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1 bg-gray-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setPreviewMode('desktop')}
+                className={`p-1.5 rounded-md transition-all ${
+                  previewMode === 'desktop' ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs' : 'text-gray-400'
+                }`}
+                title="Desktop preview"
+              >
+                <Monitor size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewMode('mobile')}
+                className={`p-1.5 rounded-md transition-all ${
+                  previewMode === 'mobile' ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs' : 'text-gray-400'
+                }`}
+                title="Mobile preview"
+              >
+                <Smartphone size={14} />
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Live Mock Render */}
-        <div className="p-3 bg-gray-100/70 dark:bg-slate-950 rounded-2xl border border-gray-200/60 dark:border-slate-800 overflow-x-auto">
-          <div
-            className={`mx-auto bg-white dark:bg-slate-900 rounded-xl px-5 py-3 border border-gray-200/80 dark:border-slate-800 shadow-xs flex items-center justify-between transition-all ${
-              previewMode === 'mobile' ? 'max-w-sm' : 'w-full'
-            }`}
-          >
-            {/* Logo Badge Preview */}
-            <div className="flex items-center gap-2.5">
-              {settings?.logo ? (
-                <img
-                  src={getMediaUrl(settings.logo)}
-                  alt="Logo"
-                  className="w-8 h-8 rounded-lg object-contain"
-                />
-              ) : (
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white font-extrabold text-xs flex items-center justify-center">
-                  {(settings?.brandName || 'D').charAt(0)}
-                </div>
-              )}
-              <span className="text-xs font-extrabold text-gray-900 dark:text-white tracking-tight">
-                {settings?.brandName || 'DESALEGN KASAYE'}
-              </span>
-            </div>
-
-            {/* Menu Links Preview */}
-            {previewMode === 'desktop' ? (
-              <div className="flex items-center gap-5 text-xs font-semibold text-gray-600 dark:text-gray-300">
-                {navItems.filter((i) => i.visible).map((item, idx) => (
-                  <span
-                    key={item._id || idx}
-                    className="hover:text-[#6C2BFF] cursor-default flex items-center gap-1"
-                  >
-                    {item.title}
-                    {item.isExternal && <ArrowUpRight size={10} className="text-gray-400" />}
+        {(() => {
+          const isDarkPreview = previewTheme === 'dark'
+          const useDefaults = settings?.useDefaultColors !== false
+          const previewBg = settings?.transparent
+            ? 'transparent'
+            : useDefaults
+              ? (isDarkPreview ? '#0f172a' : '#ffffff')
+              : (isDarkPreview
+                  ? (settings?.darkTheme?.bgColor || '#0f172a')
+                  : (settings?.lightTheme?.bgColor || settings?.bgColor || '#ffffff'))
+          const previewText = useDefaults
+            ? (isDarkPreview ? '#e2e8f0' : '#1f2937')
+            : (isDarkPreview
+                ? (settings?.darkTheme?.textColor || '#e2e8f0')
+                : (settings?.lightTheme?.textColor || settings?.textColor || '#1f2937'))
+          const previewActive = settings?.activeLinkColor || '#0284c7'
+          return (
+            <div className={`p-3 rounded-2xl border border-gray-200/60 dark:border-slate-800 overflow-x-auto ${isDarkPreview ? 'bg-slate-950' : 'bg-gray-100/70'}`}>
+              <div
+                className={`mx-auto rounded-xl px-5 py-3 border border-gray-200/80 dark:border-slate-800 shadow-xs flex items-center justify-between transition-all ${
+                  previewMode === 'mobile' ? 'max-w-sm' : 'w-full'
+                }`}
+                style={{ backgroundColor: previewBg, color: previewText }}
+              >
+                {/* Logo Badge Preview */}
+                <div className="flex items-center gap-2.5">
+                  {settings?.logo ? (
+                    <img
+                      src={getMediaUrl(settings.logo)}
+                      alt="Logo"
+                      className="w-8 h-8 rounded-lg object-contain"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white font-extrabold text-xs flex items-center justify-center">
+                      {(settings?.brandName || 'D').charAt(0)}
+                    </div>
+                  )}
+                  <span className="text-xs font-extrabold tracking-tight" style={{ color: previewText }}>
+                    {settings?.brandName || 'DESALEGN KASAYE'}
                   </span>
-                ))}
-              </div>
-            ) : null}
-
-            {/* Resume Button Preview */}
-            <div className="flex items-center gap-2">
-              {settings?.resumeEnabled !== false && (
-                <span className="px-3 py-1.5 rounded-full text-[11px] font-bold text-white bg-gradient-to-r from-[#6C2BFF] to-[#8B5CF6] shadow-xs flex items-center gap-1">
-                  <Download size={11} />
-                  <span>{settings?.resumeText || 'Download CV'}</span>
-                </span>
-              )}
-              {previewMode === 'mobile' && (
-                <div className="p-1.5 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-gray-300">
-                  <div className="w-4 h-0.5 bg-current mb-1 rounded-full" />
-                  <div className="w-4 h-0.5 bg-current mb-1 rounded-full" />
-                  <div className="w-3 h-0.5 bg-current rounded-full" />
                 </div>
-              )}
+
+                {/* Menu Links Preview */}
+                {previewMode === 'desktop' ? (
+                  <div className="flex items-center gap-5 text-xs font-semibold">
+                    {navItems.filter((i) => i.visible).map((item, idx) => (
+                      <span
+                        key={item._id || idx}
+                        className="cursor-default flex items-center gap-1"
+                        style={{ color: idx === 0 ? previewActive : previewText }}
+                      >
+                        {item.title}
+                        {item.isExternal && <ArrowUpRight size={10} style={{ opacity: 0.7 }} />}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+
+                {/* Resume Button Preview */}
+                <div className="flex items-center gap-2">
+                  {settings?.resumeEnabled !== false && (
+                    <span
+                      className="px-3 py-1.5 rounded-full text-[11px] font-bold shadow-xs flex items-center gap-1"
+                      style={{
+                        backgroundColor: settings?.resumeBgColor || '#0284c7',
+                        color: settings?.resumeTextColor || '#ffffff',
+                      }}
+                    >
+                      <Download size={11} />
+                      <span>{settings?.resumeText || 'Download CV'}</span>
+                    </span>
+                  )}
+                  {previewMode === 'mobile' && (
+                    <div className="p-1.5 rounded-lg bg-black/10 dark:bg-white/10" style={{ color: previewText }}>
+                      <div className="w-4 h-0.5 bg-current mb-1 rounded-full" />
+                      <div className="w-4 h-0.5 bg-current mb-1 rounded-full" />
+                      <div className="w-3 h-0.5 bg-current rounded-full" />
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          )
+        })()}
       </div>
 
       {/* ──────────────── 3. TABS NAVIGATION ──────────────── */}
@@ -505,7 +657,7 @@ export default function NavigationManagement() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl transition-all whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#6C2BFF] text-white shadow-sm shadow-[#6C2BFF]/25'
+                  ? 'bg-[#0284c7] text-white shadow-sm shadow-[#0284c7]/25'
                   : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-400 border border-gray-200/80 dark:border-slate-800 hover:text-gray-900 dark:hover:text-white'
               }`}
             >
@@ -532,7 +684,7 @@ export default function NavigationManagement() {
 
               <button
                 onClick={openAddModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C2BFF] hover:bg-[#6C2BFF]/90 transition-all shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-[#0284c7] hover:bg-[#0284c7]/90 transition-all shadow-xs"
               >
                 <Plus size={14} />
                 <span>Add Link</span>
@@ -546,7 +698,7 @@ export default function NavigationManagement() {
                   <motion.div
                     key={item._id || idx}
                     layout
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-200/60 dark:border-slate-800 hover:border-[#6C2BFF]/30 transition-all"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-200/60 dark:border-slate-800 hover:border-[#0284c7]/30 transition-all"
                   >
                     {/* Left: Reorder Arrows + Title + URL */}
                     <div className="flex items-center gap-3 min-w-0">
@@ -555,7 +707,7 @@ export default function NavigationManagement() {
                         <button
                           onClick={() => handleMoveItem(idx, -1)}
                           disabled={idx === 0}
-                          className="p-1 rounded text-gray-400 hover:text-[#6C2BFF] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                          className="p-1 rounded text-gray-400 hover:text-[#0284c7] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
                           title="Move up"
                         >
                           <ChevronUp size={13} />
@@ -563,7 +715,7 @@ export default function NavigationManagement() {
                         <button
                           onClick={() => handleMoveItem(idx, 1)}
                           disabled={idx === navItems.length - 1}
-                          className="p-1 rounded text-gray-400 hover:text-[#6C2BFF] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                          className="p-1 rounded text-gray-400 hover:text-[#0284c7] disabled:opacity-20 hover:bg-white dark:hover:bg-slate-700 transition-colors"
                           title="Move down"
                         >
                           <ChevronDown size={13} />
@@ -613,7 +765,7 @@ export default function NavigationManagement() {
 
                       <button
                         onClick={() => openEditModal(item)}
-                        className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:text-[#6C2BFF] transition-all"
+                        className="p-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-600 dark:text-gray-300 hover:text-[#0284c7] transition-all"
                         title="Edit link"
                       >
                         <Edit2 size={14} />
@@ -635,7 +787,7 @@ export default function NavigationManagement() {
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">No navigation links added yet</p>
                   <button
                     onClick={openAddModal}
-                    className="mt-2 text-xs font-bold text-[#6C2BFF] hover:underline"
+                    className="mt-2 text-xs font-bold text-[#0284c7] hover:underline"
                   >
                     + Add your first menu item
                   </button>
@@ -706,15 +858,27 @@ export default function NavigationManagement() {
       {/* TAB 3: STYLING & APPEARANCE */}
       {activeTab === 'styling' && (
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-gray-200/80 dark:border-slate-800/80 p-6 shadow-sm space-y-6">
-          <div className="pb-3 border-b border-gray-100 dark:border-slate-800">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">Navbar Behavior & Colors</h3>
-            <p className="text-xs text-gray-400 mt-0.5">Positioning, blur effects, and accent highlights</p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100 dark:border-slate-800">
+            <div>
+              <h3 className="text-base font-bold text-gray-900 dark:text-white">Navbar Behavior & Colors</h3>
+              <p className="text-xs text-gray-400 mt-0.5">Background color, text color, accent highlights, and default reset</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleResetColorsToDefault}
+              disabled={resettingColors}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-gray-700 dark:text-gray-200 hover:border-[#0284c7] hover:text-[#0284c7] transition-all disabled:opacity-50 self-start sm:self-auto cursor-pointer"
+            >
+              <RotateCcw size={13} className={resettingColors ? 'animate-spin' : ''} />
+              <span>{resettingColors ? 'Resetting...' : 'Reset to Default'}</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <FormToggle
               label="Sticky on Scroll"
-              description="Navbar remains pinned to the top of the viewport when scrolling"
+              description="Navbar remains pinned to the top when scrolling"
               value={settings?.sticky ?? true}
               onChange={(v) => handleUpdateSetting('sticky', v)}
             />
@@ -724,23 +888,127 @@ export default function NavigationManagement() {
               value={settings?.backdropFilter ?? true}
               onChange={(v) => handleUpdateSetting('backdropFilter', v)}
             />
+            <FormToggle
+              label="Transparent at Top"
+              description="Keep navbar background transparent before scrolling"
+              value={settings?.transparent ?? false}
+              onChange={(v) => handleUpdateSetting('transparent', v)}
+            />
           </div>
 
-          <div className="pt-2 border-t border-gray-100 dark:border-slate-800 space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Color Accents</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <ColorPickerRow
-                label="Primary Brand Accent"
-                value={settings?.hoverColor}
-                onChange={(val) => handleUpdateSetting('hoverColor', val)}
-                fallback="#6C2BFF"
-              />
-              <ColorPickerRow
-                label="Active Link Indicator"
-                value={settings?.activeLinkColor}
-                onChange={(val) => handleUpdateSetting('activeLinkColor', val)}
-                fallback="#6C2BFF"
-              />
+          {/* Default vs Custom Color Mode */}
+          <div className="pt-3 border-t border-gray-100 dark:border-slate-800 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  Color Mode
+                </p>
+                <p className="text-[11px] text-gray-400 mt-0.5">
+                  Use the system default frosted theme or customize background and text colors below
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-gray-100 dark:bg-slate-800 self-start">
+                <button
+                  type="button"
+                  onClick={() => handleUpdateSetting('useDefaultColors', true)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    settings?.useDefaultColors !== false
+                      ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs'
+                      : 'text-gray-500 dark:text-gray-400'
+                  }`}
+                >
+                  Default
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUpdateSetting('useDefaultColors', false)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    settings?.useDefaultColors === false
+                      ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs'
+                      : 'text-gray-500 dark:text-gray-400'
+                  }`}
+                >
+                  Custom Colors
+                </button>
+              </div>
+            </div>
+
+            {/* Light Mode Colors */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                <Sun size={13} className="text-amber-500" />
+                <span>Light Mode Background & Text</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <ColorPickerRow
+                  label="Background Color"
+                  value={settings?.lightTheme?.bgColor || settings?.bgColor}
+                  onChange={(val) => handleUpdateColor('bgColor', val)}
+                  onReset={() => handleUpdateColor('bgColor', '#ffffff')}
+                  fallback="#ffffff"
+                />
+                <ColorPickerRow
+                  label="Text Color"
+                  value={settings?.lightTheme?.textColor || settings?.textColor}
+                  onChange={(val) => handleUpdateColor('textColor', val)}
+                  onReset={() => handleUpdateColor('textColor', '#1f2937')}
+                  fallback="#1f2937"
+                />
+              </div>
+            </div>
+
+            {/* Dark Mode Colors */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
+                <Moon size={13} className="text-sky-400" />
+                <span>Dark Mode Background & Text</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <ColorPickerRow
+                  label="Dark Background Color"
+                  value={settings?.darkTheme?.bgColor}
+                  onChange={(val) => handleUpdateThemeColor('darkTheme', 'bgColor', val)}
+                  onReset={() => handleUpdateThemeColor('darkTheme', 'bgColor', '#0f172a')}
+                  fallback="#0f172a"
+                />
+                <ColorPickerRow
+                  label="Dark Text Color"
+                  value={settings?.darkTheme?.textColor}
+                  onChange={(val) => handleUpdateThemeColor('darkTheme', 'textColor', val)}
+                  onReset={() => handleUpdateThemeColor('darkTheme', 'textColor', '#e2e8f0')}
+                  fallback="#e2e8f0"
+                />
+              </div>
+            </div>
+
+            {/* Accent & Drawer Colors */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                Accents & Mobile Drawer
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <ColorPickerRow
+                  label="Primary Brand Accent"
+                  value={settings?.hoverColor}
+                  onChange={(val) => handleUpdateColor('hoverColor', val)}
+                  onReset={() => handleUpdateColor('hoverColor', '#0284c7')}
+                  fallback="#0284c7"
+                />
+                <ColorPickerRow
+                  label="Active Link Indicator"
+                  value={settings?.activeLinkColor}
+                  onChange={(val) => handleUpdateColor('activeLinkColor', val)}
+                  onReset={() => handleUpdateColor('activeLinkColor', '#0284c7')}
+                  fallback="#0284c7"
+                />
+                <ColorPickerRow
+                  label="Mobile Drawer Background"
+                  value={settings?.drawerBgColor}
+                  onChange={(val) => handleUpdateColor('drawerBgColor', val)}
+                  onReset={() => handleUpdateColor('drawerBgColor', '#ffffff')}
+                  fallback="#ffffff"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -832,7 +1100,7 @@ export default function NavigationManagement() {
             >
               <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center font-bold">
+                  <div className="w-7 h-7 rounded-lg bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold">
                     <Link2 size={15} />
                   </div>
                   <h3 className="text-base font-bold text-gray-900 dark:text-white">
@@ -860,7 +1128,7 @@ export default function NavigationManagement() {
                           key={preset.sectionId}
                           type="button"
                           onClick={() => handleApplyPreset(preset)}
-                          className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-[#6C2BFF]/10 hover:text-[#6C2BFF] text-[11px] font-bold text-gray-600 dark:text-gray-300 transition-colors"
+                          className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-[#0284c7]/10 hover:text-[#0284c7] text-[11px] font-bold text-gray-600 dark:text-gray-300 transition-colors"
                         >
                           + {preset.title}
                         </button>
@@ -919,7 +1187,7 @@ export default function NavigationManagement() {
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#6C2BFF] hover:bg-[#6C2BFF]/90 transition-all shadow-xs"
+                    className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#0284c7] hover:bg-[#0284c7]/90 transition-all shadow-xs"
                   >
                     {editingItem ? 'Save Changes' : 'Add Link'}
                   </button>

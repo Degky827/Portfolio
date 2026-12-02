@@ -7,7 +7,7 @@ export default function FuturisticButton({
   href,
   icon: Icon,
   label,
-  color = '#6366f1',
+  color = '#0284c7',
   variant = 'ghost',
   onClick,
 }) {

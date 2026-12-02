@@ -51,12 +51,12 @@ const ICON_ANIMATIONS = {
   MONGODB: {
     animate: { y: [0, -4, 0] },
     transition: { duration: 3, repeat: Infinity, ease: 'easeInOut' },
-    glow: '#8b5cf6',
+    glow: '#0ea5e9',
   },
   MONGO: {
     animate: { y: [0, -4, 0] },
     transition: { duration: 3, repeat: Infinity, ease: 'easeInOut' },
-    glow: '#8b5cf6',
+    glow: '#0ea5e9',
   },
   GITHUB: {
     animate: { scale: [1, 1.05, 1] },

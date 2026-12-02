@@ -133,7 +133,7 @@ function SceneIntelligence({ progress, onComplete }) {
       </mesh>
 
       <pointLight color="#06b6d4" intensity={2} distance={10} decay={2} />
-      <pointLight color="#8b5cf6" intensity={1} distance={8} decay={2} position={[3, 3, -2]} />
+      <pointLight color="#0ea5e9" intensity={1} distance={8} decay={2} position={[3, 3, -2]} />
       <pointLight color="#4ade80" intensity={0.5} distance={6} decay={2} position={[-2, -2, 3]} />
     </group>
   )

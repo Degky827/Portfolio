@@ -12,8 +12,8 @@ function HoloGrid() {
 
   const uniforms = useMemo(() => ({
     uTime: { value: 0 },
-    uColorA: { value: new THREE.Color('#8b5cf6') },
-    uColorB: { value: new THREE.Color('#6366f1') },
+    uColorA: { value: new THREE.Color('#0ea5e9') },
+    uColorB: { value: new THREE.Color('#0284c7') },
   }), [])
 
   return (
@@ -79,7 +79,7 @@ function DataStreams() {
       speed: 0.5 + Math.random() * 1.2,
       length: 2 + Math.random() * 3,
       phase: Math.random() * Math.PI * 2,
-      color: i % 2 === 0 ? '#8b5cf6' : '#6366f1',
+      color: i % 2 === 0 ? '#0ea5e9' : '#0284c7',
     })),
     []
   )

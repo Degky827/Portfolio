@@ -75,6 +75,13 @@ const cvContentSchema = new mongoose.Schema(
         proficiency: { type: String, default: '' },
       },
     ],
+    aiMetadata: {
+      lastAnalyzedAt: { type: Date, default: null },
+      source: { type: String, default: '' },
+      trigger: { type: String, default: '' },
+      summaryNote: { type: String, default: '' },
+      recommendations: { type: [String], default: [] },
+    },
   },
   { timestamps: true },
 )

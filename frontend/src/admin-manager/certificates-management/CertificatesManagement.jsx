@@ -12,6 +12,9 @@ import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applyCertificateFields } from '../shared/aiFieldMappers'
 import {
   getCertificates,
   createCertificate,
@@ -28,7 +31,7 @@ const COLOR_PRESETS = [
   { label: 'Teal / Mint', value: '#0d9488' },
   { label: 'Blue / Indigo', value: '#2563eb' },
   { label: 'Amber / Gold', value: '#d97706' },
-  { label: 'Purple / Violet', value: '#7c3aed' },
+  { label: 'Purple / Violet', value: '#0284c7' },
   { label: 'Emerald / Green', value: '#10b981' },
   { label: 'Rose / Pink', value: '#f43f5e' },
 ]
@@ -118,7 +121,7 @@ const initialCategoryState = {
   issuer: '',
   issueDate: '',
   iconType: 'award',
-  badgeColor: '#7c3aed',
+  badgeColor: '#0284c7',
   displayOrder: 5,
 }
 
@@ -161,6 +164,32 @@ export default function CertificatesManagement() {
   // Toast
   const [toast, setToast] = useState(null)
   const showToast = (message, type = 'success') => setToast({ message, type })
+
+  useAdminAIForm({
+    featureType: 'certificate',
+    label: 'Certificate Form',
+    getCurrentValues: () => (isModalOpen ? { title: formData.title, issuer: formData.issuer } : {}),
+    onFileUploaded: (url, file, info) => {
+      if (!url) return
+      const fullUrl = getMediaUrl(url)
+      const isPdf = file?.type === 'application/pdf' || file?.name?.toLowerCase().endsWith('.pdf')
+      setFormData((prev) => ({
+        ...prev,
+        imageUrl: info?.isImage ? fullUrl : prev.imageUrl,
+        fileUrl: !info?.isImage ? fullUrl : prev.fileUrl,
+        fileName: file?.name || prev.fileName,
+        fileType: info?.isImage ? 'image' : (isPdf ? 'pdf' : 'document'),
+      }))
+    },
+    onApplyFields: (fields) => {
+      setFormData((prev) => applyCertificateFields(isModalOpen ? prev : { ...initialFormState, displayOrder: certificates.length + 1 }, fields))
+      if (!isModalOpen) {
+        setEditingCert(null)
+        setIsModalOpen(true)
+      }
+      showToast('AI scanned file & extracted certificate fields! Review and save.')
+    },
+  })
 
   // ── Load Data ──
   const fetchData = useCallback(async () => {
@@ -239,7 +268,7 @@ export default function CertificatesManagement() {
       issuer: cat.issuer || '',
       issueDate: cat.issueDate || '',
       iconType: cat.iconType || 'award',
-      badgeColor: cat.badgeColor || '#7c3aed',
+      badgeColor: cat.badgeColor || '#0284c7',
       displayOrder: cat.displayOrder ?? 5,
     })
     setIsCategoryModalOpen(true)
@@ -673,7 +702,7 @@ export default function CertificatesManagement() {
                         Plaque Card 0{catIdx + 1}
                       </span>
                       {isFifthOrCustom && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
                           Custom Added Card
                         </span>
                       )}
@@ -855,7 +884,7 @@ export default function CertificatesManagement() {
 
               <div className="mb-5">
                 <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <FolderPlus size={18} className="text-purple-600" />
+                  <FolderPlus size={18} className="text-blue-600" />
                   <span>{editingCategory ? 'Edit Card Category' : 'Add New Cards Category'}</span>
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -874,7 +903,7 @@ export default function CertificatesManagement() {
                     value={categoryFormData.title}
                     onChange={(e) => setCategoryFormData({ ...categoryFormData, title: e.target.value })}
                     placeholder="e.g. AI & Machine Learning or Cloud Architecture"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
@@ -888,7 +917,7 @@ export default function CertificatesManagement() {
                       value={categoryFormData.type}
                       onChange={(e) => setCategoryFormData({ ...categoryFormData, type: e.target.value })}
                       placeholder="e.g. Professional Certificate"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                   <div>
@@ -900,7 +929,7 @@ export default function CertificatesManagement() {
                       value={categoryFormData.detail}
                       onChange={(e) => setCategoryFormData({ ...categoryFormData, detail: e.target.value })}
                       placeholder="e.g. Deep Learning & Neural Networks"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                 </div>
@@ -915,7 +944,7 @@ export default function CertificatesManagement() {
                       value={categoryFormData.issuer}
                       onChange={(e) => setCategoryFormData({ ...categoryFormData, issuer: e.target.value })}
                       placeholder="e.g. Google Cloud / DeepMind"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
                   <div>
@@ -925,7 +954,7 @@ export default function CertificatesManagement() {
                     <select
                       value={categoryFormData.iconType}
                       onChange={(e) => setCategoryFormData({ ...categoryFormData, iconType: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       {ICON_PRESETS.map((ic) => (
                         <option key={ic.id} value={ic.id}>
@@ -1014,6 +1043,38 @@ export default function CertificatesManagement() {
               </div>
 
               <form onSubmit={handleSubmitCertificate} className="space-y-4">
+                <AdminAIFillBar
+                  compact
+                  featureType="certificate"
+                  titleValue={formData.title}
+                  imageUrl={formData.imageUrl}
+                  currentValues={{ title: formData.title, issuer: formData.issuer }}
+                  uploadFolder="certificates"
+                  onImageUploaded={(url, file) => {
+                    const fullUrl = getMediaUrl(url)
+                    setFormData((prev) => ({
+                      ...prev,
+                      imageUrl: fullUrl,
+                      fileName: file?.name || prev.fileName,
+                      fileType: 'image',
+                    }))
+                  }}
+                  onDocumentUploaded={(url, file) => {
+                    const fullUrl = getMediaUrl(url)
+                    const isPdf = file?.type === 'application/pdf' || file?.name?.toLowerCase().endsWith('.pdf')
+                    setFormData((prev) => ({
+                      ...prev,
+                      fileUrl: fullUrl,
+                      fileName: file?.name || prev.fileName,
+                      fileType: isPdf ? 'pdf' : 'document',
+                    }))
+                  }}
+                  onApplyFields={(fields) => {
+                    setFormData((prev) => applyCertificateFields(prev, fields))
+                    showToast('AI extracted & predicted certificate fields! Review and save.')
+                  }}
+                />
+
                 {/* Target Plaque Card Category */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">

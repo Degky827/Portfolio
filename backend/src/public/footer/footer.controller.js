@@ -6,7 +6,6 @@ const SiteSettings = require('../../shared/models/SiteSettings')
 const ContactContent = require('../../shared/models/ContactContent')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { syncFooterSocial } = require('../../shared/utilities/socialSync')
-const { deleteFile } = require('../../infrastructure/storage/storage.service')
 const { emitToAll } = require('../../infrastructure/socket')
 
 async function getFooterContent(_req, res) {
@@ -80,15 +79,6 @@ async function updateFooterContent(req, res) {
       content.phoneProtocol = validProtocols.includes(req.body.phoneProtocol) ? req.body.phoneProtocol : 'tel'
     }
 
-    if (req.file) {
-      if (content.footerLogo) {
-        await deleteFile(content.footerLogo)
-      }
-      content.footerLogo = req.file.path
-    } else if (req.body.footerLogoUrl) {
-      content.footerLogo = req.body.footerLogoUrl
-    }
-
     await content.save()
 
     res.json({ success: true, content })
@@ -107,13 +97,6 @@ async function updateFooterContent(req, res) {
       try { await NavbarSettings.findOneAndUpdate({}, { $set: { brandNameAm: syncBrandNameAm } }, { upsert: true }) } catch (e) { console.error('[footer] sync NavbarSettings.brandNameAm:', e.message) }
       try { await HomeContent.findOneAndUpdate({}, { $set: { 'hero.fullNameAm': syncBrandNameAm } }, { upsert: true }) } catch (e) { console.error('[footer] sync HomeContent.hero.fullNameAm:', e.message) }
       try { await SiteSettings.findOneAndUpdate({}, { $set: { brandNameAm: syncBrandNameAm } }, { upsert: true }) } catch (e) { console.error('[footer] sync SiteSettings.brandNameAm:', e.message) }
-    }
-
-    if (content.footerLogo) {
-      try { await SiteSettings.findOneAndUpdate({}, { $set: { logoImage: content.footerLogo } }, { upsert: true }) } catch (e) { console.error('[footer] sync SiteSettings.logoImage:', e.message) }
-      try { await NavbarSettings.findOneAndUpdate({}, { $set: { logo: content.footerLogo } }, { upsert: true }) } catch (e) { console.error('[footer] sync NavbarSettings.logo:', e.message) }
-      try { await HomeContent.findOneAndUpdate({}, { $set: { 'hero.profilePhoto.url': content.footerLogo } }, { upsert: true }) } catch (e) { console.error('[footer] sync HomeContent.profilePhoto:', e.message) }
-      try { await User.updateMany({}, { $set: { avatar: content.footerLogo } }) } catch (e) { console.error('[footer] sync User.avatar:', e.message) }
     }
 
     const contactSync = {}

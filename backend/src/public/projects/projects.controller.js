@@ -10,7 +10,8 @@ async function createProject(req, res) {
   try {
     const {
       title, shortDescription, fullDescription,
-      technologies, githubUrl, liveDemoUrl,
+      technologies, features, platform, rating, appUrl, icon, accentColor,
+      githubUrl, liveDemoUrl,
       thumbnail, images, category,
       featured, displayOrder, status,
       published, archived,
@@ -26,6 +27,12 @@ async function createProject(req, res) {
       shortDescription,
       fullDescription: fullDescription || '',
       technologies: Array.isArray(technologies) ? technologies : [],
+      features: Array.isArray(features) ? features : [],
+      platform: platform || '',
+      rating: Number(rating) || 0,
+      appUrl: appUrl || '',
+      icon: icon || '',
+      accentColor: accentColor || '',
       githubUrl: githubUrl || '',
       liveDemoUrl: liveDemoUrl || '',
       thumbnail: thumbnail || '',
@@ -62,7 +69,7 @@ async function createProject(req, res) {
 
     res.status(201).json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_created' })
   } catch (error) {
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((e) => e.message)
@@ -197,7 +204,8 @@ async function updateProject(req, res) {
 
     const editableFields = [
       'title', 'shortDescription', 'fullDescription',
-      'technologies', 'githubUrl', 'liveDemoUrl',
+      'technologies', 'features', 'platform', 'rating', 'appUrl', 'icon', 'accentColor',
+      'githubUrl', 'liveDemoUrl',
       'thumbnail', 'images', 'category',
       'featured', 'displayOrder', 'status',
       'published', 'archived',
@@ -212,14 +220,12 @@ async function updateProject(req, res) {
           project[field] = req.body[field] === true || req.body[field] === 'true'
         } else if (field === 'displayOrder') {
           project[field] = parseInt(req.body[field], 10) || 0
-        } else if (field === 'technologies') {
+        } else if (field === 'technologies' || field === 'features' || field === 'images') {
           project[field] = typeof req.body[field] === 'string'
             ? req.body[field].split(',').map((s) => s.trim()).filter(Boolean)
             : Array.isArray(req.body[field]) ? req.body[field] : []
-        } else if (field === 'images') {
-          project[field] = typeof req.body[field] === 'string'
-            ? req.body[field].split(',').map((s) => s.trim()).filter(Boolean)
-            : Array.isArray(req.body[field]) ? req.body[field] : []
+        } else if (field === 'rating') {
+          project[field] = Number(req.body[field]) || 0
         } else if (field === 'published') {
           project[field] = req.body[field] !== false && req.body[field] !== 'false'
         } else if (field === 'archived') {
@@ -262,7 +268,7 @@ async function updateProject(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_updated' })
   } catch (error) {
     console.error('[projects] updateProject error:', error)
     if (error.name === 'ValidationError') {
@@ -301,7 +307,7 @@ async function deleteProject(req, res) {
 
     res.json({ success: true, message: 'Project deleted successfully' })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_changed' })
   } catch (error) {
     console.error('[projects] deleteProject error:', error)
     res.status(500).json({ success: false, message: 'Failed to delete project' })
@@ -359,7 +365,7 @@ async function duplicateProject(req, res) {
 
     res.status(201).json({ success: true, project: duplicate })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_changed' })
   } catch (error) {
     console.error('[projects] duplicateProject error:', error)
     res.status(500).json({ success: false, message: 'Failed to duplicate project' })
@@ -386,7 +392,7 @@ async function toggleFeatured(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_updated' })
   } catch (error) {
     console.error('[projects] toggleFeatured error:', error)
     res.status(500).json({ success: false, message: 'Failed to toggle featured' })
@@ -421,7 +427,7 @@ async function togglePublish(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_updated' })
   } catch (error) {
     console.error('[projects] togglePublish error:', error)
     res.status(500).json({ success: false, message: 'Failed to toggle publish status' })
@@ -456,7 +462,7 @@ async function toggleArchive(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_updated' })
   } catch (error) {
     console.error('[projects] toggleArchive error:', error)
     res.status(500).json({ success: false, message: 'Failed to toggle archive status' })
@@ -490,7 +496,7 @@ async function reorderProjects(req, res) {
 
     res.json({ success: true, message: 'Projects reordered successfully' })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_changed' })
   } catch (error) {
     console.error('[projects] reorderProjects error:', error)
     res.status(500).json({ success: false, message: 'Failed to reorder projects' })
@@ -526,7 +532,7 @@ async function updateImages(req, res) {
 
     res.json({ success: true, project })
     emitToAll('content:updated', { type: 'projects' })
-    await syncCVContent(['projects'])
+    await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_updated' })
   } catch (error) {
     console.error('[projects] updateImages error:', error)
     res.status(500).json({ success: false, message: 'Failed to update images' })

@@ -11,6 +11,9 @@ import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import ImageUpload from '../shared/ImageUpload'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applyExperienceFields } from '../shared/aiFieldMappers'
 import FormattedText from '../../shared/components/FormattedText'
 import ProjectTechPill from '../../components/projects3d/ProjectTechPill'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
@@ -76,6 +79,26 @@ export default function ExperienceList() {
   const [tagInput, setTagInput] = useState('')
   const [extraTagInput, setExtraTagInput] = useState('')
   const [contributionInput, setContributionInput] = useState('')
+
+  useAdminAIForm({
+    featureType: 'experience',
+    label: 'Experience Form',
+    getCurrentValues: () => (showForm ? { role: form.role, company: form.company, period: form.period } : {}),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) setForm((p) => ({ ...p, logo: url }))
+    },
+    onApplyFields: (fields) => {
+      setForm((prev) => applyExperienceFields(showForm ? prev : { ...emptyForm, displayOrder: experiences.length + 1 }, fields))
+      if (!showForm) {
+        setEditId(null)
+        setTagInput('')
+        setExtraTagInput('')
+        setContributionInput('')
+        setShowForm(true)
+      }
+      setToast({ type: 'success', message: 'AI scanned file & filled Experience form! Review and save.' })
+    },
+  })
 
   const fetchExperiences = useCallback(async () => {
     setLoading(true)
@@ -306,7 +329,7 @@ export default function ExperienceList() {
         <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
             <span>Total Roles</span>
-            <Briefcase size={16} className="text-indigo-600 dark:text-indigo-400" />
+            <Briefcase size={16} className="text-sky-600 dark:text-sky-400" />
           </div>
           <p className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">
             {stats.total}
@@ -353,7 +376,7 @@ export default function ExperienceList() {
             placeholder="Search by role, company, location, tech stack..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all shadow-xs"
+            className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition-all shadow-xs"
           />
         </div>
 
@@ -362,7 +385,7 @@ export default function ExperienceList() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 shadow-xs"
+            className="px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/30 shadow-xs"
           >
             <option value="">All Statuses</option>
             {statusOptions.map((s) => (
@@ -377,7 +400,7 @@ export default function ExperienceList() {
             <select
               value={badgeFilter}
               onChange={(e) => setBadgeFilter(e.target.value)}
-              className="px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 shadow-xs"
+              className="px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/30 shadow-xs"
             >
               <option value="">All Badges</option>
               {distinctBadges.map((b) => (
@@ -392,7 +415,7 @@ export default function ExperienceList() {
           <button
             type="button"
             onClick={fetchExperiences}
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-xs"
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-sky-600 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-xs"
             title="Refresh list"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
@@ -413,7 +436,7 @@ export default function ExperienceList() {
           <button
             type="button"
             onClick={fetchExperiences}
-            className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-xs"
+            className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors shadow-xs"
           >
             <RefreshCw size={14} className="inline mr-1.5" /> Retry Loading
           </button>
@@ -432,7 +455,7 @@ export default function ExperienceList() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 shadow-sm transition-colors cursor-pointer"
           >
             <Plus size={15} />
             <span>Add Experience</span>
@@ -465,17 +488,17 @@ export default function ExperienceList() {
                           className="w-full h-full object-contain select-none"
                           onError={(e) => {
                             e.target.style.display = 'none'
-                            e.target.parentNode.innerHTML = '<span class="text-indigo-600 font-bold text-lg">💼</span>'
+                            e.target.parentNode.innerHTML = '<span class="text-sky-600 font-bold text-lg">💼</span>'
                           }}
                         />
                       ) : (
-                        <Building2 size={24} className="text-indigo-600 dark:text-indigo-400" />
+                        <Building2 size={24} className="text-sky-600 dark:text-sky-400" />
                       )}
                     </div>
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/80">
                           {exp.badge}
                         </span>
                         <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white">
@@ -491,7 +514,7 @@ export default function ExperienceList() {
                               href={exp.companyUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center"
+                              className="text-sky-600 dark:text-sky-400 hover:underline inline-flex items-center"
                               title="Visit company website"
                             >
                               <ExternalLink size={11} className="ml-0.5" />
@@ -547,7 +570,7 @@ export default function ExperienceList() {
                     <button
                       type="button"
                       onClick={() => openEdit(exp)}
-                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors cursor-pointer"
+                      className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/50 transition-colors cursor-pointer"
                       title="Edit experience"
                     >
                       <Edit2 size={15} />
@@ -590,7 +613,7 @@ export default function ExperienceList() {
                     <button
                       type="button"
                       onClick={() => toggleExpand(exp._id)}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
                     >
                       <span>{exp.contributions.length} Key Achievements</span>
                       {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -639,7 +662,7 @@ export default function ExperienceList() {
               {/* Modal Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 flex items-center justify-center">
                     <Briefcase size={20} />
                   </div>
                   <div>
@@ -663,10 +686,25 @@ export default function ExperienceList() {
 
               {/* Modal Scrollable Form Body */}
               <form onSubmit={handleSave} className="overflow-y-auto px-6 py-5 space-y-6 custom-scrollbar flex-1">
+                <AdminAIFillBar
+                  compact
+                  featureType="experience"
+                  titleValue={form.role ? `${form.role}${form.company ? ` at ${form.company}` : ''}` : form.company}
+                  imageUrl={form.logo}
+                  currentValues={{ role: form.role, company: form.company, period: form.period }}
+                  uploadFolder="experience"
+                  placeholder="Enter role & company (e.g. Flutter Developer at Askuala Link) or upload logo..."
+                  onImageUploaded={(url) => setForm((p) => ({ ...p, logo: url }))}
+                  onApplyFields={(fields) => {
+                    setForm((prev) => applyExperienceFields(prev, fields))
+                    setToast({ type: 'success', message: 'AI scanned file & filled Experience form! Review and save.' })
+                  }}
+                />
+
                 {/* 1. Basic Information */}
                 <div className="space-y-4">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                    <Building2 size={14} className="text-indigo-600 dark:text-indigo-400" />
+                    <Building2 size={14} className="text-sky-600 dark:text-sky-400" />
                     <span>Role & Organization</span>
                   </h3>
 
@@ -681,7 +719,7 @@ export default function ExperienceList() {
                         placeholder="e.g. Senior Software Engineer"
                         value={form.role}
                         onChange={(e) => setForm({ ...form, role: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       />
                     </div>
 
@@ -695,7 +733,7 @@ export default function ExperienceList() {
                         placeholder="e.g. Askuala Link"
                         value={form.company}
                         onChange={(e) => setForm({ ...form, company: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       />
                     </div>
                   </div>
@@ -710,7 +748,7 @@ export default function ExperienceList() {
                         placeholder="e.g. Full-Time, Internship, Education"
                         value={form.badge}
                         onChange={(e) => setForm({ ...form, badge: e.target.value })}
-                        className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 mb-2"
+                        className="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 mb-2"
                       />
                       {/* Badge Presets */}
                       <div className="flex flex-wrap gap-1">
@@ -721,7 +759,7 @@ export default function ExperienceList() {
                             onClick={() => setForm({ ...form, badge: bp })}
                             className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer ${
                               form.badge === bp
-                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                ? 'bg-sky-600 text-white border-sky-600'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-200'
                             }`}
                           >
@@ -740,7 +778,7 @@ export default function ExperienceList() {
                         placeholder="https://example.com"
                         value={form.companyUrl}
                         onChange={(e) => setForm({ ...form, companyUrl: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       />
                     </div>
                   </div>
@@ -749,7 +787,7 @@ export default function ExperienceList() {
                 {/* 2. Timeline & Location */}
                 <div className="space-y-4 pt-4 border-t border-slate-100 dark:border-slate-800">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                    <Calendar size={14} className="text-indigo-600 dark:text-indigo-400" />
+                    <Calendar size={14} className="text-sky-600 dark:text-sky-400" />
                     <span>Timeline & Location</span>
                   </h3>
 
@@ -764,7 +802,7 @@ export default function ExperienceList() {
                         placeholder="e.g. Jan 2023 – Present"
                         value={form.period}
                         onChange={(e) => setForm({ ...form, period: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       />
                     </div>
 
@@ -777,7 +815,7 @@ export default function ExperienceList() {
                         placeholder="e.g. 2023"
                         value={form.dateYear}
                         onChange={(e) => setForm({ ...form, dateYear: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       />
                     </div>
 
@@ -790,7 +828,7 @@ export default function ExperienceList() {
                         placeholder="e.g. Present or Dec 2023"
                         value={form.dateSub}
                         onChange={(e) => setForm({ ...form, dateSub: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       />
                     </div>
                   </div>
@@ -805,7 +843,7 @@ export default function ExperienceList() {
                         placeholder="e.g. Addis Ababa, Ethiopia or Remote"
                         value={form.location}
                         onChange={(e) => setForm({ ...form, location: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       />
                     </div>
 
@@ -816,7 +854,7 @@ export default function ExperienceList() {
                       <select
                         value={form.status}
                         onChange={(e) => setForm({ ...form, status: e.target.value })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       >
                         {statusOptions.map((s) => (
                           <option key={s.value} value={s.value}>
@@ -835,7 +873,7 @@ export default function ExperienceList() {
                         min="0"
                         value={form.displayOrder}
                         onChange={(e) => setForm({ ...form, displayOrder: Number(e.target.value) })}
-                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                       />
                     </div>
                   </div>
@@ -846,7 +884,7 @@ export default function ExperienceList() {
                         type="checkbox"
                         checked={form.featured}
                         onChange={(e) => setForm({ ...form, featured: e.target.checked })}
-                        className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700"
+                        className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 border-slate-300 dark:border-slate-700"
                       />
                       <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
                         <Star size={13} className="text-amber-500" /> Mark as Featured Milestone
@@ -858,7 +896,7 @@ export default function ExperienceList() {
                 {/* 3. Company Logo Upload */}
                 <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                    <Building2 size={14} className="text-indigo-600 dark:text-indigo-400" />
+                    <Building2 size={14} className="text-sky-600 dark:text-sky-400" />
                     <span>Company Logo</span>
                   </h3>
 
@@ -902,7 +940,7 @@ export default function ExperienceList() {
                 {/* 5. Core Technologies & Skills with Real Brand Icons */}
                 <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-indigo-600 dark:text-indigo-400" />
+                    <Sparkles size={14} className="text-sky-600 dark:text-sky-400" />
                     <span>Core Technologies (Auto Brand Icons)</span>
                   </h3>
 
@@ -918,12 +956,12 @@ export default function ExperienceList() {
                           addTag('primary')
                         }
                       }}
-                      className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                      className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                     />
                     <button
                       type="button"
                       onClick={() => addTag('primary')}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors shadow-xs cursor-pointer"
                     >
                       Add
                     </button>
@@ -952,7 +990,7 @@ export default function ExperienceList() {
                 {/* 6. Key Achievements & Contributions */}
                 <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
-                    <CheckCircle2 size={14} className="text-indigo-600 dark:text-indigo-400" />
+                    <CheckCircle2 size={14} className="text-sky-600 dark:text-sky-400" />
                     <span>Key Achievements & Responsibilities</span>
                   </h3>
 
@@ -968,12 +1006,12 @@ export default function ExperienceList() {
                           addContribution()
                         }
                       }}
-                      className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                      className="flex-1 px-3.5 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                     />
                     <button
                       type="button"
                       onClick={addContribution}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-xs cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 transition-colors shadow-xs cursor-pointer"
                     >
                       Add
                     </button>
@@ -1015,7 +1053,7 @@ export default function ExperienceList() {
                   type="button"
                   onClick={handleSave}
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-colors shadow-md cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 transition-colors shadow-md cursor-pointer"
                 >
                   {saving ? (
                     <>

@@ -322,7 +322,7 @@ export default function Login() {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 0.2, type: 'spring', stiffness: 200, damping: 15 }}
-              className="w-16 h-16 rounded-2xl bg-indigo-600 text-white text-xl font-black flex items-center justify-center mx-auto mb-4 shadow-lg"
+              className="w-16 h-16 rounded-2xl bg-sky-600 text-white text-xl font-black flex items-center justify-center mx-auto mb-4 shadow-lg"
             >
               ደካ
             </motion.div>
@@ -348,8 +348,8 @@ export default function Login() {
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ delay: 0.1 }}
                 >
-                  <div className="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center mx-auto mb-3">
-                    <Smartphone size={24} className="text-indigo-600 dark:text-indigo-400" />
+                  <div className="w-12 h-12 rounded-xl bg-sky-100 dark:bg-sky-900/30 flex items-center justify-center mx-auto mb-3">
+                    <Smartphone size={24} className="text-sky-600 dark:text-sky-400" />
                   </div>
                   <h1 className="text-2xl font-black text-gray-900 dark:text-white">Two-Factor Authentication</h1>
                   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
@@ -446,7 +446,7 @@ export default function Login() {
                   disabled={loading}
                   whileHover={{ scale: loading ? 1 : 1.02 }}
                   whileTap={{ scale: loading ? 1 : 0.98 }}
-                  className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-indigo-500/25 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="w-full py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-sky-500/25 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   {loading ? (
                     <><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />Signing in...</>
@@ -472,7 +472,7 @@ export default function Login() {
                       )}
                       {googleLoading && (
                         <div className="absolute inset-0 w-full py-3 flex items-center justify-center gap-2 border border-gray-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800">
-                          <div className="w-5 h-5 border-2 border-gray-300 dark:border-gray-600 border-t-indigo-600 rounded-full animate-spin" />
+                          <div className="w-5 h-5 border-2 border-gray-300 dark:border-gray-600 border-t-sky-600 rounded-full animate-spin" />
                           <span className="text-sm text-gray-500 dark:text-gray-400">Connecting to Google...</span>
                         </div>
                       )}
@@ -576,7 +576,7 @@ export default function Login() {
                   disabled={loading || totpCode.join('').length !== TOTP_LENGTH}
                   whileHover={{ scale: loading || totpCode.join('').length !== TOTP_LENGTH ? 1 : 1.02 }}
                   whileTap={{ scale: loading || totpCode.join('').length !== TOTP_LENGTH ? 1 : 0.98 }}
-                  className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-indigo-500/25 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
+                  className="w-full py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl hover:shadow-lg hover:shadow-sky-500/25 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   {loading ? (
                     <><div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />Verifying...</>

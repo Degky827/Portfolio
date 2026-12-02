@@ -4,12 +4,12 @@ import * as THREE from 'three'
 
 const OBJECTS = [
   { name: 'CPU', pos: [0, 0.2, 0], scale: 0.25, color: '#06b6d4', shape: 'box' },
-  { name: 'GPU', pos: [-1.8, 0.1, 0.3], scale: 0.3, color: '#8b5cf6', shape: 'box' },
+  { name: 'GPU', pos: [-1.8, 0.1, 0.3], scale: 0.3, color: '#0ea5e9', shape: 'box' },
   { name: 'RAM', pos: [1.8, 0.1, 0.3], scale: 0.2, color: '#4ade80', shape: 'box' },
-  { name: 'Motherboard', pos: [0, -0.5, 0], scale: 0.4, color: '#6366f1', shape: 'box' },
+  { name: 'Motherboard', pos: [0, -0.5, 0], scale: 0.4, color: '#0284c7', shape: 'box' },
   { name: 'Keyboard', pos: [0, -0.9, 1.2], scale: 0.35, color: '#f59e0b', shape: 'box' },
   { name: 'Monitor', pos: [0, 0.6, -1.2], scale: 0.45, color: '#06b6d4', shape: 'box' },
-  { name: 'Desk', pos: [0, -1.3, 0], scale: 0.5, color: '#6366f1', shape: 'box' },
+  { name: 'Desk', pos: [0, -1.3, 0], scale: 0.5, color: '#0284c7', shape: 'box' },
   { name: 'Chair', pos: [0, -0.8, 2], scale: 0.3, color: '#ec4899', shape: 'box' },
 ]
 
@@ -117,7 +117,7 @@ function SceneEngineering({ progress, onComplete }) {
 
       <ambientLight intensity={0.08} color="#06b6d4" />
       <pointLight color="#06b6d4" intensity={1.8} distance={10} decay={2} position={[4, 4, 4]} />
-      <pointLight color="#8b5cf6" intensity={1} distance={8} decay={2} position={[-4, 3, -3]} />
+      <pointLight color="#0ea5e9" intensity={1} distance={8} decay={2} position={[-4, 3, -3]} />
       <pointLight color="#4ade80" intensity={0.5} distance={6} decay={2} position={[0, -3, 3]} />
     </group>
   )

@@ -50,6 +50,9 @@ async function updateSiteSettings(req, res) {
     })
 
     if (body.typingWords !== undefined) settings.typingWords = body.typingWords
+    if (['3d', 'balanced'].includes(body.skillsViewMode)) {
+      settings.skillsViewMode = body.skillsViewMode
+    }
     if (body.resume) {
       resumeKeys.forEach((key) => {
         if (body.resume[key] !== undefined) settings.resume[key] = body.resume[key]

@@ -42,8 +42,14 @@ const siteSettingsSchema = new mongoose.Schema({
   copyrightText: { type: String, default: '' },
 
   theme: {
-    primaryColor: { type: String, default: '#6366f1' },
+    primaryColor: { type: String, default: '#0284c7' },
     secondaryColor: { type: String, default: '#10b981' },
+  },
+
+  skillsViewMode: {
+    type: String,
+    enum: ['3d', 'balanced'],
+    default: '3d',
   },
 }, { timestamps: true })
 

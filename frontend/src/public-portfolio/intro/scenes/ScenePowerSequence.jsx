@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
 const RGB_ITEMS = [
-  { name: 'Keyboard', pos: [0, -0.9, 1.2], color: '#8b5cf6', delay: 0, size: [0.5, 0.02, 0.15] },
+  { name: 'Keyboard', pos: [0, -0.9, 1.2], color: '#0ea5e9', delay: 0, size: [0.5, 0.02, 0.15] },
   { name: 'PC', pos: [-2, -0.3, 0.3], color: '#06b6d4', delay: 0.12, size: [0.15, 0.4, 0.3] },
   { name: 'Monitor', pos: [0, 0.6, -1.2], color: '#4ade80', delay: 0.24, size: [1.2, 0.02, 0.7] },
   { name: 'Desk', pos: [0, -1.3, 0], color: '#f59e0b', delay: 0.36, size: [1.5, 0.02, 0.6] },

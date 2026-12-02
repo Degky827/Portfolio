@@ -49,8 +49,8 @@ const MonitorScreen = memo(function MonitorScreen({ children }) {
         className="absolute inset-0 z-[4] pointer-events-none"
         style={{
           boxShadow: `
-            inset 0 0 60px rgba(139,92,246,0.05),
-            inset 0 0 120px rgba(99,102,241,0.03)
+            inset 0 0 60px rgba(14, 165, 233,0.05),
+            inset 0 0 120px rgba(2, 132, 199,0.03)
           `,
         }}
       />
@@ -70,28 +70,28 @@ const MonitorScreen = memo(function MonitorScreen({ children }) {
         <div
           className="absolute top-0 left-0 right-0 h-[1px]"
           style={{
-            background: 'linear-gradient(90deg, rgba(139,92,246,0.3), rgba(34,211,238,0.2), rgba(99,102,241,0.3))',
+            background: 'linear-gradient(90deg, rgba(14, 165, 233,0.3), rgba(34,211,238,0.2), rgba(2, 132, 199,0.3))',
           }}
         />
         {/* Bottom RGB fringe */}
         <div
           className="absolute bottom-0 left-0 right-0 h-[1px]"
           style={{
-            background: 'linear-gradient(90deg, rgba(99,102,241,0.2), rgba(139,92,246,0.3), rgba(34,211,238,0.2))',
+            background: 'linear-gradient(90deg, rgba(2, 132, 199,0.2), rgba(14, 165, 233,0.3), rgba(34,211,238,0.2))',
           }}
         />
         {/* Left RGB fringe */}
         <div
           className="absolute top-0 bottom-0 left-0 w-[1px]"
           style={{
-            background: 'linear-gradient(180deg, rgba(139,92,246,0.25), rgba(99,102,241,0.15), rgba(34,211,238,0.25))',
+            background: 'linear-gradient(180deg, rgba(14, 165, 233,0.25), rgba(2, 132, 199,0.15), rgba(34,211,238,0.25))',
           }}
         />
         {/* Right RGB fringe */}
         <div
           className="absolute top-0 bottom-0 right-0 w-[1px]"
           style={{
-            background: 'linear-gradient(180deg, rgba(34,211,238,0.2), rgba(139,92,246,0.25), rgba(99,102,241,0.2))',
+            background: 'linear-gradient(180deg, rgba(34,211,238,0.2), rgba(14, 165, 233,0.25), rgba(2, 132, 199,0.2))',
           }}
         />
       </div>

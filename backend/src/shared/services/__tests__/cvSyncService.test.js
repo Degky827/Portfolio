@@ -21,7 +21,7 @@ const ContactContent = require('../../models/ContactContent')
 const SiteSettings = require('../../models/SiteSettings')
 const Settings = require('../../models/Settings')
 const { emitToAll } = require('../../../infrastructure/socket')
-const { syncCVContent } = require('../cvSyncService')
+const { syncCVContent, analyzePortfolioAndSyncCV } = require('../cvSyncService')
 
 function sortedLean(value) {
   const lean = jest.fn().mockResolvedValue(value)
@@ -249,5 +249,63 @@ describe('CV content synchronization', () => {
     await expect(syncCVContent(['projects'])).resolves.toBeNull()
 
     expect(consoleSpy).toHaveBeenCalledWith('[cv-sync] Failed to synchronize CV content:', expect.any(Error))
+  })
+
+  it('strips HTML from project descriptions and analyzes portfolio to update CV projects, activities, and skills in recommended style', async () => {
+    const prevKey = process.env.GEMINI_API_KEY
+    delete process.env.GEMINI_API_KEY
+    try {
+      Project.find.mockReturnValue(sortedLean([
+        {
+          title: 'Smart Transit Tracker',
+          shortDescription: 'Real-time transit dispatch platform for drivers and riders.',
+          fullDescription: '<p>Built live GPS route tracking. Reduced dispatch wait times by 35%.</p>',
+          technologies: ['Flutter', 'Node.js', 'MongoDB', 'Docker'],
+          features: ['live GPS route tracking', 'Built automated fare calculation'],
+          category: 'Mobile App',
+          liveDemoUrl: 'https://transit.example.com',
+          githubUrl: 'https://github.com/example/smart-transit',
+          featured: true,
+        },
+      ]))
+      Skill.find.mockReturnValue(sortedLean([
+        { name: 'React', category: 'Frontend Development' },
+      ]))
+
+      await syncCVContent(['projects', 'skills'], { aiAnalyze: true, trigger: 'project_created' })
+
+      expect(content.projects).toEqual([
+        expect.objectContaining({
+          name: 'Smart Transit Tracker',
+          description: 'Real-time transit dispatch platform for drivers and riders.',
+          highlights: [
+            'Implemented live GPS route tracking',
+            'Built automated fare calculation',
+          ],
+          url: 'https://transit.example.com',
+          github: 'https://github.com/example/smart-transit',
+          featured: true,
+        }),
+      ])
+      expect(content.skills.frontend).toContain('React')
+      expect(content.skills.mobile).toContain('Flutter')
+      expect(content.skills.backend).toContain('Node.js')
+      expect(content.skills.databases).toContain('MongoDB')
+      expect(content.skills.devops).toContain('Docker')
+      expect(content.aiMetadata).toEqual(
+        expect.objectContaining({
+          source: 'smart-analyzer',
+          trigger: 'project_created',
+          summaryNote: expect.stringContaining('1 project(s)'),
+        }),
+      )
+      expect(emitToAll).toHaveBeenCalledWith('cv:updated', { aiAnalyzed: true, source: 'smart-analyzer' })
+
+      // Also verify direct manual AI sync works cleanly
+      await analyzePortfolioAndSyncCV({ trigger: 'manual_ai_sync' })
+      expect(content.aiMetadata.trigger).toBe('manual_ai_sync')
+    } finally {
+      if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey
+    }
   })
 })

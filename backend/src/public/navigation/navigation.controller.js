@@ -139,7 +139,6 @@ async function updateNavbarSettings(req, res) {
 
     const logoFields = ['logo', 'logoSvg', 'logoAlt', 'logoWidth', 'logoHeight', 'logoBorderRadius', 'logoBgColor', 'logoPosition']
     const siteSettingsUpdate = {}
-    const footerUpdate = {}
     let hasLogoUpdate = false
 
     for (const field of logoFields) {
@@ -147,7 +146,6 @@ async function updateNavbarSettings(req, res) {
         hasLogoUpdate = true
         if (field === 'logo') {
           siteSettingsUpdate.logoImage = req.body[field]
-          footerUpdate.footerLogo = req.body[field]
         } else if (field === 'logoAlt') {
           siteSettingsUpdate.logoText = req.body[field]
         } else {
@@ -158,7 +156,6 @@ async function updateNavbarSettings(req, res) {
 
     if (hasLogoUpdate) {
       try { await SiteSettings.findOneAndUpdate({}, { $set: siteSettingsUpdate }, { upsert: true }) } catch (e) { console.error('[navbar] sync SiteSettings logo fields:', e.message) }
-      try { await FooterContent.findOneAndUpdate({}, { $set: footerUpdate }, { upsert: true }) } catch (e) { console.error('[navbar] sync FooterContent logo:', e.message) }
 
       const photoUrl = req.body.logo
       if (photoUrl !== undefined) {
@@ -188,7 +185,44 @@ async function updateNavbarSettings(req, res) {
   }
 }
 
+const DEFAULT_NAVBAR_COLORS = {
+  useDefaultColors: true,
+  transparent: false,
+  bgColor: '#ffffff',
+  textColor: '#1f2937',
+  hoverColor: '#0284c7',
+  activeLinkColor: '#0284c7',
+  drawerBgColor: '#ffffff',
+  hamburgerColor: '#374151',
+  lightTheme: {
+    bgColor: '#ffffff',
+    textColor: '#1f2937',
+    hoverColor: '#0284c7',
+  },
+  darkTheme: {
+    bgColor: '#0f172a',
+    textColor: '#e2e8f0',
+    hoverColor: '#0ea5e9',
+  },
+}
+
+async function resetNavbarColors(req, res) {
+  try {
+    let settings = await NavbarSettings.findOne()
+    if (!settings) settings = new NavbarSettings()
+    Object.assign(settings, DEFAULT_NAVBAR_COLORS)
+    await settings.save()
+
+    res.json({ success: true, settings })
+    await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'NavbarSettings', resourceId: settings._id, details: { action: 'reset_colors_to_default' }, req })
+    emitToAll('navbar-settings:updated')
+    emitToAll('content:updated', { type: 'navbar' })
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Failed to reset navbar colors' })
+  }
+}
+
 module.exports = {
   getNavigation, createNavigation, updateNavigation, deleteNavigation, reorderNavigation,
-  getNavbarSettings, updateNavbarSettings,
+  getNavbarSettings, updateNavbarSettings, resetNavbarColors,
 }

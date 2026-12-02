@@ -22,10 +22,11 @@ const navbarSettingsSchema = new mongoose.Schema({
   containerWidth: { type: String, default: '1200px' },
 
   // Colors
+  useDefaultColors: { type: Boolean, default: true },
   bgColor: { type: String, default: '#ffffff' },
-  textColor: { type: String, default: '#6b7280' },
-  hoverColor: { type: String, default: '#6366f1' },
-  activeLinkColor: { type: String, default: '#6366f1' },
+  textColor: { type: String, default: '#1f2937' },
+  hoverColor: { type: String, default: '#0284c7' },
+  activeLinkColor: { type: String, default: '#0284c7' },
   borderColor: { type: String, default: '#e5e7eb' },
   shadowColor: { type: String, default: 'rgba(0,0,0,0.1)' },
 
@@ -47,9 +48,9 @@ const navbarSettingsSchema = new mongoose.Schema({
   resumeFileUrl: { type: String, default: '' },
   resumeIcon: { type: String, default: 'Download' },
   resumeIconPosition: { type: String, enum: ['left', 'right'], default: 'left' },
-  resumeBgColor: { type: String, default: '#6366f1' },
+  resumeBgColor: { type: String, default: '#0284c7' },
   resumeTextColor: { type: String, default: '#ffffff' },
-  resumeHoverColor: { type: String, default: '#4f46e5' },
+  resumeHoverColor: { type: String, default: '#0369a1' },
   resumeBorderRadius: { type: Number, default: 9999 },
   resumeButtonSize: { type: String, enum: ['sm', 'md', 'lg'], default: 'md' },
 
@@ -59,12 +60,12 @@ const navbarSettingsSchema = new mongoose.Schema({
   lightTheme: {
     bgColor: { type: String, default: '#ffffff' },
     textColor: { type: String, default: '#1f2937' },
-    hoverColor: { type: String, default: '#6366f1' },
+    hoverColor: { type: String, default: '#0284c7' },
   },
   darkTheme: {
     bgColor: { type: String, default: '#0f172a' },
     textColor: { type: String, default: '#e2e8f0' },
-    hoverColor: { type: String, default: '#818cf8' },
+    hoverColor: { type: String, default: '#0ea5e9' },
   },
 
   // Responsive — Desktop
@@ -112,8 +113,8 @@ const navbarSettingsSchema = new mongoose.Schema({
   hamburgerHeight: { type: Number, default: 18 },
   hamburgerThickness: { type: Number, default: 2 },
   hamburgerColor: { type: String, default: '#374151' },
-  hamburgerHoverColor: { type: String, default: '#6366f1' },
-  hamburgerActiveColor: { type: String, default: '#6366f1' },
+  hamburgerHoverColor: { type: String, default: '#0284c7' },
+  hamburgerActiveColor: { type: String, default: '#0284c7' },
   hamburgerAnimation: { type: String, enum: ['rotate-to-x', 'morph-to-x', 'fade', 'slide', 'elastic'], default: 'rotate-to-x' },
 
   // Drawer

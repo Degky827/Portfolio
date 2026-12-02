@@ -137,9 +137,9 @@ const BG_WIDTH = 16
 const BG_HEIGHT = 8
 const BG_DEPTH = 4
 
-const PURPLE = new THREE.Color('#8b5cf6')
+const PURPLE = new THREE.Color('#0ea5e9')
 const CYAN = new THREE.Color('#22d3ee')
-const INDIGO = new THREE.Color('#6366f1')
+const INDIGO = new THREE.Color('#0284c7')
 const LIGHT_PURPLE = new THREE.Color('#c4b5fd')
 const LIGHT_CYAN = new THREE.Color('#67e8f9')
 

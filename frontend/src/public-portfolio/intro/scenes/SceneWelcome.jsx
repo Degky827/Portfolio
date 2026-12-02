@@ -105,13 +105,13 @@ function SceneWelcome({ progress, onComplete }) {
   return (
     <group ref={groupRef}>
       <EnergyRing progress={progress} radius={1.8} color="#06b6d4" speed={0.4} />
-      <EnergyRing progress={Math.max(progress - 0.08, 0)} radius={1.4} color="#8b5cf6" speed={-0.25} />
+      <EnergyRing progress={Math.max(progress - 0.08, 0)} radius={1.4} color="#0ea5e9" speed={-0.25} />
       <EnergyRing progress={Math.max(progress - 0.16, 0)} radius={1.0} color="#4ade80" speed={0.6} />
 
       <MonitorScreen progress={progress} />
 
       <pointLight color="#06b6d4" intensity={progress * 3} distance={6} decay={2} />
-      <pointLight color="#8b5cf6" intensity={progress * 1} distance={5} decay={2} position={[3, 2, -2]} />
+      <pointLight color="#0ea5e9" intensity={progress * 1} distance={5} decay={2} position={[3, 2, -2]} />
     </group>
   )
 }

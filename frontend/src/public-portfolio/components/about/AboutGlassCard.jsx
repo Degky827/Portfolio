@@ -17,7 +17,7 @@ import { motion, useMotionValue, useTransform, useSpring } from 'framer-motion'
  *   icon         – React node (lucide icon)
  *   title        – Card heading string
  *   description  – Card body text (may contain HTML)
- *   accentColor  – Hex color for subtle accents (default: '#6366f1')
+ *   accentColor  – Hex color for subtle accents (default: '#0284c7')
  *   animationDelay – Stagger delay in seconds (default: 0)
  *   index        – Card index for numbering (default: 0)
  *   shouldReduceMotion – Disable entrance animation (default: false)
@@ -26,7 +26,7 @@ const AboutGlassCard = memo(function AboutGlassCard({
   icon,
   title,
   description,
-  accentColor = '#6366f1',
+  accentColor = '#0284c7',
   animationDelay = 0,
   index = 0,
   shouldReduceMotion = false,
@@ -113,7 +113,7 @@ const AboutGlassCard = memo(function AboutGlassCard({
         <div
           className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
           style={{
-            background: `rgba(99, 102, 241, 0.02)`,
+            background: `rgba(2, 132, 199, 0.02)`,
           }}
         />
 
@@ -134,8 +134,8 @@ const AboutGlassCard = memo(function AboutGlassCard({
               <div
                 className="relative flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-xl transition-all duration-300 group-hover:scale-105"
                 style={{
-                  background: `rgba(99, 102, 241, 0.08)`,
-                  border: `1px solid rgba(99, 102, 241, 0.15)`,
+                  background: `rgba(2, 132, 199, 0.08)`,
+                  border: `1px solid rgba(2, 132, 199, 0.15)`,
                   boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
                 }}
               >
@@ -181,13 +181,13 @@ const AboutGlassCard = memo(function AboutGlassCard({
           <div
             className="absolute top-0 left-0 right-0 h-[1px] opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             style={{
-              background: `rgba(99, 102, 241, 0.3)`,
+              background: `rgba(2, 132, 199, 0.3)`,
             }}
           />
           <div
             className="absolute bottom-0 left-0 right-0 h-[1px] opacity-0 group-hover:opacity-50 transition-opacity duration-300"
             style={{
-              background: `rgba(99, 102, 241, 0.15)`,
+              background: `rgba(2, 132, 199, 0.15)`,
             }}
           />
         </div>

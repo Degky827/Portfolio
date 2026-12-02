@@ -2,9 +2,9 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
-const PURPLE = new THREE.Color('#8b5cf6')
-const INDIGO = new THREE.Color('#6366f1')
-const LAVENDER = new THREE.Color('#a78bfa')
+const PURPLE = new THREE.Color('#0ea5e9')
+const INDIGO = new THREE.Color('#0284c7')
+const LAVENDER = new THREE.Color('#38bdf8')
 
 export default function CinematicLighting({ isMobile }) {
   const keyLightRef = useRef()
@@ -40,7 +40,7 @@ export default function CinematicLighting({ isMobile }) {
         ref={keyLightRef}
         position={[4, 6, 4]}
         intensity={0.9}
-        color="#818cf8"
+        color="#38bdf8"
       />
 
       {/* Rim light */}

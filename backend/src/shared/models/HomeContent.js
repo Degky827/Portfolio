@@ -14,7 +14,7 @@ const homeStatSchema = new mongoose.Schema({
   value: { type: String, default: '' },
   label: { type: String, default: '' },
   icon: { type: String, default: 'Award' },
-  color: { type: String, default: '#6366f1' },
+  color: { type: String, default: '#0284c7' },
   order: { type: Number, default: 0 },
   active: { type: Boolean, default: true },
   context: { type: String, default: '' },
@@ -185,7 +185,7 @@ const homeContentSchema = new mongoose.Schema(
     contactButtonLink: { type: String, default: '#contact' },
 
     theme: {
-      primaryColor: { type: String, default: '#6366f1' },
+      primaryColor: { type: String, default: '#0284c7' },
       secondaryColor: { type: String, default: '#10b981' },
       accentColor: { type: String, default: '#f59e0b' },
     },

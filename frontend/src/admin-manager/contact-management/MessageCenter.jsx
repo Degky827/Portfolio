@@ -42,9 +42,9 @@ function getInitials(name) {
 
 function getAvatarColor(name) {
   const colors = [
-    'from-indigo-500 to-purple-600', 'from-blue-500 to-cyan-600',
+    'from-sky-500 to-blue-600', 'from-blue-500 to-cyan-600',
     'from-emerald-500 to-teal-600', 'from-orange-500 to-red-600',
-    'from-pink-500 to-rose-600', 'from-violet-500 to-purple-600',
+    'from-pink-500 to-rose-600', 'from-cyan-500 to-blue-600',
   ]
   const idx = (name || '').charCodeAt(0) % colors.length
   return colors[idx]
@@ -183,10 +183,10 @@ export default function MessageCenter() {
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Total', value: totalCount, icon: Inbox, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-500/10' },
+          { label: 'Total', value: totalCount, icon: Inbox, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-500/10' },
           { label: 'Unread', value: unreadCount, icon: Circle, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-500/10' },
           { label: 'Replied', value: repliedCount, icon: Send, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/10' },
-          { label: 'This Page', value: messages.length, icon: MessageSquare, color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-500/10' },
+          { label: 'This Page', value: messages.length, icon: MessageSquare, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-500/10' },
         ].map(({ label, value, icon: Icon, color, bg }) => (
           <div key={label} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
             <div className="flex items-center gap-3">
@@ -215,7 +215,7 @@ export default function MessageCenter() {
                 placeholder="Search messages..."
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setPage(1) }}
-                className="w-full pl-8 pr-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                className="w-full pl-8 pr-4 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
               />
               {searchQuery && (
                 <button onClick={() => { setSearchQuery(''); setPage(1) }} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">
@@ -228,7 +228,7 @@ export default function MessageCenter() {
                 <button
                   key={v}
                   onClick={() => { setReadFilter(v); setPage(1) }}
-                  className={`flex-1 py-1.5 text-xs rounded-lg font-medium transition-colors ${readFilter === v ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'}`}
+                  className={`flex-1 py-1.5 text-xs rounded-lg font-medium transition-colors ${readFilter === v ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'}`}
                 >
                   {l}
                 </button>
@@ -259,7 +259,7 @@ export default function MessageCenter() {
                 <button
                   key={msg._id}
                   onClick={() => handleSelect(msg)}
-                  className={`w-full text-left px-4 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex gap-3 items-start ${selected?._id === msg._id ? 'bg-indigo-50 dark:bg-indigo-500/5 border-l-2 border-indigo-500' : ''}`}
+                  className={`w-full text-left px-4 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex gap-3 items-start ${selected?._id === msg._id ? 'bg-sky-50 dark:bg-sky-500/5 border-l-2 border-sky-500' : ''}`}
                 >
                   {/* Avatar */}
                   <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(msg.name)} flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5`}>
@@ -277,7 +277,7 @@ export default function MessageCenter() {
                       {msg.message}
                     </p>
                     <div className="flex items-center gap-2 mt-1.5">
-                      {!msg.read && <span className="inline-block w-2 h-2 rounded-full bg-indigo-500" />}
+                      {!msg.read && <span className="inline-block w-2 h-2 rounded-full bg-sky-500" />}
                       {msg.replied && (
                         <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
                           <Send size={10} /> Replied
@@ -318,8 +318,8 @@ export default function MessageCenter() {
         <div className={`flex-1 flex flex-col ${showDetail ? 'flex' : 'hidden md:flex'}`}>
           {!selected ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-              <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center mb-4">
-                <Mail size={28} className="text-indigo-400 dark:text-indigo-500" />
+              <div className="w-16 h-16 rounded-2xl bg-sky-50 dark:bg-sky-500/10 flex items-center justify-center mb-4">
+                <Mail size={28} className="text-sky-400 dark:text-sky-500" />
               </div>
               <p className="font-medium text-slate-600 dark:text-slate-400">Select a message to read</p>
               <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">Choose a message from the list to view its details</p>
@@ -386,7 +386,7 @@ function MessageDetail({ message, onBack, onMarkRead, onMarkUnread, onDelete, re
         <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={message.read ? onMarkUnread : onMarkRead}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-colors"
             title={message.read ? 'Mark unread' : 'Mark read'}
           >
             {message.read ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -406,12 +406,12 @@ function MessageDetail({ message, onBack, onMarkRead, onMarkUnread, onDelete, re
         <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
           <span className="flex items-center gap-1.5">
             <Mail size={12} />
-            <a href={`mailto:${message.email}`} className="text-indigo-600 dark:text-indigo-400 hover:underline">{message.email}</a>
+            <a href={`mailto:${message.email}`} className="text-sky-600 dark:text-sky-400 hover:underline">{message.email}</a>
           </span>
           {message.phone && (
             <span className="flex items-center gap-1.5">
               <Phone size={12} />
-              <a href={`tel:${message.phone}`} className="text-indigo-600 dark:text-indigo-400 hover:underline">{message.phone}</a>
+              <a href={`tel:${message.phone}`} className="text-sky-600 dark:text-sky-400 hover:underline">{message.phone}</a>
             </span>
           )}
           <span className="flex items-center gap-1.5">
@@ -459,7 +459,7 @@ function MessageDetail({ message, onBack, onMarkRead, onMarkUnread, onDelete, re
           <div className="px-5 py-3 flex items-center gap-2">
             <button
               onClick={() => setReplyExpanded(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition-colors"
             >
               <Reply size={15} />
               {message.replied ? 'Reply Again' : 'Reply'}
@@ -484,13 +484,13 @@ function MessageDetail({ message, onBack, onMarkRead, onMarkUnread, onDelete, re
               placeholder="Type your reply..."
               rows={4}
               autoFocus
-              className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-400 resize-none"
+              className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-400 resize-none"
             />
             <div className="flex items-center gap-2">
               <button
                 onClick={onSendReply}
                 disabled={!replyText.trim() || sending}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium transition-colors"
               >
                 {sending ? (
                   <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Sending...</>

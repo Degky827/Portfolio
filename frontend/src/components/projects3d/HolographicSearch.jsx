@@ -39,7 +39,7 @@ export default function HolographicSearch({ value, onChange, onClear, placeholde
     mouseY.set(0)
   }, [mouseX, mouseY])
 
-  const accentColor = isDark ? '#8B5CF6' : '#6C2BFF'
+  const accentColor = isDark ? '#0ea5e9' : '#0284c7'
 
   return (
     <motion.div

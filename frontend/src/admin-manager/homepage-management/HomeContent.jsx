@@ -10,6 +10,8 @@ import {
 } from 'lucide-react'
 import Toast from '../shared/Toast'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
 import {
   getHomeContentDraft,
   updateHomeContent,
@@ -101,6 +103,30 @@ export default function HomeContent() {
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
   }
+
+  useAdminAIForm({
+    featureType: 'home',
+    label: 'Home Content Form',
+    getCurrentValues: () => ({
+      fullName: form.hero?.fullName || '',
+      professionalBadge: form.hero?.professionalBadge || '',
+    }),
+    onApplyFields: (fields) => {
+      setForm((prev) => ({
+        ...prev,
+        hero: {
+          ...prev.hero,
+          fullName: fields.fullName || prev.hero.fullName,
+          professionalBadge: fields.professionalBadge || prev.hero.professionalBadge,
+          eyebrow: fields.eyebrow || prev.hero.eyebrow,
+          greeting: fields.greeting || prev.hero.greeting,
+          shortIntroduction: fields.shortIntroduction || prev.hero.shortIntroduction,
+        },
+      }))
+      setActiveTab('text')
+      showToast('AI scanned file & filled Home Hero fields! Review and save.', 'success')
+    },
+  })
 
   const loadData = useCallback(async () => {
     try {
@@ -315,7 +341,7 @@ export default function HomeContent() {
   if (loading) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3">
-        <div className="w-10 h-10 border-3 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin" />
+        <div className="w-10 h-10 border-3 border-sky-500/30 border-t-sky-500 rounded-full animate-spin" />
         <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Loading Home Management...</span>
       </div>
     )
@@ -330,7 +356,7 @@ export default function HomeContent() {
         <div>
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
-              <Monitor className="text-indigo-500" size={26} />
+              <Monitor className="text-sky-500" size={26} />
               Home Management
             </h1>
 
@@ -416,7 +442,7 @@ export default function HomeContent() {
               }`}
             >
               <div className="flex items-center gap-2.5 mb-1.5">
-                <div className={`p-2 rounded-xl ${isActive ? 'bg-white/20 dark:bg-black/20 text-current' : 'bg-slate-100 dark:bg-slate-800 text-indigo-500'}`}>
+                <div className={`p-2 rounded-xl ${isActive ? 'bg-white/20 dark:bg-black/20 text-current' : 'bg-slate-100 dark:bg-slate-800 text-sky-500'}`}>
                   <Icon size={18} />
                 </div>
                 <span className="font-extrabold text-sm tracking-tight">{tab.label}</span>
@@ -444,13 +470,13 @@ export default function HomeContent() {
             <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 shadow-sm overflow-hidden">
               <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-sky-500 animate-pulse" />
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
                     Interactive Draft Preview (Admin Sandbox)
                   </h3>
                 </div>
                 <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                  Monitor Mode: <strong className="text-indigo-500 uppercase">{hero.monitorScreen?.mode || 'code'}</strong>
+                  Monitor Mode: <strong className="text-sky-500 uppercase">{hero.monitorScreen?.mode || 'code'}</strong>
                 </div>
               </div>
 
@@ -464,7 +490,7 @@ export default function HomeContent() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('monitor')}
-                  className="text-indigo-500 hover:underline font-semibold cursor-pointer"
+                  className="text-sky-500 hover:underline font-semibold cursor-pointer"
                 >
                   Configure 3D Monitor Content →
                 </button>
@@ -490,6 +516,28 @@ export default function HomeContent() {
               </p>
             </div>
 
+            <AdminAIFillBar
+              compact
+              featureType="home"
+              titleValue={hero.fullName}
+              currentValues={{ fullName: hero.fullName, professionalBadge: hero.professionalBadge }}
+              placeholder="Describe your focus or role (e.g. Fullstack & Flutter Engineer building 3D web apps)..."
+              onApplyFields={(fields) => {
+                setForm((prev) => ({
+                  ...prev,
+                  hero: {
+                    ...prev.hero,
+                    fullName: fields.fullName || prev.hero.fullName,
+                    professionalBadge: fields.professionalBadge || prev.hero.professionalBadge,
+                    eyebrow: fields.eyebrow || prev.hero.eyebrow,
+                    greeting: fields.greeting || prev.hero.greeting,
+                    shortIntroduction: fields.shortIntroduction || prev.hero.shortIntroduction,
+                  },
+                }))
+                showToast('AI polished your Hero copy! Review and Save Draft or Publish.', 'success')
+              }}
+            />
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
@@ -500,7 +548,7 @@ export default function HomeContent() {
                   value={hero.fullName || ''}
                   onChange={(e) => updateHeroField('fullName', e.target.value)}
                   placeholder="e.g. Desalegn Kasaye"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
                 <span className="text-[11px] text-slate-400 mt-1 block">Extruded in 3D physical letters in Three.js space.</span>
               </div>
@@ -514,7 +562,7 @@ export default function HomeContent() {
                   value={hero.professionalBadge || ''}
                   onChange={(e) => updateHeroField('professionalBadge', e.target.value)}
                   placeholder="e.g. Fullstack & Flutter Developer"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
                 <span className="text-[11px] text-slate-400 mt-1 block">Floating subtitle badge right below your extruded name.</span>
               </div>
@@ -528,7 +576,7 @@ export default function HomeContent() {
                   value={hero.eyebrow || ''}
                   onChange={(e) => updateHeroField('eyebrow', e.target.value)}
                   placeholder="e.g. WELCOME TO MY DIGITAL SPACE"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
 
@@ -541,7 +589,7 @@ export default function HomeContent() {
                   value={hero.greeting || ''}
                   onChange={(e) => updateHeroField('greeting', e.target.value)}
                   placeholder="e.g. Hi, I'm"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
             </div>
@@ -572,7 +620,7 @@ export default function HomeContent() {
               <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white flex items-center justify-center">
+                    <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white flex items-center justify-center">
                       <Briefcase size={18} />
                     </div>
                     <div>
@@ -589,7 +637,7 @@ export default function HomeContent() {
                       type="checkbox"
                       checked={hero.leftButton?.visible !== false}
                       onChange={(e) => updateLeftButton('visible', e.target.checked)}
-                      className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+                      className="w-4 h-4 rounded text-sky-600 focus:ring-sky-500"
                     />
                   </label>
                 </div>
@@ -604,7 +652,7 @@ export default function HomeContent() {
                       value={hero.leftButton?.text || ''}
                       onChange={(e) => updateLeftButton('text', e.target.value)}
                       placeholder="e.g. View Work"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                   </div>
 
@@ -617,7 +665,7 @@ export default function HomeContent() {
                       value={hero.leftButton?.subtitle || ''}
                       onChange={(e) => updateLeftButton('subtitle', e.target.value)}
                       placeholder="e.g. Portfolio"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                   </div>
 
@@ -630,7 +678,7 @@ export default function HomeContent() {
                       value={hero.leftButton?.link || ''}
                       onChange={(e) => updateLeftButton('link', e.target.value)}
                       placeholder="e.g. #projects or /projects"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                   </div>
 
@@ -649,7 +697,7 @@ export default function HomeContent() {
                             onClick={() => updateLeftButton('icon', item.id)}
                             className={`p-2 rounded-xl border flex flex-col items-center gap-1 transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
                                 : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
                             }`}
                           >
@@ -792,13 +840,13 @@ export default function HomeContent() {
                     onClick={() => updateMonitorField('mode', mode.id)}
                     className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer select-none ${
                       isSelected
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-600/25'
+                        ? 'bg-sky-600 text-white border-sky-600 shadow-md shadow-sky-600/25'
                         : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                     }`}
                   >
                     <Icon size={20} className="mb-2" />
                     <div className="font-bold text-xs">{mode.label}</div>
-                    <div className={`text-[10px] line-clamp-1 mt-0.5 ${isSelected ? 'text-indigo-100' : 'text-slate-400'}`}>
+                    <div className={`text-[10px] line-clamp-1 mt-0.5 ${isSelected ? 'text-sky-100' : 'text-slate-400'}`}>
                       {mode.description}
                     </div>
                   </button>
@@ -840,7 +888,7 @@ export default function HomeContent() {
                     value={hero.monitorScreen?.code || ''}
                     onChange={(e) => updateMonitorField('code', e.target.value)}
                     placeholder={`import React from 'react';\n\nexport default function App() {\n  return (\n    <h1>Welcome to My 3D Portfolio</h1>\n  );\n}`}
-                    className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-emerald-400 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"
+                    className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-emerald-400 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-sky-500 leading-relaxed"
                   />
                 </div>
               </div>
@@ -865,7 +913,7 @@ export default function HomeContent() {
                     value={hero.monitorScreen?.textTitle || ''}
                     onChange={(e) => updateMonitorField('textTitle', e.target.value)}
                     placeholder="e.g. DESALEGN_DEV_TERMINAL // v2.4"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
@@ -895,7 +943,7 @@ export default function HomeContent() {
                 {/* Upload or Link Options */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* File Upload Box */}
-                  <div className="p-4 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center justify-center text-center transition-all">
+                  <div className="p-4 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center justify-center text-center transition-all">
                     <input
                       ref={imageInputRef}
                       type="file"
@@ -904,12 +952,12 @@ export default function HomeContent() {
                       className="hidden"
                       id="monitor-image-upload"
                     />
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-500 flex items-center justify-center mb-2">
+                    <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-500 flex items-center justify-center mb-2">
                       <Upload size={18} />
                     </div>
                     <label
                       htmlFor="monitor-image-upload"
-                      className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      className="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
                     >
                       {imageUploading ? `Uploading image (${imageProgress}%)...` : 'Upload image file from device'}
                     </label>
@@ -918,7 +966,7 @@ export default function HomeContent() {
                     {imageUploading && (
                       <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
                         <div
-                          className="bg-indigo-600 h-full transition-all duration-200"
+                          className="bg-sky-600 h-full transition-all duration-200"
                           style={{ width: `${imageProgress}%` }}
                         />
                       </div>
@@ -935,7 +983,7 @@ export default function HomeContent() {
                       value={hero.monitorScreen?.imageUrl || ''}
                       onChange={(e) => updateMonitorField('imageUrl', e.target.value)}
                       placeholder="https://example.com/wallpaper.jpg or /uploads/..."
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                     <span className="text-[10px] text-slate-400">Pasting an external URL or Cloudinary / local path.</span>
                   </div>
@@ -984,7 +1032,7 @@ export default function HomeContent() {
                 {/* Upload or Link Options */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Video Upload Box */}
-                  <div className="p-4 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-indigo-500 dark:hover:border-indigo-400 bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center justify-center text-center transition-all">
+                  <div className="p-4 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-sky-500 dark:hover:border-sky-400 bg-slate-50 dark:bg-slate-800/50 flex flex-col items-center justify-center text-center transition-all">
                     <input
                       ref={videoInputRef}
                       type="file"
@@ -993,12 +1041,12 @@ export default function HomeContent() {
                       className="hidden"
                       id="monitor-video-upload"
                     />
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-500 flex items-center justify-center mb-2">
+                    <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-500 flex items-center justify-center mb-2">
                       <Video size={18} />
                     </div>
                     <label
                       htmlFor="monitor-video-upload"
-                      className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                      className="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
                     >
                       {videoUploading ? `Uploading video (${videoProgress}%)...` : 'Upload video file from device'}
                     </label>
@@ -1007,7 +1055,7 @@ export default function HomeContent() {
                     {videoUploading && (
                       <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
                         <div
-                          className="bg-indigo-600 h-full transition-all duration-200"
+                          className="bg-sky-600 h-full transition-all duration-200"
                           style={{ width: `${videoProgress}%` }}
                         />
                       </div>
@@ -1024,7 +1072,7 @@ export default function HomeContent() {
                       value={hero.monitorScreen?.videoUrl || ''}
                       onChange={(e) => updateMonitorField('videoUrl', e.target.value)}
                       placeholder="https://example.com/demo.mp4"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                     <span className="text-[10px] text-slate-400">Direct MP4 URL with CORS enabled.</span>
                   </div>
@@ -1079,7 +1127,7 @@ export default function HomeContent() {
                     value={hero.monitorScreen?.soonTitle || ''}
                     onChange={(e) => updateMonitorField('soonTitle', e.target.value)}
                     placeholder="e.g. FEATURE IN DEVELOPMENT"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
 
@@ -1092,7 +1140,7 @@ export default function HomeContent() {
                     value={hero.monitorScreen?.soonMessage || ''}
                     onChange={(e) => updateMonitorField('soonMessage', e.target.value)}
                     placeholder="e.g. Exciting new project showcase & interactive modules launching soon."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                 </div>
               </div>

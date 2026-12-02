@@ -17,8 +17,8 @@ import { getSystemConfig, updateSystemConfig } from '../../shared/services/syste
 import { useSocket } from '../../shared/context/SocketContext'
 
 const TYPE_STYLES = {
-  manual: 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800',
-  uploaded: 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-800',
+  manual: 'bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-800',
+  uploaded: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-800',
   auto: 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800',
 }
 
@@ -257,7 +257,7 @@ export default function Backup() {
             <button
               onClick={handleCreate}
               disabled={creating}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {creating ? (
                 <>
@@ -297,10 +297,10 @@ export default function Backup() {
       {/* Stats Counter Row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Total Backups', value: totalBackups, icon: Database, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-500/10' },
+          { label: 'Total Backups', value: totalBackups, icon: Database, color: 'text-sky-600 dark:text-sky-400', bg: 'bg-sky-50 dark:bg-sky-500/10' },
           { label: 'Manual Snapshots', value: manualCount, icon: HardDrive, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-500/10' },
           { label: 'Auto Restore Points', value: autoCount, icon: RotateCcw, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-500/10' },
-          { label: 'Storage Used', value: fmtBytes(totalStorage), icon: Server, color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-500/10' },
+          { label: 'Storage Used', value: fmtBytes(totalStorage), icon: Server, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-500/10' },
         ].map(({ label, value, icon: Icon, color, bg }) => (
           <div key={label} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
             <div className="flex items-center gap-3">
@@ -324,8 +324,8 @@ export default function Backup() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center shrink-0">
-              <Clock size={20} className="text-indigo-600 dark:text-indigo-400" />
+            <div className="w-10 h-10 rounded-xl bg-sky-50 dark:bg-sky-500/10 flex items-center justify-center shrink-0">
+              <Clock size={20} className="text-sky-600 dark:text-sky-400" />
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-white">Automated Schedule & Retention</h2>
@@ -342,7 +342,7 @@ export default function Backup() {
               disabled={triggeringNow}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 transition-colors disabled:opacity-50 cursor-pointer"
             >
-              {triggeringNow ? <RefreshCw size={13} className="animate-spin" /> : <Sparkles size={13} className="text-indigo-500" />}
+              {triggeringNow ? <RefreshCw size={13} className="animate-spin" /> : <Sparkles size={13} className="text-sky-500" />}
               <span>Trigger Now</span>
             </button>
             <div className={`px-2.5 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 ${
@@ -364,7 +364,7 @@ export default function Backup() {
             <select
               value={schedule.frequency}
               onChange={(e) => setSchedule((prev) => ({ ...prev, frequency: e.target.value }))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30"
             >
               {FREQUENCY_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -382,7 +382,7 @@ export default function Backup() {
               max={60}
               value={schedule.retention || 7}
               onChange={(e) => setSchedule((prev) => ({ ...prev, retention: parseInt(e.target.value, 10) || 7 }))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30"
               placeholder="7 backups retained"
             />
           </div>
@@ -391,7 +391,7 @@ export default function Backup() {
             <button
               onClick={handleSaveSchedule}
               disabled={savingSchedule}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 transition-colors disabled:opacity-50 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 transition-colors disabled:opacity-50 cursor-pointer"
             >
               {savingSchedule ? <RefreshCw size={15} className="animate-spin" /> : <Save size={15} />}
               <span>Save Schedule</span>
@@ -409,10 +409,10 @@ export default function Backup() {
                 ...prev,
                 cloudUpload: { ...(prev.cloudUpload || {}), enabled: e.target.checked },
               }))}
-              className="rounded border-slate-300 dark:border-slate-700 text-indigo-600 focus:ring-indigo-500"
+              className="rounded border-slate-300 dark:border-slate-700 text-sky-600 focus:ring-sky-500"
             />
             <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <Cloud size={14} className="text-indigo-500" />
+              <Cloud size={14} className="text-sky-500" />
               Enable S3 / Cloud Bucket Mirroring
             </span>
           </label>
@@ -475,7 +475,7 @@ export default function Backup() {
           </div>
           <button
             onClick={loadBackups}
-            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
             title="Refresh List"
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
@@ -484,7 +484,7 @@ export default function Backup() {
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-sky-200 border-t-sky-600 rounded-full animate-spin" />
           </div>
         ) : backups.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center px-4">
@@ -495,7 +495,7 @@ export default function Backup() {
             </p>
             <button
               onClick={handleCreate}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold"
             >
               <Plus size={14} /> Create First Backup
             </button>
@@ -518,7 +518,7 @@ export default function Backup() {
                   <tr key={b._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors">
                     <td className="px-5 py-4 font-semibold text-slate-900 dark:text-white max-w-[220px]">
                       <div className="flex items-center gap-2.5 truncate">
-                        <FileJson size={16} className="text-indigo-500 shrink-0" />
+                        <FileJson size={16} className="text-sky-500 shrink-0" />
                         <span className="truncate" title={b.name}>{b.name || 'Unnamed Snapshot'}</span>
                       </div>
                     </td>
@@ -543,7 +543,7 @@ export default function Backup() {
                               title={`${count} ${SUMMARY_LABELS[key] || key}`}
                             >
                               <span>{SUMMARY_LABELS[key] || key}:</span>
-                              <span className="font-bold text-indigo-600 dark:text-indigo-400">{count}</span>
+                              <span className="font-bold text-sky-600 dark:text-sky-400">{count}</span>
                             </span>
                           ) : null
                         )}
@@ -553,7 +553,7 @@ export default function Backup() {
                       <div className="inline-flex items-center gap-1">
                         <button
                           onClick={() => handleDownload(b)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-500/10 transition-colors cursor-pointer"
                           title="Download JSON Snapshot"
                         >
                           <Download size={15} />
@@ -625,7 +625,7 @@ export default function Backup() {
                 {/* Items to be Restored Breakdown */}
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2.5 flex items-center gap-1.5">
-                    <Layers size={14} className="text-indigo-500" />
+                    <Layers size={14} className="text-sky-500" />
                     Collections in this Snapshot
                   </h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -637,7 +637,7 @@ export default function Backup() {
                         <span className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate mr-2">
                           {SUMMARY_LABELS[key] || key}
                         </span>
-                        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                        <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
                           {count}
                         </span>
                       </div>
@@ -662,7 +662,7 @@ export default function Backup() {
                     type="checkbox"
                     checked={restoreAck}
                     onChange={(e) => setRestoreAck(e.target.checked)}
-                    className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500"
+                    className="mt-0.5 rounded border-slate-300 dark:border-slate-600 text-sky-600 focus:ring-sky-500"
                   />
                   <span className="text-xs font-medium text-slate-700 dark:text-slate-300 leading-normal">
                     I understand this will restore my database to this snapshot. Proceed with auto-restore point and data replacement.

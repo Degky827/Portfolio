@@ -96,7 +96,7 @@ export default function About({ content, hero, aboutContent }) {
   const [selectedPillar, setSelectedPillar] = useState(null)
 
   const stageRef = useRef(null)
-  const isInView = useInView(stageRef, { once: false, amount: 0.15 })
+  const isInView = useInView(stageRef, { once: true, amount: 0.1 })
 
   const title = aboutContent?.title || content?.title || 'WHO AM I ?'
   const subtitle =
@@ -173,17 +173,17 @@ export default function About({ content, hero, aboutContent }) {
         <GlobalAtmosphere />
       </div>
 
-      {/* Subtle background glow orbs (Charcoal & Slate tones) */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-slate-700/15 dark:bg-slate-800/25 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-1/3 left-10 w-[350px] h-[350px] bg-slate-800/10 dark:bg-slate-900/30 rounded-full blur-[100px] pointer-events-none" />
-      <div className="absolute top-1/3 right-10 w-[350px] h-[350px] bg-[#2C3539]/10 dark:bg-black/30 rounded-full blur-[100px] pointer-events-none" />
+      {/* Subtle background glow orbs (desktop/tablet only to keep mobile scroll fast) */}
+      <div className="hidden sm:block absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-slate-700/15 dark:bg-slate-800/25 rounded-full blur-[140px] pointer-events-none" />
+      <div className="hidden sm:block absolute top-1/3 left-10 w-[350px] h-[350px] bg-slate-800/10 dark:bg-slate-900/30 rounded-full blur-[100px] pointer-events-none" />
+      <div className="hidden sm:block absolute top-1/3 right-10 w-[350px] h-[350px] bg-[#2C3539]/10 dark:bg-black/30 rounded-full blur-[100px] pointer-events-none" />
 
       <div className="relative z-10 container mx-auto px-4 sm:px-6 max-w-7xl">
         {/* ── Section Header (3D Title & Subtitle) ── */}
         <motion.div
           initial={{ opacity: 0, y: 25 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, margin: '-80px' }}
+          viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.7 }}
           className="text-center mb-10 sm:mb-14 md:mb-16"
         >

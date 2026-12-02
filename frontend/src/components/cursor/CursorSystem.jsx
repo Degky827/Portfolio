@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const RADIAL_POINTS = [
   { color: '#06B6D4', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>' },
-  { color: '#7C3AED', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>' },
+  { color: '#0284c7', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>' },
   { color: '#0D9488', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>' },
   { color: '#F59E0B', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>' },
   { color: '#E11D48', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>' },
-  { color: '#4F46E5', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>' },
+  { color: '#0369a1', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>' },
   { color: '#0284C7', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>' },
   { color: '#059669', icon: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' },
 ]
@@ -21,8 +21,8 @@ const INTERACTIVE_SELECTOR =
   'a[href], button, input, textarea, select, [role="button"], [tabindex]:not([tabindex="-1"]), [data-cursor-interactive="true"], canvas'
 
 function getAccentColor() {
-  if (typeof document === 'undefined') return '#6366f1'
-  return document.documentElement.classList.contains('dark') ? '#818cf8' : '#4f46e5'
+  if (typeof document === 'undefined') return '#0284c7'
+  return document.documentElement.classList.contains('dark') ? '#38bdf8' : '#0369a1'
 }
 
 function isDarkMode() {
@@ -49,21 +49,37 @@ export default function CursorSystem() {
   const effectsRef = useRef([])
   const isDesktopRef = useRef(false)
   const reducedMotionRef = useRef(false)
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(hover: hover) and (pointer: fine)').matches
+      : false,
+  )
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+
     const mql = window.matchMedia('(hover: hover) and (pointer: fine)')
     isDesktopRef.current = mql.matches
+    setIsDesktop(mql.matches)
 
     const rmq = window.matchMedia('(prefers-reduced-motion: reduce)')
     reducedMotionRef.current = rmq.matches
 
-    const onMqlChange = () => { isDesktopRef.current = mql.matches }
+    const onMqlChange = () => {
+      isDesktopRef.current = mql.matches
+      setIsDesktop(mql.matches)
+    }
     const onRmqChange = () => { reducedMotionRef.current = rmq.matches }
 
     mql.addEventListener('change', onMqlChange)
     rmq.addEventListener('change', onRmqChange)
 
-    if (!mql.matches) return
+    if (!mql.matches) {
+      return () => {
+        mql.removeEventListener('change', onMqlChange)
+        rmq.removeEventListener('change', onRmqChange)
+      }
+    }
 
     document.documentElement.classList.add('custom-cursor-active')
 
@@ -218,7 +234,9 @@ export default function CursorSystem() {
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
       document.documentElement.classList.remove('custom-cursor-active')
     }
-  }, [])
+  }, [isDesktop])
+
+  if (!isDesktop) return null
 
   return (
     <>
@@ -232,7 +250,7 @@ export default function CursorSystem() {
           width: 10,
           height: 10,
           borderRadius: '50%',
-          background: '#6366f1',
+          background: '#0284c7',
           pointerEvents: 'none',
           zIndex: 99999,
           willChange: 'transform',
@@ -249,7 +267,7 @@ export default function CursorSystem() {
           width: 44,
           height: 44,
           borderRadius: '50%',
-          border: '1.5px solid #6366f1',
+          border: '1.5px solid #0284c7',
           pointerEvents: 'none',
           zIndex: 99998,
           willChange: 'transform',

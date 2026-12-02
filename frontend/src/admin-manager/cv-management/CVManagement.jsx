@@ -3,12 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Save, RefreshCw, Edit2, X, Plus, Trash2, ChevronDown, ChevronUp,
   User, FileText, Code2, Briefcase, FolderKanban,
-  GraduationCap, Award, Trophy, Globe, Eye, ExternalLink,
-  CheckCircle2, AlertCircle,
+  GraduationCap, Award, Trophy, Globe, ExternalLink,
+  Sparkles, CheckCircle2,
 } from 'lucide-react'
 import Toast from '../shared/Toast'
 import ImageUpload from '../shared/ImageUpload'
-import { getCVContent, updateCVContent } from '../../shared/services/cvService'
+import { getCVContent, updateCVContent, aiSyncCV } from '../../shared/services/cvService'
+import { useSocket } from '../../shared/context/SocketContext'
 import defaultCVData from '../../shared/data/cvData'
 import CVSidebar from '../../public-portfolio/pages/cv/CVSidebar'
 import CVMain from '../../public-portfolio/pages/cv/CVMain'
@@ -36,7 +37,7 @@ function FieldInput({ label, value, onChange, placeholder, type = 'text' }) {
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400"
+        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400"
       />
     </div>
   )
@@ -53,7 +54,7 @@ function FieldTextarea({ label, value, onChange, placeholder, rows = 4 }) {
         value={value || ''}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 resize-none"
+        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-400 resize-none"
       />
     </div>
   )
@@ -105,14 +106,14 @@ function TagChips({ label, items = [], onAdd, onRemove }) {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
           placeholder={`Add ${label.toLowerCase()}, press Enter`}
-          className="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+          className="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
         />
-        <button type="button" onClick={handleAdd} className="px-3 py-2 text-sm rounded-xl bg-indigo-600 text-white hover:bg-indigo-700">Add</button>
+        <button type="button" onClick={handleAdd} className="px-3 py-2 text-sm rounded-xl bg-sky-600 text-white hover:bg-sky-700">Add</button>
       </div>
       {items.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {items.map((t, i) => (
-            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium">
+            <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-full bg-sky-100 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 font-medium">
               {t}
               <button onClick={() => onRemove(i)} className="hover:text-red-500 ml-0.5"><X size={11} /></button>
             </span>
@@ -124,15 +125,29 @@ function TagChips({ label, items = [], onAdd, onRemove }) {
 }
 
 export default function CVManagement() {
+  const { on } = useSocket()
   const [cv, setCV] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [aiSyncing, setAiSyncing] = useState(false)
   const [toast, setToast] = useState(null)
   const [editing, setEditing] = useState(false)
   const [activeTab, setActiveTab] = useState('personal')
-  const [showPreview, setShowPreview] = useState(false)
 
   useEffect(() => { fetchData() }, [])
+
+  useEffect(() => {
+    const cleanContent = on('content:updated', (payload) => {
+      if (payload?.type === 'cv' && !editing) fetchData()
+    })
+    const cleanCv = on('cv:updated', () => {
+      if (!editing) fetchData()
+    })
+    return () => {
+      cleanContent?.()
+      cleanCv?.()
+    }
+  }, [on, editing])
 
   async function fetchData() {
     try {
@@ -142,6 +157,22 @@ export default function CVManagement() {
       setCV(defaultCVData)
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleAiSync() {
+    setAiSyncing(true)
+    try {
+      const data = await aiSyncCV()
+      if (data.content) setCV(data.content)
+      setToast({
+        message: data.message || 'AI analyzed your portfolio and updated your CV!',
+        type: 'success',
+      })
+    } catch (err) {
+      setToast({ message: err.response?.data?.message || 'Failed to analyze portfolio for CV', type: 'error' })
+    } finally {
+      setAiSyncing(false)
     }
   }
 
@@ -196,12 +227,14 @@ export default function CVManagement() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-sky-200 border-t-sky-600 rounded-full animate-spin" />
       </div>
     )
   }
 
   if (!cv) return null
+
+  const aiMeta = cv.aiMetadata || {}
 
   return (
     <div className="space-y-6">
@@ -210,10 +243,19 @@ export default function CVManagement() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">CV / Resume</h1>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Manage your CV content and see a live preview
+            Automatically synced by AI from your portfolio projects, skills, and activities
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAiSync}
+            disabled={aiSyncing || saving}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-sky-200 dark:border-sky-800/70 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-sm font-semibold hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            {aiSyncing ? <RefreshCw size={15} className="animate-spin" /> : <Sparkles size={15} />}
+            {aiSyncing ? 'Analyzing Portfolio...' : 'AI Analyze & Update CV'}
+          </button>
           <a
             href="/cv"
             target="_blank"
@@ -235,7 +277,7 @@ export default function CVManagement() {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition-colors disabled:opacity-50"
               >
                 {saving ? (
                   <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving...</>
@@ -247,13 +289,48 @@ export default function CVManagement() {
           ) : (
             <button
               onClick={() => setEditing(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium transition-colors"
             >
               <Edit2 size={15} />
               Edit CV
             </button>
           )}
         </div>
+      </div>
+
+      {/* AI Auto-Sync & Recommendations Status Card */}
+      <div className="rounded-2xl border border-sky-200/80 dark:border-sky-800/50 bg-sky-50/60 dark:bg-slate-900/90 p-4 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-600 text-white">
+              <Sparkles size={12} />
+              AI Portfolio Auto-Sync Active
+            </span>
+            {aiMeta.source && (
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                {aiMeta.source === 'gemini' ? 'Gemini AI' : 'Smart Analyzer'}
+              </span>
+            )}
+          </div>
+          {aiMeta.lastAnalyzedAt && (
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Last analyzed: {new Date(aiMeta.lastAnalyzedAt).toLocaleString()}
+            </span>
+          )}
+        </div>
+        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+          {aiMeta.summaryNote || 'Whenever you add or update projects, skills, experience, or certificates, AI automatically updates your CV projects, activity highlights, and skills in recommended format.'}
+        </p>
+        {Array.isArray(aiMeta.recommendations) && aiMeta.recommendations.length > 0 && (
+          <ul className="space-y-1 pt-1 border-t border-sky-200/60 dark:border-slate-800">
+            {aiMeta.recommendations.map((rec, idx) => (
+              <li key={idx} className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <CheckCircle2 size={13} className="text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
+                <span>{rec}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {!editing ? (
@@ -281,7 +358,7 @@ export default function CVManagement() {
                 onClick={() => setActiveTab(id)}
                 className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-t-lg whitespace-nowrap transition-colors border-b-2 ${
                   activeTab === id
-                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900'
+                    ? 'border-sky-600 text-sky-600 dark:text-sky-400 bg-white dark:bg-slate-900'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300'
                 }`}
               >
@@ -365,7 +442,7 @@ export default function CVManagement() {
                                 updateArrayItem('experience', i, 'current', current)
                                 updateArrayItem('experience', i, 'endDate', current ? null : '')
                               }}
-                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                              className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
                             />
                             I currently work here
                           </label>
@@ -385,7 +462,7 @@ export default function CVManagement() {
                     ))}
                     <button
                       onClick={() => addArrayItem('experience', { title: '', company: '', startDate: '', endDate: null, current: false, location: '', bullets: [] })}
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors"
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-300 dark:hover:border-sky-700 w-full justify-center transition-colors"
                     >
                       <Plus size={15} /> Add Experience
                     </button>
@@ -398,9 +475,20 @@ export default function CVManagement() {
                       <ExpandableCard key={i} title={proj.name || 'New Project'}>
                         <div className="grid grid-cols-2 gap-3">
                           <FieldInput label="Project Name" value={proj.name} onChange={(v) => updateArrayItem('projects', i, 'name', v)} placeholder="My Portfolio" />
-                          <FieldInput label="URL" value={proj.url} onChange={(v) => updateArrayItem('projects', i, 'url', v)} placeholder="https://..." />
+                          <FieldInput label="Live URL" value={proj.url} onChange={(v) => updateArrayItem('projects', i, 'url', v)} placeholder="https://..." />
+                          <div className="col-span-2">
+                            <FieldInput label="GitHub URL" value={proj.github} onChange={(v) => updateArrayItem('projects', i, 'github', v)} placeholder="https://github.com/..." />
+                          </div>
                           <div className="col-span-2">
                             <FieldTextarea label="Description" value={proj.description} onChange={(v) => updateArrayItem('projects', i, 'description', v)} placeholder="What does this project do?" rows={2} />
+                          </div>
+                          <div className="col-span-2">
+                            <TagChips
+                              label="Activities / Highlights"
+                              items={proj.highlights || []}
+                              onAdd={(v) => { const u = [...(cv.projects || [])]; u[i] = { ...u[i], highlights: [...(u[i].highlights || []), v] }; setCV(p => ({ ...p, projects: u })) }}
+                              onRemove={(j) => { const u = [...(cv.projects || [])]; u[i] = { ...u[i], highlights: (u[i].highlights || []).filter((_, k) => k !== j) }; setCV(p => ({ ...p, projects: u })) }}
+                            />
                           </div>
                           <div className="col-span-2">
                             <TagChips
@@ -414,7 +502,7 @@ export default function CVManagement() {
                         <button onClick={() => removeArrayItem('projects', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
                       </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('projects', { name: '', description: '', url: '', technologies: [] })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                    <button onClick={() => addArrayItem('projects', { name: '', description: '', url: '', github: '', highlights: [], technologies: [] })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-300 dark:hover:border-sky-700 w-full justify-center transition-colors">
                       <Plus size={15} /> Add Project
                     </button>
                   </div>
@@ -437,7 +525,7 @@ export default function CVManagement() {
                               type="checkbox"
                               checked={edu.expected === true}
                               onChange={(event) => updateArrayItem('education', i, 'expected', event.target.checked)}
-                              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                              className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
                             />
                             Expected graduation
                           </label>
@@ -445,7 +533,7 @@ export default function CVManagement() {
                         <button onClick={() => removeArrayItem('education', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
                       </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('education', { degree: '', institution: '', startDate: '', endDate: '', expected: false, location: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                    <button onClick={() => addArrayItem('education', { degree: '', institution: '', startDate: '', endDate: '', expected: false, location: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-300 dark:hover:border-sky-700 w-full justify-center transition-colors">
                       <Plus size={15} /> Add Education
                     </button>
                   </div>
@@ -467,7 +555,7 @@ export default function CVManagement() {
                         <button onClick={() => removeArrayItem('certifications', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
                       </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('certifications', { name: '', organization: '', track: '', date: '', url: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                    <button onClick={() => addArrayItem('certifications', { name: '', organization: '', track: '', date: '', url: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-300 dark:hover:border-sky-700 w-full justify-center transition-colors">
                       <Plus size={15} /> Add Certification
                     </button>
                   </div>
@@ -486,7 +574,7 @@ export default function CVManagement() {
                         <button onClick={() => removeArrayItem('achievements', i)} className="flex items-center gap-1.5 text-xs text-red-500 hover:text-red-700 mt-2"><Trash2 size={13} /> Remove</button>
                       </ExpandableCard>
                     ))}
-                    <button onClick={() => addArrayItem('achievements', { title: '', description: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                    <button onClick={() => addArrayItem('achievements', { title: '', description: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-300 dark:hover:border-sky-700 w-full justify-center transition-colors">
                       <Plus size={15} /> Add Achievement
                     </button>
                   </div>
@@ -507,7 +595,7 @@ export default function CVManagement() {
                         </button>
                       </div>
                     ))}
-                    <button onClick={() => addArrayItem('languages', { language: '', proficiency: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 w-full justify-center transition-colors">
+                    <button onClick={() => addArrayItem('languages', { language: '', proficiency: '' })} className="flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:border-sky-300 dark:hover:border-sky-700 w-full justify-center transition-colors">
                       <Plus size={15} /> Add Language
                     </button>
                   </div>
@@ -527,7 +615,7 @@ export default function CVManagement() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors font-medium"
+              className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-xl bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-50 transition-colors font-medium"
             >
               {saving ? (
                 <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Saving...</>

@@ -8,6 +8,9 @@ import {
 import RichTextEditor from '../shared/RichTextEditor'
 import MediaPicker from '../shared/MediaPicker'
 import Toast from '../shared/Toast'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applyProjectPageFields } from '../shared/aiFieldMappers'
 import { createProject, updateProject, getProject } from '../../shared/services/projectService'
 import { uploadMedia } from '../../shared/services/mediaService'
 import { getMediaUrl } from '../../shared/services/api'
@@ -60,7 +63,7 @@ export default function ProjectForm() {
     rating: 0,
     appUrl: '',
     icon: '',
-    accentColor: '#6366f1',
+    accentColor: '#0284c7',
   })
   const [thumbnail, setThumbnail] = useState('')
   const [galleryImages, setGalleryImages] = useState([])
@@ -74,6 +77,20 @@ export default function ProjectForm() {
   const [toast, setToast] = useState(null)
   const [featureInput, setFeatureInput] = useState('')
   const fileInputRef = useRef(null)
+
+  useAdminAIForm({
+    featureType: 'project',
+    label: 'Project Form',
+    getCurrentValues: () => ({ title: form.title, category: form.category, technologies: form.technologies }),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) setThumbnail(url)
+    },
+    onApplyFields: (fields) => {
+      setForm((prev) => applyProjectPageFields(prev, fields, { categories, isEditing, slugify }))
+      setErrors({})
+      setToast({ message: 'AI scanned file & filled project details! Review, edit, and save.', type: 'success' })
+    },
+  })
 
   useEffect(() => {
     if (!isEditing) return
@@ -102,7 +119,7 @@ export default function ProjectForm() {
           rating: project.rating || 0,
           appUrl: project.appUrl || '',
           icon: project.icon || '',
-          accentColor: project.accentColor || '#6366f1',
+          accentColor: project.accentColor || '#0284c7',
         })
         setThumbnail(project.thumbnail || '')
         setGalleryImages(project.images || [])
@@ -301,6 +318,22 @@ export default function ProjectForm() {
         </div>
       )}
 
+      <div className="mb-6">
+        <AdminAIFillBar
+          featureType="project"
+          titleValue={form.title}
+          imageUrl={thumbnail}
+          currentValues={{ title: form.title, category: form.category, technologies: form.technologies }}
+          uploadFolder="projects"
+          onImageUploaded={(url) => setThumbnail(url)}
+          onApplyFields={(fields) => {
+            setForm((prev) => applyProjectPageFields(prev, fields, { categories, isEditing, slugify }))
+            setErrors({})
+            setToast({ message: 'AI scanned file & filled project details! Review, edit, and save.', type: 'success' })
+          }}
+        />
+      </div>
+
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
@@ -449,8 +482,8 @@ export default function ProjectForm() {
                 className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-5"
               >
                 <div className="flex items-center gap-3 mb-1">
-                  <div className="w-8 h-8 rounded-lg bg-violet-100 dark:bg-violet-500/10 flex items-center justify-center">
-                    <Smartphone size={16} className="text-violet-600 dark:text-violet-400" />
+                  <div className="w-8 h-8 rounded-lg bg-cyan-100 dark:bg-cyan-500/10 flex items-center justify-center">
+                    <Smartphone size={16} className="text-cyan-600 dark:text-cyan-400" />
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-gray-900 dark:text-white">App Settings</h2>
@@ -532,7 +565,7 @@ export default function ProjectForm() {
                       {form.features.map((feat) => (
                         <span
                           key={feat}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-violet-100 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-200 dark:border-violet-800"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full bg-cyan-100 dark:bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-800"
                         >
                           {feat}
                           <button type="button" onClick={() => removeFeature(feat)} className="hover:text-red-400 transition-colors">
@@ -574,7 +607,7 @@ export default function ProjectForm() {
                         type="text"
                         value={form.accentColor}
                         onChange={(e) => setForm((prev) => ({ ...prev, accentColor: e.target.value }))}
-                        placeholder="#6366f1"
+                        placeholder="#0284c7"
                         className="flex-1 px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all font-mono text-sm"
                       />
                     </div>

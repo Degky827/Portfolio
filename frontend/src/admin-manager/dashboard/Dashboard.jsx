@@ -212,9 +212,9 @@ export default function Dashboard() {
 
       {/* ──────────────── 1. EXECUTIVE HERO BANNER ──────────────── */}
       <motion.div variants={itemVariants}>
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-white to-purple-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-purple-950/20 border border-gray-200/80 dark:border-slate-800/80 shadow-sm">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-white via-white to-blue-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 border border-gray-200/80 dark:border-slate-800/80 shadow-sm">
           {/* Subtle brand glow orb */}
-          <div className="absolute top-0 right-0 -mt-16 -mr-16 w-80 h-80 rounded-full bg-[#6C2BFF]/10 dark:bg-[#6C2BFF]/15 blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 -mt-16 -mr-16 w-80 h-80 rounded-full bg-[#0284c7]/10 dark:bg-[#0284c7]/15 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 p-6 sm:p-8">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -224,10 +224,10 @@ export default function Dashboard() {
                   <img
                     src={avatarUrl}
                     alt={displayName}
-                    className="w-16 h-16 rounded-2xl object-cover ring-2 ring-[#6C2BFF]/30 shadow-md shadow-[#6C2BFF]/15 shrink-0"
+                    className="w-16 h-16 rounded-2xl object-cover ring-2 ring-[#0284c7]/30 shadow-md shadow-[#0284c7]/15 shrink-0"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#6C2BFF] to-[#8B5CF6] text-white text-2xl font-black flex items-center justify-center shadow-lg shadow-[#6C2BFF]/30 shrink-0">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-[#0284c7] to-[#0ea5e9] text-white text-2xl font-black flex items-center justify-center shadow-lg shadow-[#0284c7]/30 shrink-0">
                     {displayName.charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -237,7 +237,7 @@ export default function Dashboard() {
                     <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
                       {greeting}, {displayName}
                     </h1>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#6C2BFF]/10 text-[#6C2BFF] dark:bg-[#6C2BFF]/20 dark:text-purple-300 border border-[#6C2BFF]/20">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#0284c7]/10 text-[#0284c7] dark:bg-[#0284c7]/20 dark:text-blue-300 border border-[#0284c7]/20">
                       <Shield size={12} className="shrink-0" />
                       Super Admin
                     </span>
@@ -260,7 +260,7 @@ export default function Dashboard() {
                   href="/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-slate-700/80 shadow-xs hover:border-[#6C2BFF]/50 hover:text-[#6C2BFF] dark:hover:text-purple-400 transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-200 border border-gray-200/80 dark:border-slate-700/80 shadow-xs hover:border-[#0284c7]/50 hover:text-[#0284c7] dark:hover:text-blue-400 transition-all"
                 >
                   <ExternalLink size={15} />
                   <span>View Live Site</span>
@@ -274,14 +274,14 @@ export default function Dashboard() {
                 >
                   <RefreshCw
                     size={15}
-                    className={`text-[#6C2BFF] ${refreshing ? 'animate-spin' : ''}`}
+                    className={`text-[#0284c7] ${refreshing ? 'animate-spin' : ''}`}
                   />
                   <span>{refreshing ? 'Updating...' : 'Sync Data'}</span>
                 </button>
 
                 <button
                   onClick={() => navigate('/admin/projects/new')}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#6C2BFF] to-[#8B5CF6] hover:opacity-95 shadow-md shadow-[#6C2BFF]/25 hover:shadow-lg transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#0284c7] to-[#0ea5e9] hover:opacity-95 shadow-md shadow-[#0284c7]/25 hover:shadow-lg transition-all"
                 >
                   <Plus size={16} />
                   <span>New Project</span>
@@ -296,42 +296,42 @@ export default function Dashboard() {
               </span>
               <button
                 onClick={() => navigate('/admin/media')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-purple-50 dark:hover:bg-purple-950/30 text-gray-700 dark:text-gray-300 hover:text-[#6C2BFF] dark:hover:text-purple-300 font-medium transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-gray-700 dark:text-gray-300 hover:text-[#0284c7] dark:hover:text-blue-300 font-medium transition-colors shrink-0"
               >
-                <Image size={14} className="text-[#6C2BFF]" />
+                <Image size={14} className="text-[#0284c7]" />
                 Media Manager
               </button>
               <button
                 onClick={() => navigate('/admin/skills/new')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-purple-50 dark:hover:bg-purple-950/30 text-gray-700 dark:text-gray-300 hover:text-[#6C2BFF] dark:hover:text-purple-300 font-medium transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-gray-700 dark:text-gray-300 hover:text-[#0284c7] dark:hover:text-blue-300 font-medium transition-colors shrink-0"
               >
-                <Award size={14} className="text-[#6C2BFF]" />
+                <Award size={14} className="text-[#0284c7]" />
                 Add Skill
               </button>
               <button
                 onClick={() => navigate('/admin/messages')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-purple-50 dark:hover:bg-purple-950/30 text-gray-700 dark:text-gray-300 hover:text-[#6C2BFF] dark:hover:text-purple-300 font-medium transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-gray-700 dark:text-gray-300 hover:text-[#0284c7] dark:hover:text-blue-300 font-medium transition-colors shrink-0"
               >
-                <Mail size={14} className="text-[#6C2BFF]" />
+                <Mail size={14} className="text-[#0284c7]" />
                 Inbox
                 {unreadMessagesCount > 0 && (
-                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#6C2BFF] text-white">
+                  <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-[#0284c7] text-white">
                     {unreadMessagesCount}
                   </span>
                 )}
               </button>
               <button
                 onClick={() => navigate('/admin/security')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-purple-50 dark:hover:bg-purple-950/30 text-gray-700 dark:text-gray-300 hover:text-[#6C2BFF] dark:hover:text-purple-300 font-medium transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-gray-700 dark:text-gray-300 hover:text-[#0284c7] dark:hover:text-blue-300 font-medium transition-colors shrink-0"
               >
-                <Shield size={14} className="text-[#6C2BFF]" />
+                <Shield size={14} className="text-[#0284c7]" />
                 Security & 2FA
               </button>
               <button
                 onClick={() => navigate('/admin/system-config')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-purple-50 dark:hover:bg-purple-950/30 text-gray-700 dark:text-gray-300 hover:text-[#6C2BFF] dark:hover:text-purple-300 font-medium transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100/70 dark:bg-slate-800/70 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-gray-700 dark:text-gray-300 hover:text-[#0284c7] dark:hover:text-blue-300 font-medium transition-colors shrink-0"
               >
-                <Sliders size={14} className="text-[#6C2BFF]" />
+                <Sliders size={14} className="text-[#0284c7]" />
                 Config
               </button>
             </div>
@@ -402,7 +402,7 @@ export default function Dashboard() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-lg bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold">
                   <TrendingUp size={16} />
                 </div>
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white">
@@ -419,7 +419,7 @@ export default function Dashboard() {
                 onClick={() => setChartPeriod('7')}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
                   chartPeriod === '7'
-                    ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs'
+                    ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs'
                     : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
@@ -429,7 +429,7 @@ export default function Dashboard() {
                 onClick={() => setChartPeriod('30')}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
                   chartPeriod === '30'
-                    ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs'
+                    ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs'
                     : 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
                 }`}
               >
@@ -444,8 +444,8 @@ export default function Dashboard() {
               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="purpleGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6C2BFF" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#6C2BFF" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#0284c7" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#0284c7" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="blueGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
@@ -473,7 +473,7 @@ export default function Dashboard() {
                         <p className="font-bold text-gray-900 dark:text-white mb-1.5">{label}</p>
                         <div className="space-y-1">
                           <p className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
-                            <span className="w-2 h-2 rounded-full bg-[#6C2BFF]" />
+                            <span className="w-2 h-2 rounded-full bg-[#0284c7]" />
                             <span>Total Views:</span>
                             <span className="font-extrabold text-gray-900 dark:text-white tabular-nums">{payload[0]?.value}</span>
                           </p>
@@ -493,7 +493,7 @@ export default function Dashboard() {
                   type="monotone"
                   dataKey="visits"
                   name="Page Views"
-                  stroke="#6C2BFF"
+                  stroke="#0284c7"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#purpleGradient)"
@@ -534,7 +534,7 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => navigate('/admin/projects/new')}
-                    className="text-xs font-semibold text-[#6C2BFF] dark:text-purple-400 hover:underline flex items-center gap-1"
+                    className="text-xs font-semibold text-[#0284c7] dark:text-blue-400 hover:underline flex items-center gap-1"
                   >
                     <Plus size={13} />
                     New
@@ -566,12 +566,12 @@ export default function Dashboard() {
                             className="w-11 h-11 rounded-xl object-cover shrink-0 border border-gray-200/60 dark:border-slate-800"
                           />
                         ) : (
-                          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#6C2BFF]/10 to-[#8B5CF6]/10 text-[#6C2BFF] dark:text-purple-300 font-bold flex items-center justify-center shrink-0 border border-[#6C2BFF]/20 text-sm">
+                          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#0284c7]/10 to-[#0ea5e9]/10 text-[#0284c7] dark:text-blue-300 font-bold flex items-center justify-center shrink-0 border border-[#0284c7]/20 text-sm">
                             {proj.title?.charAt(0) || 'P'}
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-gray-900 dark:text-white truncate group-hover:text-[#6C2BFF] transition-colors">
+                          <p className="text-sm font-bold text-gray-900 dark:text-white truncate group-hover:text-[#0284c7] transition-colors">
                             {proj.title}
                           </p>
                           <p className="text-xs text-gray-400 truncate mt-0.5">
@@ -600,7 +600,7 @@ export default function Dashboard() {
                     <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">No projects found</p>
                     <button
                       onClick={() => navigate('/admin/projects/new')}
-                      className="mt-2 text-xs font-semibold text-[#6C2BFF] hover:underline"
+                      className="mt-2 text-xs font-semibold text-[#0284c7] hover:underline"
                     >
                       Create your first project →
                     </button>
@@ -641,14 +641,14 @@ export default function Dashboard() {
                         key={msg._id}
                         onClick={() => navigate('/admin/messages')}
                         className={`group flex items-start justify-between py-3.5 px-2.5 rounded-xl hover:bg-gray-50/70 dark:hover:bg-slate-800/60 transition-colors cursor-pointer ${
-                          isUnread ? 'bg-purple-50/30 dark:bg-purple-950/15' : ''
+                          isUnread ? 'bg-blue-50/30 dark:bg-blue-950/15' : ''
                         }`}
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           <div
                             className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${
                               isUnread
-                                ? 'bg-[#6C2BFF] text-white shadow-xs'
+                                ? 'bg-[#0284c7] text-white shadow-xs'
                                 : 'bg-gray-100 dark:bg-slate-800 text-gray-500'
                             }`}
                           >
@@ -661,7 +661,7 @@ export default function Dashboard() {
                                 {msg.name || 'Anonymous Contact'}
                               </p>
                               {isUnread && (
-                                <span className="w-2 h-2 rounded-full bg-[#6C2BFF] animate-pulse shrink-0" />
+                                <span className="w-2 h-2 rounded-full bg-[#0284c7] animate-pulse shrink-0" />
                               )}
                             </div>
                             <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5 font-medium">
@@ -680,7 +680,7 @@ export default function Dashboard() {
                           {isUnread && (
                             <button
                               onClick={(e) => handleMarkMessageRead(msg._id, e)}
-                              className="text-[11px] font-semibold text-[#6C2BFF] hover:underline inline-flex items-center gap-1"
+                              className="text-[11px] font-semibold text-[#0284c7] hover:underline inline-flex items-center gap-1"
                               title="Mark as read"
                             >
                               <Check size={11} /> Mark Read
@@ -736,7 +736,7 @@ export default function Dashboard() {
                 {/* Cloudinary Media Storage */}
                 <div className="flex items-center justify-between p-3 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
-                    <Image size={16} className="text-purple-500" />
+                    <Image size={16} className="text-blue-500" />
                     <div>
                       <p className="text-xs font-bold text-gray-900 dark:text-white">Cloudinary CDN</p>
                       <p className="text-[11px] text-gray-400">Media & Image Storage</p>
@@ -751,7 +751,7 @@ export default function Dashboard() {
                 {/* Gemini AI Copilot */}
                 <div className="flex items-center justify-between p-3 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
-                    <Bot size={16} className="text-[#6C2BFF]" />
+                    <Bot size={16} className="text-[#0284c7]" />
                     <div>
                       <p className="text-xs font-bold text-gray-900 dark:text-white">AI Copilot Engine</p>
                       <p className="text-[11px] text-gray-400">Google Gemini 2.5 Flash</p>
@@ -774,7 +774,7 @@ export default function Dashboard() {
                   </div>
                   <button
                     onClick={() => navigate('/admin/security')}
-                    className="text-[11px] font-bold text-[#6C2BFF] hover:underline"
+                    className="text-[11px] font-bold text-[#0284c7] hover:underline"
                   >
                     Configure →
                   </button>
@@ -822,8 +822,8 @@ export default function Dashboard() {
                 </div>
 
                 {latestBackup && (
-                  <div className="p-3 rounded-2xl bg-[#6C2BFF]/5 dark:bg-[#6C2BFF]/10 border border-[#6C2BFF]/20 text-xs">
-                    <p className="font-semibold text-[#6C2BFF] dark:text-purple-300">Latest Backup Point</p>
+                  <div className="p-3 rounded-2xl bg-[#0284c7]/5 dark:bg-[#0284c7]/10 border border-[#0284c7]/20 text-xs">
+                    <p className="font-semibold text-[#0284c7] dark:text-blue-300">Latest Backup Point</p>
                     <p className="text-gray-500 dark:text-gray-400 text-[11px] mt-0.5">
                       {new Date(latestBackup.createdAt).toLocaleString('en-US', {
                         month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
@@ -835,7 +835,7 @@ export default function Dashboard() {
                 <button
                   onClick={handleTriggerBackup}
                   disabled={backingUp}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs text-white bg-gradient-to-r from-[#6C2BFF] to-[#8B5CF6] hover:opacity-95 shadow-md shadow-[#6C2BFF]/20 transition-all disabled:opacity-50"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs text-white bg-gradient-to-r from-[#0284c7] to-[#0ea5e9] hover:opacity-95 shadow-md shadow-[#0284c7]/20 transition-all disabled:opacity-50"
                 >
                   <Shield size={14} className={backingUp ? 'animate-spin' : ''} />
                   <span>{backingUp ? 'Generating Backup...' : 'Create Instant Backup'}</span>

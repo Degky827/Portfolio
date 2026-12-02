@@ -27,7 +27,7 @@ export default class WebGLErrorBoundary extends Component {
       }
       return (
         <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center select-none opacity-80">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-mono font-bold text-lg mb-2">
+          <div className="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-400 flex items-center justify-center font-mono font-bold text-lg mb-2">
             3D
           </div>
           <p className="text-xs text-slate-400 font-medium max-w-xs">

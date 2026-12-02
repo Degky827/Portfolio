@@ -3,7 +3,8 @@ import { Canvas, useThree, useFrame } from '@react-three/fiber'
 import { OrbitControls, ContactShadows } from '@react-three/drei'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Minimize2, ZoomIn, ZoomOut } from 'lucide-react'
-import { useDarkModeScene } from '../../../shared/hooks/useSceneHooks'
+import { useDarkModeScene, useIsMobile } from '../../../shared/hooks/useSceneHooks'
+import { useViewportActive } from '../../../shared/hooks/useViewportActive'
 import * as THREE from 'three'
 import Desk from './Desk'
 import Monitor from './Monitor'
@@ -53,7 +54,7 @@ function getS3(scene3D) {
 }
 
 /* ─── Scene Content ─── */
-function SceneContent({ darkMode, profileData, s3, controlsRef, monitorScreen }) {
+function SceneContent({ darkMode, isMobile = false, profileData, s3, controlsRef, monitorScreen }) {
   const { gl } = useThree()
   const desktopGroupRef = useRef()
 
@@ -123,7 +124,7 @@ function SceneContent({ darkMode, profileData, s3, controlsRef, monitorScreen })
         position={[2.5, 5.25, 3.0]}
         intensity={darkMode ? 1.20 : 1.30}
         color="#ffffff"
-        castShadow={castShadows}
+        castShadow={castShadows && !isMobile}
         shadow-mapSize-width={shadowSize}
         shadow-mapSize-height={shadowSize}
         shadow-camera-near={0.5}
@@ -143,18 +144,22 @@ function SceneContent({ darkMode, profileData, s3, controlsRef, monitorScreen })
       />
 
       {/* ── Floor Shadow Catcher (Positioned dynamically at floorY) ── */}
-      <mesh position={[0, floorY, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[14, 10]} />
-        <shadowMaterial transparent opacity={darkMode ? 0.55 : 0.25} />
-      </mesh>
+      {!isMobile && (
+        <mesh position={[0, floorY, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[14, 10]} />
+          <shadowMaterial transparent opacity={darkMode ? 0.55 : 0.25} />
+        </mesh>
+      )}
 
-      {/* ── Soft Ambient Contact Shadow on Floor (Grounds the table legs at floorY) ── */}
+      {/* ── Soft Ambient Contact Shadow on Floor (Baked once for smooth FPS) ── */}
       <ContactShadows
         position={[0, floorY + 0.001, 0]}
         opacity={darkMode ? 0.75 : 0.48}
         scale={9.6}
         blur={1.8}
         far={2.5}
+        frames={1}
+        resolution={isMobile ? 128 : 256}
         color={darkMode ? '#080810' : '#141824'}
       />
 
@@ -290,8 +295,8 @@ function FallbackScene({ darkMode }) {
   return (
     <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: darkMode ? '#1a1a2e' : '#ffffff' }}>
       <div className="text-center max-w-xs px-4">
-        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center" style={{ backgroundColor: darkMode ? 'rgba(99,102,241,0.1)' : 'rgba(99,102,241,0.08)' }}>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <div className="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center" style={{ backgroundColor: darkMode ? 'rgba(2, 132, 199,0.1)' : 'rgba(2, 132, 199,0.08)' }}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0284c7" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <rect x="2" y="3" width="20" height="14" rx="2" />
             <path d="M8 21h8" />
             <path d="M12 17v4" />
@@ -306,21 +311,35 @@ function FallbackScene({ darkMode }) {
   )
 }
 
-// Ensures camera position and orientation are firmly locked across HMR and viewport resizes
-function CameraSync() {
-  const { camera } = useThree()
+// Ensures camera distance and FOV adapt cleanly across desktop, tablet, mobile, and browser zoom
+function CameraSync({ controlsRef }) {
+  const { camera, size } = useThree()
   useEffect(() => {
-    camera.position.set(0.0, 1.40, 3.10)
-    camera.fov = 45
-    camera.lookAt(0.0, 0.65, 0.0)
+    const aspect = size.width / Math.max(1, size.height)
+    // Pull camera back smoothly on narrow/portrait screens so 3D title, monitor, and desk fit completely
+    const aspectScale = aspect < 1.38 ? Math.min(2.15, Math.max(1, 1.38 / aspect)) : 1
+    const targetZ = 3.25 * aspectScale
+    const targetY = 1.42 + (aspectScale - 1) * 0.25
+    const targetFov = aspect < 0.8 ? 50 : aspect < 1.2 ? 47 : 45
+
+    camera.position.set(0.0, targetY, targetZ)
+    camera.fov = targetFov
+    camera.lookAt(0.0, 0.68, 0.0)
     camera.updateProjectionMatrix()
-  }, [camera])
+
+    if (controlsRef?.current) {
+      controlsRef.current.target.set(0.0, 0.68, 0.0)
+      controlsRef.current.update()
+    }
+  }, [camera, size.width, size.height, controlsRef])
   return null
 }
 
 /* ─── Main Component ─── */
 export default function HeroDesktopScene({ className = '', profileData, scene3D, monitorScreen }) {
   const darkMode = useDarkModeScene()
+  const isMobile = useIsMobile()
+  const [viewportRef, isViewportActive] = useViewportActive('240px 0px')
   const [expanded, setExpanded] = useState(false)
   const [cameraKey, setCameraKey] = useState(0)
   const canvasRef = useRef(null)
@@ -367,9 +386,9 @@ export default function HeroDesktopScene({ className = '', profileData, scene3D,
     far: 25,
   }), [])
 
-  const maxDpr = s3.performance.maxDpr || 2
+  const maxDpr = isMobile ? Math.min(1.25, s3.performance.maxDpr || 1.25) : (s3.performance.maxDpr || 2)
   const inlineGl = useMemo(() => ({
-    antialias: true,
+    antialias: !isMobile,
     alpha: true,
     powerPreference: 'default',
     stencil: false,
@@ -377,24 +396,25 @@ export default function HeroDesktopScene({ className = '', profileData, scene3D,
     failIfMajorPerformanceCaveat: false,
     toneMapping: THREE.ACESFilmicToneMapping,
     toneMappingExposure: darkMode ? 1.05 : 1.00,
-  }), [darkMode])
+  }), [darkMode, isMobile])
 
   return (
     <>
-      <div className={`relative w-full h-full ${className}`}>
+      <div ref={viewportRef} className={`relative w-full h-full ${className}`} style={{ touchAction: 'pan-y' }}>
         <Canvas
-          shadows
+          shadows={!isMobile}
           ref={canvasRef}
           key={`inline-${cameraKey}`}
           camera={inlineCamera}
           dpr={[1, maxDpr]}
           gl={inlineGl}
-          frameloop="always"
-          style={{ background: 'transparent' }}
+          frameloop={isViewportActive ? 'always' : 'never'}
+          style={{ background: 'transparent', touchAction: 'pan-y' }}
         >
-          <CameraSync />
+          <CameraSync controlsRef={controlsRef} />
           <SceneContent
             darkMode={darkMode}
+            isMobile={isMobile}
             profileData={profileData}
             s3={s3}
             controlsRef={controlsRef}

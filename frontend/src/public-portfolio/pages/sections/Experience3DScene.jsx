@@ -64,7 +64,7 @@ function MouseRotation({ groupRef }) {
 /* ─── Procedural Humanoid Figure ──────────────────────────────── */
 function HumanFigure({ darkMode }) {
   const skinColor = darkMode ? '#c4a882' : '#d4a574'
-  const shirtColor = darkMode ? '#2a3454' : '#4f46e5'
+  const shirtColor = darkMode ? '#2a3454' : '#0369a1'
   const pantsColor = darkMode ? '#1a1f33' : '#374151'
   const hairColor = darkMode ? '#1a1020' : '#2d1b0e'
   const shoeColor = darkMode ? '#0f0a1a' : '#1f2937'
@@ -171,7 +171,7 @@ function HumanFigure({ darkMode }) {
 function ProceduralDesk({ darkMode }) {
   const surfaceColor = darkMode ? '#0f0a2a' : '#e5e7eb'
   const legColor = darkMode ? '#1a1035' : '#d1d5db'
-  const accentColor = darkMode ? '#6366f1' : '#4f46e5'
+  const accentColor = darkMode ? '#0284c7' : '#0369a1'
 
   return (
     <group position={[0, 0, 0]}>
@@ -212,8 +212,8 @@ function ProceduralDesk({ darkMode }) {
 function ProceduralMonitor({ darkMode }) {
   const frameColor = darkMode ? '#111827' : '#374151'
   const screenBg = darkMode ? '#0a0e1a' : '#1e293b'
-  const accentColor = darkMode ? '#6366f1' : '#4f46e5'
-  const codeColor1 = darkMode ? '#818cf8' : '#818cf8'
+  const accentColor = darkMode ? '#0284c7' : '#0369a1'
+  const codeColor1 = darkMode ? '#38bdf8' : '#38bdf8'
   const codeColor2 = darkMode ? '#60a5fa' : '#60a5fa'
 
   return (
@@ -278,7 +278,7 @@ function ProceduralMonitor({ darkMode }) {
 function ProceduralKeyboard({ darkMode }) {
   const bodyColor = darkMode ? '#0f0a2a' : '#e5e7eb'
   const keyColor = darkMode ? '#1a1035' : '#d1d5db'
-  const accentColor = darkMode ? '#6366f1' : '#4f46e5'
+  const accentColor = darkMode ? '#0284c7' : '#0369a1'
 
   return (
     <group position={[0, 0.78, 0.2]}>
@@ -379,7 +379,7 @@ function ProceduralScene({ darkMode, isMobile }) {
   const fogColor = useMemo(() => new THREE.Color(bgColor), [bgColor])
   const floorColor = darkMode ? '#0b0e17' : '#f8f9fa'
   const wallColor = darkMode ? '#101522' : '#f3f4f6'
-  const accentColor = darkMode ? '#6366f1' : '#4f46e5'
+  const accentColor = darkMode ? '#0284c7' : '#0369a1'
 
   return (
     <>
@@ -391,7 +391,7 @@ function ProceduralScene({ darkMode, isMobile }) {
       <directionalLight
         position={[3, 5, 3]}
         intensity={darkMode ? 1.0 : 0.9}
-        color={darkMode ? '#818cf8' : '#6366f1'}
+        color={darkMode ? '#38bdf8' : '#0284c7'}
         castShadow={!isMobile}
         shadow-mapSize-width={isMobile ? 256 : 512}
         shadow-mapSize-height={isMobile ? 256 : 512}
@@ -403,9 +403,9 @@ function ProceduralScene({ darkMode, isMobile }) {
         shadow-camera-bottom={-3}
       />
 
-      <directionalLight position={[-2, 3, 1]} intensity={darkMode ? 0.2 : 0.1} color={darkMode ? '#4f46e5' : '#93c5fd'} />
+      <directionalLight position={[-2, 3, 1]} intensity={darkMode ? 0.2 : 0.1} color={darkMode ? '#0369a1' : '#93c5fd'} />
 
-      {darkMode && <pointLight position={[0.3, 1.5, -0.1]} intensity={0.4} color="#818cf8" distance={4} decay={2} />}
+      {darkMode && <pointLight position={[0.3, 1.5, -0.1]} intensity={0.4} color="#38bdf8" distance={4} decay={2} />}
 
       {/* Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
@@ -473,8 +473,8 @@ function LoadingIndicator({ darkMode }) {
         <div
           className="w-8 h-8 rounded-full border-2 animate-spin"
           style={{
-            borderColor: darkMode ? 'rgba(99,102,241,0.2)' : 'rgba(79,70,229,0.2)',
-            borderTopColor: darkMode ? '#6366f1' : '#4f46e5',
+            borderColor: darkMode ? 'rgba(2, 132, 199,0.2)' : 'rgba(3, 105, 161,0.2)',
+            borderTopColor: darkMode ? '#0284c7' : '#0369a1',
           }}
         />
         <span className="text-xs" style={{ color: darkMode ? '#64748B' : '#9ca3af' }}>
@@ -487,13 +487,13 @@ function LoadingIndicator({ darkMode }) {
 
 /* ─── Error Fallback ───────────────────────────────────────────── */
 function ErrorFallback({ darkMode }) {
-  const accentColor = darkMode ? '#6366f1' : '#4f46e5'
+  const accentColor = darkMode ? '#0284c7' : '#0369a1'
   return (
     <div className="w-full h-full flex items-center justify-center" style={{ backgroundColor: darkMode ? '#1a1a2e' : '#ffffff' }}>
       <div className="text-center max-w-[200px] px-4">
         <div
           className="w-14 h-14 mx-auto mb-3 rounded-xl flex items-center justify-center"
-          style={{ backgroundColor: darkMode ? 'rgba(99,102,241,0.1)' : 'rgba(79,70,229,0.08)' }}
+          style={{ backgroundColor: darkMode ? 'rgba(2, 132, 199,0.1)' : 'rgba(3, 105, 161,0.08)' }}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={accentColor} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <rect x="2" y="3" width="20" height="14" rx="2" />

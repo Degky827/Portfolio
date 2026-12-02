@@ -145,7 +145,7 @@ function SceneDeveloperDNA({ progress, onComplete }) {
         rotation={[0, -0.25, 0]}
         width={1.4}
         height={0.3}
-        color="#8b5cf6"
+        color="#0ea5e9"
         opacity={infoOpacity}
         label="ROLE"
         items={[DEVELOPER_INFO.role]}
@@ -189,7 +189,7 @@ function SceneDeveloperDNA({ progress, onComplete }) {
 
       <ambientLight intensity={0.04} color="#06b6d4" />
       <pointLight color="#06b6d4" intensity={1.2} distance={8} decay={2} />
-      <pointLight color="#8b5cf6" intensity={0.6} distance={6} decay={2} position={[4, 2, -2]} />
+      <pointLight color="#0ea5e9" intensity={0.6} distance={6} decay={2} position={[4, 2, -2]} />
       <pointLight color="#4ade80" intensity={0.3} distance={5} decay={2} position={[-3, -1, 3]} />
     </group>
   )

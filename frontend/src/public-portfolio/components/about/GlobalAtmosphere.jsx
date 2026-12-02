@@ -45,7 +45,7 @@ const GlobalAtmosphere = memo(function GlobalAtmosphere() {
             top: `${p.y}%`,
             width: `${p.size}px`,
             height: `${p.size}px`,
-            background: `rgba(99, 102, 241, ${p.opacity})`,
+            background: `rgba(2, 132, 199, ${p.opacity})`,
             animation: `atmosphereFloat ${p.duration}s ease-in-out ${p.delay}s infinite`,
           }}
         />
@@ -72,8 +72,8 @@ const GlobalAtmosphere = memo(function GlobalAtmosphere() {
         className="absolute inset-0"
         style={{
           backgroundImage: `
-            linear-gradient(90deg, rgba(99, 102, 241, 0.01) 1px, transparent 1px),
-            linear-gradient(180deg, rgba(99, 102, 241, 0.01) 1px, transparent 1px)
+            linear-gradient(90deg, rgba(2, 132, 199, 0.01) 1px, transparent 1px),
+            linear-gradient(180deg, rgba(2, 132, 199, 0.01) 1px, transparent 1px)
           `,
           backgroundSize: '100px 100px',
           animation: 'parallaxGrid 30s linear infinite',

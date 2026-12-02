@@ -4,7 +4,7 @@ import * as THREE from 'three'
 
 const PARTICLE_COUNT = 600
 const SYMBOL_COLORS = [
-  '#06b6d4', '#8b5cf6', '#4ade80', '#f59e0b',
+  '#06b6d4', '#0ea5e9', '#4ade80', '#f59e0b',
   '#ec4899', '#61dafb', '#68a063', '#ffffff',
   '#3178c6', '#f05032', '#47a248', '#ff9900',
 ]
@@ -125,7 +125,7 @@ function SceneKnowledge({ progress, onComplete }) {
       </lineSegments>
 
       <pointLight color="#06b6d4" intensity={1.2} distance={10} decay={2} />
-      <pointLight color="#8b5cf6" intensity={0.6} distance={8} decay={2} position={[4, 3, -3]} />
+      <pointLight color="#0ea5e9" intensity={0.6} distance={8} decay={2} position={[4, 3, -3]} />
       <pointLight color="#4ade80" intensity={0.3} distance={6} decay={2} position={[-3, -2, 2]} />
     </group>
   )

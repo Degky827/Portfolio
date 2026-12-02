@@ -94,7 +94,7 @@ export default function Projects() {
         features: p.features?.length ? p.features : (p.technologies || []).slice(0, 4),
         platform: p.platform || 'Mobile App',
         icon: p.icon || 'Smartphone',
-        color: '#6C2BFF',
+        color: '#0284c7',
         appUrl: p.appUrl || p.liveDemoUrl || '#',
         repoUrl: p.githubUrl || '',
         rating: p.rating || 4.8,
@@ -105,7 +105,7 @@ export default function Projects() {
     }
     return mobileAppsData.map((app) => ({
       ...app,
-      color: '#6C2BFF',
+      color: '#0284c7',
       isMobile: true,
     }))
   }, [dbProjects, isMobileProject])
@@ -326,7 +326,7 @@ export default function Projects() {
               )
             ) : (
                 <div className="col-span-full text-center py-16 px-4 rounded-3xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
-                  <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center">
+                  <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center">
                     <Search className="w-8 h-8" />
                   </div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-1">
@@ -338,7 +338,7 @@ export default function Projects() {
                   <button
                     type="button"
                     onClick={clearAllFilters}
-                    className="px-6 py-2.5 text-xs font-bold rounded-xl text-white bg-[#6C2BFF] hover:bg-[#5b21b6] active:translate-y-0.5 transition-all cursor-pointer shadow-md shadow-[#6C2BFF]/20"
+                    className="px-6 py-2.5 text-xs font-bold rounded-xl text-white bg-[#0284c7] hover:bg-[#0369a1] active:translate-y-0.5 transition-all cursor-pointer shadow-md shadow-[#0284c7]/20"
                   >
                     Clear All Filters
                   </button>

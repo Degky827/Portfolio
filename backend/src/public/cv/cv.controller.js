@@ -1,6 +1,7 @@
 const CVContent = require('../../shared/models/CVContent')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { emitToAll } = require('../../infrastructure/socket')
+const { analyzePortfolioAndSyncCV } = require('../../shared/services/cvSyncService')
 
 async function getCVContent(_req, res) {
   try {
@@ -44,4 +45,30 @@ async function updateCVContent(req, res) {
   }
 }
 
-module.exports = { getCVContent, updateCVContent }
+async function aiSyncCV(req, res) {
+  try {
+    const content = await analyzePortfolioAndSyncCV({ trigger: 'manual_ai_sync' })
+    if (!content) {
+      return res.status(500).json({ success: false, message: 'Failed to analyze portfolio and update CV' })
+    }
+    res.json({
+      success: true,
+      content,
+      aiMetadata: content.aiMetadata || null,
+      message: content.aiMetadata?.summaryNote || 'Portfolio analyzed and CV updated in recommended format.',
+    })
+    await auditLog({
+      userId: req.user?._id,
+      action: 'UPDATE',
+      resource: 'CVContent',
+      resourceId: content._id,
+      details: { aiSync: true, source: content.aiMetadata?.source || 'smart-analyzer' },
+      req,
+    })
+  } catch (error) {
+    console.error('[cv] aiSync error:', error)
+    res.status(500).json({ success: false, message: 'Failed to analyze portfolio and update CV' })
+  }
+}
+
+module.exports = { getCVContent, updateCVContent, aiSyncCV }

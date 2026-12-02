@@ -145,7 +145,7 @@ const DeveloperWorkstation = memo(function DeveloperWorkstation({
             <div
               className="absolute -bottom-4 left-[10%] right-[10%] h-8 rounded-[20px] pointer-events-none"
               style={{
-                background: 'radial-gradient(ellipse, rgba(139,92,246,0.1), transparent 70%)',
+                background: 'radial-gradient(ellipse, rgba(14, 165, 233,0.1), transparent 70%)',
                 filter: 'blur(8px)',
               }}
               aria-hidden="true"

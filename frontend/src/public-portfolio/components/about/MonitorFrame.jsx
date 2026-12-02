@@ -23,8 +23,8 @@ const MonitorFrame = memo(function MonitorFrame({ children }) {
           style={{
             background: 'linear-gradient(145deg, #1a1a2e 0%, #0d0d1a 50%, #1a1a2e 100%)',
             boxShadow: `
-              0 0 30px rgba(139,92,246,0.12),
-              0 0 60px rgba(99,102,241,0.06),
+              0 0 30px rgba(14, 165, 233,0.12),
+              0 0 60px rgba(2, 132, 199,0.06),
               inset 0 1px 0 rgba(255,255,255,0.04),
               inset 0 -1px 0 rgba(0,0,0,0.5)
             `,
@@ -34,8 +34,8 @@ const MonitorFrame = memo(function MonitorFrame({ children }) {
           <div
             className="absolute top-0 left-[20px] right-[20px] h-[2px] rounded-full opacity-50"
             style={{
-              background: 'linear-gradient(90deg, transparent, #8b5cf6, #a78bfa, #8b5cf6, transparent)',
-              boxShadow: '0 0 12px rgba(139,92,246,0.6), 0 0 24px rgba(139,92,246,0.3)',
+              background: 'linear-gradient(90deg, transparent, #0ea5e9, #38bdf8, #0ea5e9, transparent)',
+              boxShadow: '0 0 12px rgba(14, 165, 233,0.6), 0 0 24px rgba(14, 165, 233,0.3)',
             }}
           />
 
@@ -43,8 +43,8 @@ const MonitorFrame = memo(function MonitorFrame({ children }) {
           <div
             className="absolute left-0 top-[20px] bottom-[20px] w-[2px] rounded-full opacity-40"
             style={{
-              background: 'linear-gradient(180deg, transparent, #6366f1, #8b5cf6, #6366f1, transparent)',
-              boxShadow: '0 0 12px rgba(99,102,241,0.5), 0 0 24px rgba(99,102,241,0.25)',
+              background: 'linear-gradient(180deg, transparent, #0284c7, #0ea5e9, #0284c7, transparent)',
+              boxShadow: '0 0 12px rgba(2, 132, 199,0.5), 0 0 24px rgba(2, 132, 199,0.25)',
             }}
           />
 
@@ -74,8 +74,8 @@ const MonitorFrame = memo(function MonitorFrame({ children }) {
             <div
               className="w-8 h-[2px] rounded-full"
               style={{
-                background: 'linear-gradient(90deg, transparent, #8b5cf6, transparent)',
-                boxShadow: '0 0 8px rgba(139,92,246,0.5)',
+                background: 'linear-gradient(90deg, transparent, #0ea5e9, transparent)',
+                boxShadow: '0 0 8px rgba(14, 165, 233,0.5)',
               }}
             />
             {/* Power indicator */}
@@ -83,8 +83,8 @@ const MonitorFrame = memo(function MonitorFrame({ children }) {
             <div
               className="w-8 h-[2px] rounded-full"
               style={{
-                background: 'linear-gradient(90deg, transparent, #8b5cf6, transparent)',
-                boxShadow: '0 0 8px rgba(139,92,246,0.5)',
+                background: 'linear-gradient(90deg, transparent, #0ea5e9, transparent)',
+                boxShadow: '0 0 8px rgba(14, 165, 233,0.5)',
               }}
             />
           </div>
@@ -118,8 +118,8 @@ const MonitorFrame = memo(function MonitorFrame({ children }) {
             <div
               className="absolute top-0 left-[15px] right-[15px] h-[1px] rounded-full"
               style={{
-                background: 'linear-gradient(90deg, transparent, #8b5cf6, transparent)',
-                boxShadow: '0 0 8px rgba(139,92,246,0.4)',
+                background: 'linear-gradient(90deg, transparent, #0ea5e9, transparent)',
+                boxShadow: '0 0 8px rgba(14, 165, 233,0.4)',
               }}
             />
           </div>
@@ -128,7 +128,7 @@ const MonitorFrame = memo(function MonitorFrame({ children }) {
           <div
             className="w-[140px] sm:w-[160px] h-[6px] rounded-full mt-1"
             style={{
-              background: 'radial-gradient(ellipse, rgba(139,92,246,0.15), transparent 70%)',
+              background: 'radial-gradient(ellipse, rgba(14, 165, 233,0.15), transparent 70%)',
             }}
           />
         </div>

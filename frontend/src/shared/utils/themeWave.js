@@ -108,8 +108,8 @@ function createWaveRipples(x, y, endRadius, nextDarkMode) {
     overflow: hidden;
   `
 
-  const waveColor = nextDarkMode ? 'rgba(108, 43, 255, 0.85)' : 'rgba(245, 158, 11, 0.85)'
-  const glowColor = nextDarkMode ? 'rgba(139, 92, 246, 0.5)' : 'rgba(251, 191, 36, 0.5)'
+  const waveColor = nextDarkMode ? 'rgba(2, 132, 199, 0.85)' : 'rgba(245, 158, 11, 0.85)'
+  const glowColor = nextDarkMode ? 'rgba(14, 165, 233, 0.5)' : 'rgba(251, 191, 36, 0.5)'
 
   // 2 staggered ripple rings for organic water wave crest appearance
   ;[0, 100].forEach((delay, idx) => {

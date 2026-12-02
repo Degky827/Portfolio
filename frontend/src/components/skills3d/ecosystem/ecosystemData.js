@@ -254,9 +254,9 @@ export const ECOSYSTEM_ENVIRONMENTS = [
     name: 'Frontend',
     badgeText: 'Frontend',
     subtitle: 'Creative UI/UX Studio',
-    themeColor: '#9333EA', // Solid creative purple
-    accentColor: '#A855F7',
-    cableColor: '#9333EA',
+    themeColor: '#0891B2', // Solid creative cyan
+    accentColor: '#06B6D4',
+    cableColor: '#0891B2',
     icon: 'monitor',
     headerPlacard: 'Creative UI/UX Design & Client Studio',
     workflowBanner: '🎨 Build ➔ </> Develop Features ➔ 🚀 Deploy Web App',

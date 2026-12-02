@@ -50,7 +50,7 @@ async function publishAboutContent(req, res) {
     await auditLog({ userId: req.user?._id, action: 'PUBLISH', resource: 'AboutContent', resourceId: content._id, details: { publishedAt: content.lastPublishedAt }, req })
     emitToAll('content:updated', { type: 'about' })
     emitToAll('about:updated')
-    await syncCVContent(['personal', 'summary', 'education', 'experience', 'certifications', 'achievements'])
+    await syncCVContent(['personal', 'summary', 'education', 'experience', 'certifications', 'achievements'], { aiAnalyze: true, trigger: 'about_published' })
   } catch (error) {
     console.error('[about] publish error:', error)
     res.status(500).json({ success: false, message: 'Failed to publish about content' })

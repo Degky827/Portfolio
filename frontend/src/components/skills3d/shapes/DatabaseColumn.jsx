@@ -45,7 +45,7 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-export default function DatabaseColumn({ color = '#8b5cf6', isHovered = false }) {
+export default function DatabaseColumn({ color = '#0ea5e9', isHovered = false }) {
   const meshRef = useRef()
   const materialRef = useRef()
 

@@ -15,7 +15,7 @@ const categorySchema = new mongoose.Schema(
     },
     color: {
       type: String,
-      default: '#6366f1',
+      default: '#0284c7',
       trim: true,
     },
     order: {

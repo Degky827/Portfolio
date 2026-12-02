@@ -6,7 +6,7 @@ import * as THREE from 'three'
  * Keyboard
  *
  * Centered backlit mechanical keyboard in refined matte charcoal black finish,
- * floating mechanical keycaps, and glowing purple (#6C2BFF) underglow bed.
+ * floating mechanical keycaps, and glowing purple (#0284c7) underglow bed.
  * Proportioned to match the reference workstation (width ~0.82, depth ~0.24).
  */
 export default function Keyboard({ position = [0, 0, 0] }) {

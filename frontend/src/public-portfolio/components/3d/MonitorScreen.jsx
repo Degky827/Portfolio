@@ -15,7 +15,7 @@ const H = 1080
 function TextScreenCanvas({ screenW = 1.72, screenH = 0.95, textTitle, textContent }) {
   const { gl } = useThree()
   const canvasRef = useRef(null)
-  const textureRef = useRef(null)
+  const [texture, setTexture] = useState(null)
   const blinkRef = useRef(0)
   const cursorVisRef = useRef(true)
 
@@ -29,15 +29,18 @@ function TextScreenCanvas({ screenW = 1.72, screenH = 0.95, textTitle, textConte
     canvas.height = H
     canvasRef.current = canvas
 
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.magFilter = THREE.LinearFilter
-    texture.generateMipmaps = true
-    texture.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
-    textureRef.current = texture
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.minFilter = THREE.LinearMipmapLinearFilter
+    tex.magFilter = THREE.LinearFilter
+    tex.generateMipmaps = true
+    tex.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
 
     drawTextScreen(canvas.getContext('2d'), title, body, true)
-    texture.needsUpdate = true
+    tex.needsUpdate = true
+    setTexture(tex)
+    return () => {
+      tex.dispose()
+    }
   }, [gl, title, body])
 
   useFrame((_, delta) => {
@@ -45,17 +48,19 @@ function TextScreenCanvas({ screenW = 1.72, screenH = 0.95, textTitle, textConte
     if (blinkRef.current >= 0.5) {
       blinkRef.current = 0
       cursorVisRef.current = !cursorVisRef.current
-      if (canvasRef.current && textureRef.current) {
+      if (canvasRef.current && texture) {
         drawTextScreen(canvasRef.current.getContext('2d'), title, body, cursorVisRef.current)
-        textureRef.current.needsUpdate = true
+        texture.needsUpdate = true
       }
     }
   })
 
+  if (!texture) return null
+
   return (
     <mesh position={[0, 0, 0.008]}>
       <planeGeometry args={[screenW, screenH]} />
-      <meshBasicMaterial map={textureRef.current} toneMapped={false} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   )
 }
@@ -132,21 +137,18 @@ function drawTextScreen(ctx, title, body, cursorVisible) {
  */
 function ImageScreenCanvas({ screenW = 1.72, screenH = 0.95, imageUrl }) {
   const { gl } = useThree()
-  const canvasRef = useRef(null)
-  const textureRef = useRef(null)
+  const [texture, setTexture] = useState(null)
 
   useEffect(() => {
     const canvas = document.createElement('canvas')
     canvas.width = W
     canvas.height = H
-    canvasRef.current = canvas
 
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.magFilter = THREE.LinearFilter
-    texture.generateMipmaps = true
-    texture.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
-    textureRef.current = texture
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.minFilter = THREE.LinearMipmapLinearFilter
+    tex.magFilter = THREE.LinearFilter
+    tex.generateMipmaps = true
+    tex.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
 
     const ctx = canvas.getContext('2d')
     ctx.fillStyle = '#0a0e17'
@@ -157,29 +159,35 @@ function ImageScreenCanvas({ screenW = 1.72, screenH = 0.95, imageUrl }) {
       img.crossOrigin = 'anonymous'
       img.onload = () => {
         ctx.drawImage(img, 0, 0, W, H)
-        // Vignette frame
         const grad = ctx.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, W * 0.7)
         grad.addColorStop(0, 'rgba(0,0,0,0)')
         grad.addColorStop(1, 'rgba(0,0,0,0.65)')
         ctx.fillStyle = grad
         ctx.fillRect(0, 0, W, H)
-        texture.needsUpdate = true
+        tex.needsUpdate = true
       }
       img.onerror = () => {
         drawFallbackImage(ctx, 'Image failed to load')
-        texture.needsUpdate = true
+        tex.needsUpdate = true
       }
       img.src = imageUrl
     } else {
       drawFallbackImage(ctx, 'No image URL specified in Admin')
-      texture.needsUpdate = true
+      tex.needsUpdate = true
+    }
+
+    setTexture(tex)
+    return () => {
+      tex.dispose()
     }
   }, [gl, imageUrl])
+
+  if (!texture) return null
 
   return (
     <mesh position={[0, 0, 0.008]}>
       <planeGeometry args={[screenW, screenH]} />
-      <meshBasicMaterial map={textureRef.current} toneMapped={false} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   )
 }
@@ -187,7 +195,7 @@ function ImageScreenCanvas({ screenW = 1.72, screenH = 0.95, imageUrl }) {
 function drawFallbackImage(ctx, msg) {
   ctx.fillStyle = '#0f172a'
   ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = '#6366f1'
+  ctx.fillStyle = '#0284c7'
   ctx.font = 'bold 48px system-ui'
   ctx.textAlign = 'center'
   ctx.fillText('🖼️ Image Display Mode', W / 2, H / 2 - 30)
@@ -250,7 +258,7 @@ function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
 function SoonScreenCanvas({ screenW = 1.72, screenH = 0.95, soonTitle, soonMessage }) {
   const { gl } = useThree()
   const canvasRef = useRef(null)
-  const textureRef = useRef(null)
+  const [texture, setTexture] = useState(null)
   const rotRef = useRef(0)
 
   const title = soonTitle || 'FEATURE IN DEVELOPMENT'
@@ -262,26 +270,33 @@ function SoonScreenCanvas({ screenW = 1.72, screenH = 0.95, soonTitle, soonMessa
     canvas.height = H
     canvasRef.current = canvas
 
-    const texture = new THREE.CanvasTexture(canvas)
-    texture.minFilter = THREE.LinearMipmapLinearFilter
-    texture.magFilter = THREE.LinearFilter
-    texture.generateMipmaps = true
-    texture.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
-    textureRef.current = texture
-  }, [gl])
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.minFilter = THREE.LinearMipmapLinearFilter
+    tex.magFilter = THREE.LinearFilter
+    tex.generateMipmaps = true
+    tex.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
+    drawSoonScreen(canvas.getContext('2d'), title, subtitle, 0)
+    tex.needsUpdate = true
+    setTexture(tex)
+    return () => {
+      tex.dispose()
+    }
+  }, [gl, title, subtitle])
 
   useFrame((_, delta) => {
     rotRef.current += delta * 1.2
-    if (canvasRef.current && textureRef.current) {
+    if (canvasRef.current && texture) {
       drawSoonScreen(canvasRef.current.getContext('2d'), title, subtitle, rotRef.current)
-      textureRef.current.needsUpdate = true
+      texture.needsUpdate = true
     }
   })
+
+  if (!texture) return null
 
   return (
     <mesh position={[0, 0, 0.008]}>
       <planeGeometry args={[screenW, screenH]} />
-      <meshBasicMaterial map={textureRef.current} toneMapped={false} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
     </mesh>
   )
 }
@@ -297,7 +312,7 @@ function drawSoonScreen(ctx, title, subtitle, rot) {
   rings.forEach((r, idx) => {
     ctx.beginPath()
     ctx.arc(cx, cy, r, 0, Math.PI * 2)
-    ctx.strokeStyle = `rgba(108, 43, 255, ${0.15 + idx * 0.08})`
+    ctx.strokeStyle = `rgba(2, 132, 199, ${0.15 + idx * 0.08})`
     ctx.lineWidth = 2
     ctx.stroke()
   })
@@ -341,7 +356,7 @@ function drawSoonScreen(ctx, title, subtitle, rot) {
   ctx.fillRect(W / 2 - barW / 2, H - 110, barW, barH)
 
   const fillW = ((Math.sin(rot * 0.8) + 1) / 2) * barW
-  ctx.fillStyle = '#6C2BFF'
+  ctx.fillStyle = '#0284c7'
   ctx.fillRect(W / 2 - barW / 2, H - 110, fillW, barH)
 }
 
@@ -360,7 +375,7 @@ export default function MonitorScreen({
 
   const screenColor = useMemo(() => new THREE.Color('#0b0f17'), [])
   const emissiveColor = useMemo(() => new THREE.Color('#131822'), [])
-  const glowColor = useMemo(() => new THREE.Color('#6C2BFF'), [])
+  const glowColor = useMemo(() => new THREE.Color('#0284c7'), [])
 
   const [glowIntensity, setGlowIntensity] = useState(0.25)
 
@@ -434,9 +449,9 @@ export default function MonitorScreen({
           soonMessage={monitorConfig?.soonMessage}
         />
       ) : currentMode === 'preview' ? (
-        <PortfolioPreviewScreen />
+        <PortfolioPreviewScreen screenW={screenW} screenH={screenH} profileData={profileData} />
       ) : (
-        <PortfolioDashboardScreen profileData={profileData} />
+        <PortfolioDashboardScreen screenW={screenW} screenH={screenH} profileData={profileData} />
       )}
     </group>
   )

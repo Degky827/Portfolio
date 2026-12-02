@@ -34,3 +34,8 @@ export async function updateNavbarSettings(body) {
   const { data } = await api.put('/navbar-settings', body)
   return data
 }
+
+export async function resetNavbarColors() {
+  const { data } = await api.post('/navbar-settings/reset')
+  return data
+}

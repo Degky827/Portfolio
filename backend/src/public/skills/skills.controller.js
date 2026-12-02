@@ -29,10 +29,10 @@ const CATEGORY_MIGRATION_MAP = {
 }
 
 const DEFAULT_CATEGORIES = [
-  { title: 'Frontend Development', icon: '', color: '#6366f1', order: 0, type: 'skills' },
+  { title: 'Frontend Development', icon: '', color: '#0284c7', order: 0, type: 'skills' },
   { title: 'Backend Development', icon: '', color: '#10b981', order: 1, type: 'skills' },
   { title: 'Mobile Development', icon: '', color: '#3b82f6', order: 2, type: 'skills' },
-  { title: 'Networking', icon: '', color: '#8b5cf6', order: 3, type: 'skills' },
+  { title: 'Networking', icon: '', color: '#0ea5e9', order: 3, type: 'skills' },
   { title: 'Tools', icon: '', color: '#ef4444', order: 4, type: 'skills' },
   { title: 'Certificates', icon: '', color: '#14b8a6', order: 5, type: 'certificates' },
 ]
@@ -104,7 +104,7 @@ async function createSkill(req, res) {
     res.status(201).json({ success: true, skill })
     await auditLog({ userId: req.user?._id, action: 'CREATE', resource: 'Skill', resourceId: skill._id, details: { name: skill.name, category: skill.category }, req })
     emitToAll('content:updated', { type: 'skills' })
-    await syncCVContent(['skills', 'certifications'])
+    await syncCVContent(['skills', 'certifications'], { aiAnalyze: true, trigger: 'skills_updated' })
   } catch (error) {
     console.error('[skills] createSkill error:', error)
     if (error.name === 'ValidationError') {
@@ -230,7 +230,7 @@ async function updateSkill(req, res) {
     res.json({ success: true, skill })
     await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'Skill', resourceId: skill._id, details: { name: skill.name, category: skill.category }, req })
     emitToAll('content:updated', { type: 'skills' })
-    await syncCVContent(['skills', 'certifications'])
+    await syncCVContent(['skills', 'certifications'], { aiAnalyze: true, trigger: 'skills_updated' })
   } catch (error) {
     console.error('[skills] updateSkill error:', error)
     if (error.name === 'ValidationError') {
@@ -264,7 +264,7 @@ async function deleteSkill(req, res) {
 
     res.json({ success: true, message: 'Skill deleted successfully' })
     emitToAll('content:updated', { type: 'skills' })
-    await syncCVContent(['skills', 'certifications'])
+    await syncCVContent(['skills', 'certifications'], { aiAnalyze: true, trigger: 'skills_updated' })
   } catch (error) {
     console.error('[skills] deleteSkill error:', error)
     res.status(500).json({ success: false, message: 'Failed to delete skill' })

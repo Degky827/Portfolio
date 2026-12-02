@@ -1,7 +1,9 @@
 import { useRef, useMemo } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { OrbitControls, Float, Environment } from '@react-three/drei'
+import { OrbitControls, Float } from '@react-three/drei'
 import * as THREE from 'three'
+import { useIsMobile } from '../../shared/hooks/useSceneHooks'
+import { useViewportActive } from '../../shared/hooks/useViewportActive'
 
 // Geodesic Wireframe Lattice Cage + Shiny Chrome Ball Joints
 function GeodesicCage({ radius = 1.96 }) {
@@ -64,7 +66,7 @@ function GeodesicCage({ radius = 1.96 }) {
 }
 
 // Solid Glossy Pearl White Core Sphere
-function PearlCoreSphere({ radius = 1.88 }) {
+function PearlCoreSphere({ radius = 1.88, segments = 48 }) {
   const meshRef = useRef()
 
   useFrame((state) => {
@@ -76,7 +78,7 @@ function PearlCoreSphere({ radius = 1.88 }) {
 
   return (
     <mesh ref={meshRef}>
-      <sphereGeometry args={[radius, 64, 64]} />
+      <sphereGeometry args={[radius, segments, segments]} />
       <meshPhysicalMaterial
         color="#ffffff"
         roughness={0.18}
@@ -219,28 +221,37 @@ function PedestalStage() {
 }
 
 export default function GeodesicOrbScene3D({ className = '' }) {
+  const isMobile = useIsMobile()
+  const [viewportRef, isViewportActive] = useViewportActive('240px 0px')
+
   return (
-    <div className={`relative w-full h-full select-none ${className}`}>
+    <div
+      ref={viewportRef}
+      className={`relative w-full h-full select-none ${className}`}
+      style={{ touchAction: 'pan-y' }}
+    >
       <Canvas
         camera={{ position: [0, 0.15, 7.6], fov: 42 }}
-        dpr={[1, 2]}
+        dpr={isMobile ? [1, 1.25] : [1, 1.75]}
+        frameloop={isViewportActive ? 'always' : 'never'}
         gl={{
-          antialias: true,
+          antialias: !isMobile,
           alpha: true,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.25,
         }}
+        style={{ width: '100%', height: '100%', touchAction: 'pan-y' }}
       >
         {/* Studio Studio HDR / Environment Lighting for Crisp Chrome Reflections */}
         <ambientLight intensity={1.1} color="#ffffff" />
-        <directionalLight position={[6, 9, 7]} intensity={2.4} color="#ffffff" castShadow />
+        <directionalLight position={[6, 9, 7]} intensity={2.4} color="#ffffff" />
         <directionalLight position={[-7, 5, 4]} intensity={1.4} color="#f8fafc" />
         <directionalLight position={[0, -3, 5]} intensity={0.9} color="#e2e8f0" />
         <pointLight position={[0, 4, -4]} intensity={1.0} color="#ffffff" />
 
         {/* Complete Metallic Geodesic Assembly */}
         <group position={[0, 0.3, 0]}>
-          <PearlCoreSphere />
+          <PearlCoreSphere segments={isMobile ? 28 : 48} />
           <GeodesicCage />
           <OrbitingChromeRings />
           <FloatingChromeSpheres />

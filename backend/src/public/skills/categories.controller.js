@@ -15,7 +15,7 @@ async function createCategory(req, res) {
     const category = await Category.create({
       title,
       icon: icon || '',
-      color: color || '#6366f1',
+      color: color || '#0284c7',
       order: parseInt(order, 10) || 0,
       type: type || 'skills',
     })
@@ -35,10 +35,10 @@ async function createCategory(req, res) {
 }
 
 const DEFAULT_CATEGORIES = [
-  { title: 'Frontend Development', icon: '', color: '#6366f1', order: 0, type: 'skills' },
+  { title: 'Frontend Development', icon: '', color: '#0284c7', order: 0, type: 'skills' },
   { title: 'Backend Development', icon: '', color: '#10b981', order: 1, type: 'skills' },
   { title: 'Mobile Development', icon: '', color: '#3b82f6', order: 2, type: 'skills' },
-  { title: 'Networking', icon: '', color: '#8b5cf6', order: 3, type: 'skills' },
+  { title: 'Networking', icon: '', color: '#0ea5e9', order: 3, type: 'skills' },
   { title: 'Tools', icon: '', color: '#ef4444', order: 4, type: 'skills' },
   { title: 'Certificates', icon: '', color: '#14b8a6', order: 5, type: 'certificates' },
 ]

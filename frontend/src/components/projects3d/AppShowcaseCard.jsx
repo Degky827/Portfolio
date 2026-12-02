@@ -62,7 +62,7 @@ export default function AppShowcaseCard({ app, index = 0, shouldReduceMotion, ge
     mouseY.set(0)
   }, [mouseX, mouseY])
 
-  const color = '#6C2BFF'
+  const color = '#0284c7'
   const thumbUrl = app?.thumbnail ? (getMediaUrl ? getMediaUrl(app.thumbnail) : app.thumbnail) : ''
   const title = app?.title || 'Digital Grade Report Locker'
   const desc = app?.shortDescription || app?.description || 'A modern mobile application for grade reports and student services.'
@@ -161,7 +161,7 @@ export default function AppShowcaseCard({ app, index = 0, shouldReduceMotion, ge
                 {/* Header Tag + Rating */}
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    <Smartphone size={12} className="text-indigo-500" />
+                    <Smartphone size={12} className="text-sky-500" />
                     <span>Mobile App</span>
                   </div>
                   <div className="flex items-center gap-1 text-amber-500 font-extrabold text-xs">

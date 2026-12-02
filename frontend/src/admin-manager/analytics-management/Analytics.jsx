@@ -20,9 +20,9 @@ import useAnalyticsFilters from './hooks/useAnalyticsFilters'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 
-const DEVICE_COLORS = { Desktop: '#6C2BFF', Mobile: '#3B82F6', Tablet: '#10B981', Unknown: '#9CA3AF' }
-const BROWSER_COLORS = ['#6C2BFF', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6', '#64748B']
-const PIE_COLORS = ['#6C2BFF', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#8B5CF6', '#06B6D4', '#F97316']
+const DEVICE_COLORS = { Desktop: '#0284c7', Mobile: '#3B82F6', Tablet: '#10B981', Unknown: '#9CA3AF' }
+const BROWSER_COLORS = ['#0284c7', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#0ea5e9', '#64748B']
+const PIE_COLORS = ['#0284c7', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#0ea5e9', '#06B6D4', '#F97316']
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -47,7 +47,7 @@ function CustomChartTooltip({ active, payload, label }) {
       <p className="text-gray-500 dark:text-gray-400 font-semibold mb-1.5">{label}</p>
       {payload.map((p, i) => (
         <p key={i} className="font-extrabold text-gray-900 dark:text-white flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color || p.stroke || '#6C2BFF' }} />
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color || p.stroke || '#0284c7' }} />
           <span>{p.name}:</span>
           <span className="tabular-nums">{p.value.toLocaleString()}</span>
         </p>
@@ -62,7 +62,7 @@ function AnalyticsCard({ title, subtitle, icon: Icon, children, headerAction }) 
       <div>
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-[#6C2BFF]/10 text-[#6C2BFF] dark:text-purple-300 flex items-center justify-center font-bold">
+            <div className="w-8 h-8 rounded-xl bg-[#0284c7]/10 text-[#0284c7] dark:text-blue-300 flex items-center justify-center font-bold">
               <Icon size={16} />
             </div>
             <div>
@@ -239,14 +239,14 @@ export default function Analytics() {
               onClick={() => setShowFilters(!showFilters)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
                 showFilters || activeFilterCount > 0
-                  ? 'bg-[#6C2BFF]/10 border-[#6C2BFF] text-[#6C2BFF]'
+                  ? 'bg-[#0284c7]/10 border-[#0284c7] text-[#0284c7]'
                   : 'bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-slate-700 hover:bg-gray-50'
               }`}
             >
               <Filter size={13} />
               <span>Filters</span>
               {activeFilterCount > 0 && (
-                <span className="ml-1 w-4 h-4 rounded-full bg-[#6C2BFF] text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="ml-1 w-4 h-4 rounded-full bg-[#0284c7] text-white text-[10px] font-bold flex items-center justify-center">
                   {activeFilterCount}
                 </span>
               )}
@@ -257,7 +257,7 @@ export default function Analytics() {
               disabled={loading}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-700 transition-all disabled:opacity-50"
             >
-              <RefreshCw size={13} className={loading ? 'animate-spin text-[#6C2BFF]' : 'text-[#6C2BFF]'} />
+              <RefreshCw size={13} className={loading ? 'animate-spin text-[#0284c7]' : 'text-[#0284c7]'} />
               <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
             </button>
 
@@ -289,25 +289,25 @@ export default function Analytics() {
                 <span className="font-bold text-gray-400 uppercase tracking-wider text-[11px] mr-1">Time Presets:</span>
                 <button
                   onClick={() => handleSetPreset('all')}
-                  className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-purple-50 text-gray-700 dark:text-gray-300 font-medium"
+                  className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-blue-50 text-gray-700 dark:text-gray-300 font-medium"
                 >
                   All Time
                 </button>
                 <button
                   onClick={() => handleSetPreset('today')}
-                  className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-purple-50 text-gray-700 dark:text-gray-300 font-medium"
+                  className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-blue-50 text-gray-700 dark:text-gray-300 font-medium"
                 >
                   Today
                 </button>
                 <button
                   onClick={() => handleSetPreset('7d')}
-                  className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-purple-50 text-gray-700 dark:text-gray-300 font-medium"
+                  className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-blue-50 text-gray-700 dark:text-gray-300 font-medium"
                 >
                   Last 7 Days
                 </button>
                 <button
                   onClick={() => handleSetPreset('30d')}
-                  className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-purple-50 text-gray-700 dark:text-gray-300 font-medium"
+                  className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 hover:bg-blue-50 text-gray-700 dark:text-gray-300 font-medium"
                 >
                   Last 30 Days
                 </button>
@@ -321,7 +321,7 @@ export default function Analytics() {
                     type="date"
                     value={filters.dateFrom}
                     onChange={(e) => handleFilterChange('dateFrom', e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#6C2BFF]/30"
+                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]/30"
                   />
                 </div>
                 <div>
@@ -330,7 +330,7 @@ export default function Analytics() {
                     type="date"
                     value={filters.dateTo}
                     onChange={(e) => handleFilterChange('dateTo', e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#6C2BFF]/30"
+                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]/30"
                   />
                 </div>
                 <div>
@@ -340,7 +340,7 @@ export default function Analytics() {
                     value={filters.country}
                     onChange={(e) => handleFilterChange('country', e.target.value)}
                     placeholder="e.g. Ethiopia"
-                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#6C2BFF]/30"
+                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]/30"
                   />
                 </div>
                 <div>
@@ -348,7 +348,7 @@ export default function Analytics() {
                   <select
                     value={filters.deviceType}
                     onChange={(e) => handleFilterChange('deviceType', e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#6C2BFF]/30"
+                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]/30"
                   >
                     <option value="">All Devices</option>
                     <option value="desktop">Desktop</option>
@@ -361,7 +361,7 @@ export default function Analytics() {
                   <select
                     value={filters.browser}
                     onChange={(e) => handleFilterChange('browser', e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#6C2BFF]/30"
+                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]/30"
                   >
                     <option value="">All Browsers</option>
                     <option value="Chrome">Chrome</option>
@@ -375,7 +375,7 @@ export default function Analytics() {
                   <select
                     value={filters.source}
                     onChange={(e) => handleFilterChange('source', e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#6C2BFF]/30"
+                    className="w-full px-3 py-1.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800 text-xs text-gray-900 dark:text-white focus:ring-2 focus:ring-[#0284c7]/30"
                   >
                     <option value="">All Sources</option>
                     <option value="Direct Link / Bookmarks">Direct</option>
@@ -417,7 +417,7 @@ export default function Analytics() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-[#6C2BFF]/10 text-[#6C2BFF] flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-[#0284c7]/10 text-[#0284c7] flex items-center justify-center font-bold">
                   <TrendingUp size={16} />
                 </div>
                 <h2 className="text-base font-bold text-gray-900 dark:text-white">
@@ -433,7 +433,7 @@ export default function Analytics() {
               <button
                 onClick={() => setChartView('7')}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
-                  chartView === '7' ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs' : 'text-gray-500'
+                  chartView === '7' ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs' : 'text-gray-500'
                 }`}
               >
                 Last 7 Days
@@ -441,7 +441,7 @@ export default function Analytics() {
               <button
                 onClick={() => setChartView('30')}
                 className={`px-3 py-1.5 rounded-lg transition-all ${
-                  chartView === '30' ? 'bg-white dark:bg-slate-900 text-[#6C2BFF] shadow-xs' : 'text-gray-500'
+                  chartView === '30' ? 'bg-white dark:bg-slate-900 text-[#0284c7] shadow-xs' : 'text-gray-500'
                 }`}
               >
                 Last 30 Days
@@ -454,15 +454,15 @@ export default function Analytics() {
               <AreaChart data={chartView === '7' ? trends7 : trends30} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6C2BFF" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#6C2BFF" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#0284c7" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#0284c7" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-gray-100 dark:text-slate-800/80" />
                 <XAxis dataKey="date" tickFormatter={formatDateLabel} tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: '#9CA3AF' }} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip content={<CustomChartTooltip />} />
-                <Area type="monotone" dataKey="count" name="Interactions" stroke="#6C2BFF" strokeWidth={2.5} fill="url(#curveGrad)" />
+                <Area type="monotone" dataKey="count" name="Interactions" stroke="#0284c7" strokeWidth={2.5} fill="url(#curveGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -487,7 +487,7 @@ export default function Analytics() {
                     <div key={idx} className="p-3 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-800">
                       <div className="flex items-center justify-between text-xs mb-1.5">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-5 h-5 rounded-md bg-[#6C2BFF]/10 text-[#6C2BFF] text-[10px] font-bold flex items-center justify-center shrink-0">
+                          <span className="w-5 h-5 rounded-md bg-[#0284c7]/10 text-[#0284c7] text-[10px] font-bold flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
                           <span className="font-mono font-bold text-gray-900 dark:text-white truncate">
@@ -502,7 +502,7 @@ export default function Analytics() {
                             href={p.page}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-gray-400 hover:text-[#6C2BFF]"
+                            className="text-gray-400 hover:text-[#0284c7]"
                             title="Open page"
                           >
                             <ExternalLink size={12} />
@@ -510,7 +510,7 @@ export default function Analytics() {
                         </div>
                       </div>
                       <div className="h-1.5 w-full bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#6C2BFF] rounded-full" style={{ width: `${pct}%` }} />
+                        <div className="h-full bg-[#0284c7] rounded-full" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   )
@@ -538,7 +538,7 @@ export default function Analytics() {
                     <div key={idx} className="p-3 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-800">
                       <div className="flex items-center justify-between text-xs mb-1.5">
                         <div className="flex items-center gap-2 min-w-0">
-                          <MapPin size={13} className="text-[#6C2BFF] shrink-0" />
+                          <MapPin size={13} className="text-[#0284c7] shrink-0" />
                           <span className="font-bold text-gray-900 dark:text-white truncate">
                             {item.city}{item.country ? `, ${item.country}` : ''}
                           </span>
@@ -556,8 +556,8 @@ export default function Analytics() {
               ) : topCountries.length > 0 ? (
                 topCountries.map((c, idx) => (
                   <div key={idx} className="flex items-center justify-between p-3 rounded-2xl bg-gray-50/70 dark:bg-slate-800/50 border border-gray-100 dark:border-slate-800 text-xs font-bold text-gray-800 dark:text-gray-200">
-                    <span className="flex items-center gap-2"><Globe size={13} className="text-[#6C2BFF]" /> {c.country}</span>
-                    <span className="text-[#6C2BFF] tabular-nums">{c.count} visits</span>
+                    <span className="flex items-center gap-2"><Globe size={13} className="text-[#0284c7]" /> {c.country}</span>
+                    <span className="text-[#0284c7] tabular-nums">{c.count} visits</span>
                   </div>
                 ))
               ) : (
@@ -617,7 +617,7 @@ export default function Analytics() {
                 browserDist.slice(0, 5).map((b, idx) => (
                   <div key={idx} className="flex items-center justify-between text-xs p-2.5 rounded-xl bg-gray-50/70 dark:bg-slate-800/50">
                     <span className="font-semibold text-gray-700 dark:text-gray-300">{b.name}</span>
-                    <span className="font-extrabold text-[#6C2BFF] dark:text-purple-300 tabular-nums">{b.value}</span>
+                    <span className="font-extrabold text-[#0284c7] dark:text-blue-300 tabular-nums">{b.value}</span>
                   </div>
                 ))
               ) : (

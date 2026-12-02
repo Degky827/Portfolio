@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react'
 /**
  * GuillocheWaves
  * 
- * Elegant mathematical guilloche / sinusoidal ribbon waves in monochromatic purple (#6C2BFF).
+ * Elegant mathematical guilloche / sinusoidal ribbon waves in monochromatic purple (#0284c7).
  * Matches the reference visual layout:
  * - Left: harmonic concentric elliptical curves fanning out from the bottom-left behind the text.
  * - Top-Center: elegant oval loops arching over the workstation.
@@ -91,13 +91,13 @@ function GuillocheWavesComponent({ className = '' }) {
       >
         <defs>
           <linearGradient id="waveGradVivid" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#6C2BFF" stopOpacity="0.85" />
-            <stop offset="60%" stopColor="#8B5CF6" stopOpacity="0.75" />
-            <stop offset="100%" stopColor="#A78BFA" stopOpacity="0.55" />
+            <stop offset="0%" stopColor="#0284c7" stopOpacity="0.85" />
+            <stop offset="60%" stopColor="#0ea5e9" stopOpacity="0.75" />
+            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.55" />
           </linearGradient>
           <linearGradient id="waveGradCenter" x1="50%" y1="0%" x2="50%" y2="100%">
-            <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#6C2BFF" stopOpacity="0.35" />
+            <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#0284c7" stopOpacity="0.35" />
           </linearGradient>
         </defs>
 

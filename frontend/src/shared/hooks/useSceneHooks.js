@@ -19,11 +19,15 @@ export function useDarkModeScene() {
   const [dark, setDark] = useState(() => {
     if (typeof document === 'undefined') return true
     if (document.documentElement.classList.contains('dark')) return true
-    const saved = localStorage.getItem('darkMode')
-    if (saved !== null) {
-      try { return JSON.parse(saved) } catch { /* ignore */ }
+    if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {
+      const saved = localStorage.getItem('darkMode')
+      if (saved !== null) {
+        try { return JSON.parse(saved) } catch { /* ignore */ }
+      }
     }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : true
   })
 
   useEffect(() => {

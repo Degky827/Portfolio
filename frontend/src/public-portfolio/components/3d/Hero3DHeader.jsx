@@ -138,7 +138,7 @@ function createSubtitleTexture(darkMode = false, subtitleText = '') {
 }
 
 /**
- * Creates high-resolution 3D background texture with Guilloche ribbon waves in purple (#6C2BFF)
+ * Creates high-resolution 3D background texture with Guilloche ribbon waves in purple (#0284c7)
  */
 function createGuilloche3DTexture() {
   if (typeof document === 'undefined') return null
@@ -150,7 +150,7 @@ function createGuilloche3DTexture() {
   if (!ctx) return null
 
   ctx.clearRect(0, 0, 2048, 1024)
-  ctx.strokeStyle = '#6C2BFF'
+  ctx.strokeStyle = '#0284c7'
 
   // Left fan curves (30 curves)
   for (let i = 0; i < 30; i++) {

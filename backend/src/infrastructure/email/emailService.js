@@ -93,4 +93,57 @@ async function sendContactNotification(message) {
   return sendEmail({ to, subject, html, text, replyTo: message.email })
 }
 
-module.exports = { sendEmail, sendReplyEmail, sendContactNotification, getTransporter, escapeHtml }
+async function sendNewsletterWelcomeEmail({ email, brandName = 'Portfolio', unsubscribeUrl = '' }) {
+  const safeBrand = escapeHtml(brandName)
+  const safeEmail = escapeHtml(email)
+  const safeUnsubUrl = unsubscribeUrl ? escapeHtml(unsubscribeUrl) : ''
+  const subject = `Welcome to ${brandName} Updates`
+  const text = [
+    `Thanks for subscribing to ${brandName} updates!`,
+    `You'll receive notifications when new projects, articles, or major portfolio updates are published.`,
+    unsubscribeUrl ? `Unsubscribe anytime: ${unsubscribeUrl}` : '',
+  ].filter(Boolean).join('\n\n')
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b;">
+      <h2 style="color: #0284c7; margin-bottom: 8px;">Subscribed to ${safeBrand}</h2>
+      <p>Hi (${safeEmail}),</p>
+      <p>Thank you for subscribing! You will now receive updates whenever new projects, case studies, or major portfolio milestones are published.</p>
+      ${safeUnsubUrl ? `<p style="margin-top: 24px; font-size: 12px; color: #64748b;">No longer want updates? <a href="${safeUnsubUrl}" style="color: #0284c7;">Unsubscribe</a></p>` : ''}
+    </div>
+  `
+
+  return sendEmail({ to: email, subject, html, text })
+}
+
+async function sendNewsletterBroadcastEmail({ email, subject, message, brandName = 'Portfolio', unsubscribeUrl = '' }) {
+  const safeBrand = escapeHtml(brandName)
+  const safeMessage = escapeHtml(message).replace(/\n/g, '<br />')
+  const safeUnsubUrl = unsubscribeUrl ? escapeHtml(unsubscribeUrl) : ''
+  const text = [
+    message,
+    unsubscribeUrl ? `Unsubscribe: ${unsubscribeUrl}` : '',
+  ].filter(Boolean).join('\n\n---\n')
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b;">
+      <div style="padding-bottom: 12px; border-bottom: 2px solid #0284c7; margin-bottom: 16px;">
+        <strong style="color: #0284c7; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em;">${safeBrand} Newsletter</strong>
+      </div>
+      <div style="line-height: 1.6; font-size: 14px;">${safeMessage}</div>
+      ${safeUnsubUrl ? `<p style="margin-top: 28px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b;">You received this because you subscribed on ${safeBrand}. <a href="${safeUnsubUrl}" style="color: #0284c7;">Unsubscribe</a></p>` : ''}
+    </div>
+  `
+
+  return sendEmail({ to: email, subject, html, text })
+}
+
+module.exports = {
+  sendEmail,
+  sendReplyEmail,
+  sendContactNotification,
+  sendNewsletterWelcomeEmail,
+  sendNewsletterBroadcastEmail,
+  getTransporter,
+  escapeHtml,
+}

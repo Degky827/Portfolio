@@ -232,7 +232,7 @@ export default function UserManagement() {
                   <tr key={u._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/30 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-purple-700 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-blue-700 text-white text-xs font-bold flex items-center justify-center shrink-0">
                           {u.name.charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -264,7 +264,7 @@ export default function UserManagement() {
                       <div className="flex items-center justify-end gap-1">
                         <button
                           onClick={() => handleViewSecret(u._id)}
-                          className="p-2 rounded-lg text-gray-400 hover:text-purple-500 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
+                          className="p-2 rounded-lg text-gray-400 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
                           title={showSecretFor === u._id ? 'Hide 2FA secret' : 'View 2FA secret'}
                         >
                           <Key size={16} />
@@ -299,22 +299,22 @@ export default function UserManagement() {
                         <motion.div
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
-                          className="mt-2 p-3 rounded-xl bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-800"
+                          className="mt-2 p-3 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800"
                         >
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="text-xs font-bold text-purple-700 dark:text-purple-400">2FA Secret Key</span>
+                            <span className="text-xs font-bold text-blue-700 dark:text-blue-400">2FA Secret Key</span>
                             <button
                               onClick={() => handleCopySecret(viewingSecret)}
-                              className="text-purple-500 hover:text-purple-700 dark:hover:text-purple-300 transition-colors"
+                              className="text-blue-500 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
                               title="Copy secret"
                             >
                               {copiedId === u._id ? <Check size={14} /> : <Copy size={14} />}
                             </button>
                           </div>
-                          <code className="text-xs font-mono text-purple-800 dark:text-purple-200 break-all select-all">
+                          <code className="text-xs font-mono text-blue-800 dark:text-blue-200 break-all select-all">
                             {viewingSecret || 'Not configured'}
                           </code>
-                          <p className="text-[10px] text-purple-500 dark:text-purple-400 mt-1">
+                          <p className="text-[10px] text-blue-500 dark:text-blue-400 mt-1">
                             Share this key securely with the user to set up their authenticator app.
                           </p>
                         </motion.div>
@@ -380,22 +380,22 @@ export default function UserManagement() {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mb-4 p-4 rounded-xl bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-800"
+                className="mb-4 p-4 rounded-xl bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800"
               >
                 <div className="flex items-center gap-2 mb-2">
-                  <Smartphone size={16} className="text-purple-600" />
-                  <span className="text-sm font-bold text-purple-700 dark:text-purple-400">2FA Auto-Configured</span>
+                  <Smartphone size={16} className="text-blue-600" />
+                  <span className="text-sm font-bold text-blue-700 dark:text-blue-400">2FA Auto-Configured</span>
                 </div>
-                <p className="text-xs text-purple-600 dark:text-purple-300 mb-2">
+                <p className="text-xs text-blue-600 dark:text-blue-300 mb-2">
                   A 2FA secret was automatically generated for this user. Share it securely.
                 </p>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <code className="text-xs font-mono text-purple-800 dark:text-purple-200 break-all select-all bg-purple-100 dark:bg-purple-900/20 px-2 py-1 rounded">
+                  <code className="text-xs font-mono text-blue-800 dark:text-blue-200 break-all select-all bg-blue-100 dark:bg-blue-900/20 px-2 py-1 rounded">
                     {createdUserData.twoFactorSecret}
                   </code>
                   <button
                     onClick={() => { navigator.clipboard.writeText(createdUserData.twoFactorSecret); setToast({ message: 'Secret copied!', type: 'success' }) }}
-                    className="p-1.5 rounded-lg text-purple-500 hover:text-purple-700 hover:bg-purple-100 dark:hover:bg-purple-900/20 shrink-0 transition-colors"
+                    className="p-1.5 rounded-lg text-blue-500 hover:text-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/20 shrink-0 transition-colors"
                     title="Copy secret"
                   >
                     <Copy size={14} />

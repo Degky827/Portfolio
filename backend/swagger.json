@@ -1610,7 +1610,6 @@
                   "type": "object",
                   "properties": {
                     "_id": { "type": "string" },
-                    "footerLogo": { "type": "string" },
                     "copyright": { "type": "string" },
                     "links": { "type": "array", "items": { "type": "object" } },
                     "socialLinks": { "type": "object" },
@@ -1625,15 +1624,13 @@
       "put": {
         "tags": ["Footer"],
         "summary": "Update footer content",
-        "description": "Accepts multipart/form-data with optional footerLogo file",
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "content": {
-            "multipart/form-data": {
+            "application/json": {
               "schema": {
                 "type": "object",
                 "properties": {
-                  "footerLogo": { "type": "string", "format": "binary" },
                   "copyright": { "type": "string" },
                   "links": { "type": "string", "description": "JSON array of link objects" },
                   "socialLinks": { "type": "string", "description": "JSON object of social links" }

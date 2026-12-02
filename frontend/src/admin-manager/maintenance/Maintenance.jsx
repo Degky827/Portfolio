@@ -24,21 +24,21 @@ const tabs = [
 
 const healthTones = {
   healthy: {
-    banner: 'from-emerald-500/10 via-teal-500/10 to-indigo-500/10 border-emerald-500/20',
+    banner: 'from-emerald-500/10 via-teal-500/10 to-sky-500/10 border-emerald-500/20',
     icon: 'bg-emerald-500/20 text-emerald-500',
     badge: 'bg-emerald-500 text-white',
     dot: 'bg-emerald-500',
     text: 'text-emerald-600 dark:text-emerald-400',
   },
   degraded: {
-    banner: 'from-amber-500/10 via-orange-500/10 to-indigo-500/10 border-amber-500/30',
+    banner: 'from-amber-500/10 via-orange-500/10 to-sky-500/10 border-amber-500/30',
     icon: 'bg-amber-500/20 text-amber-500',
     badge: 'bg-amber-500 text-white',
     dot: 'bg-amber-500',
     text: 'text-amber-600 dark:text-amber-400',
   },
   unhealthy: {
-    banner: 'from-red-500/10 via-rose-500/10 to-indigo-500/10 border-red-500/30',
+    banner: 'from-red-500/10 via-rose-500/10 to-sky-500/10 border-red-500/30',
     icon: 'bg-red-500/20 text-red-500',
     badge: 'bg-red-500 text-white',
     dot: 'bg-red-500',
@@ -173,7 +173,7 @@ export default function Maintenance() {
               onClick={() => setActiveTab(id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
                 activeTab === id
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
+                  ? 'bg-sky-600 text-white shadow-md shadow-sky-600/30'
                   : 'bg-white dark:bg-slate-900 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800'
               }`}
             >
@@ -188,14 +188,14 @@ export default function Maintenance() {
           disabled={loading}
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white dark:bg-slate-900 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-slate-800 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 shrink-0 cursor-pointer shadow-sm"
         >
-          <RefreshCw size={16} className={loading ? 'animate-spin text-indigo-500' : ''} />
+          <RefreshCw size={16} className={loading ? 'animate-spin text-sky-500' : ''} />
           <span>Refresh Analysis</span>
         </button>
       </div>
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-24 space-y-3">
-          <div className="w-10 h-10 border-4 border-indigo-500/25 border-t-indigo-600 rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-sky-500/25 border-t-sky-600 rounded-full animate-spin" />
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Performing live analysis...</p>
         </div>
       ) : (
@@ -243,7 +243,7 @@ export default function Maintenance() {
                     <span>Ping: {health.database?.pingLatency}</span>
                   </div>
                   <div className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-2">
-                    <Clock size={14} className="text-indigo-500" />
+                    <Clock size={14} className="text-sky-500" />
                     <span>Uptime: {health.server?.uptimeFormatted}</span>
                   </div>
                 </div>
@@ -256,7 +256,7 @@ export default function Maintenance() {
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
                   <div>
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-500">
+                      <div className="p-2.5 rounded-xl bg-sky-500/10 text-sky-500">
                         <Database size={20} />
                       </div>
                       <div>
@@ -279,7 +279,7 @@ export default function Maintenance() {
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
                         <span className="text-gray-500 dark:text-gray-400">Ping Latency</span>
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400">{health.database?.pingLatency}</span>
+                        <span className="font-bold text-sky-600 dark:text-sky-400">{health.database?.pingLatency}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
                         <span className="text-gray-500 dark:text-gray-400">Registered Models</span>
@@ -304,7 +304,7 @@ export default function Maintenance() {
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm">
                   <div>
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-500">
+                      <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-500">
                         <Server size={20} />
                       </div>
                       <div>
@@ -328,7 +328,7 @@ export default function Maintenance() {
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
                         <span className="text-gray-500 dark:text-gray-400">Node Heap (Used / Total)</span>
-                        <span className="font-mono text-xs font-bold text-purple-600 dark:text-purple-400">
+                        <span className="font-mono text-xs font-bold text-blue-600 dark:text-blue-400">
                           {health.server?.heapUsed} / {health.server?.heapTotal}
                         </span>
                       </div>
@@ -344,7 +344,7 @@ export default function Maintenance() {
 
                 {/* Card 3: Exact & Verified Swagger Docs */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 flex flex-col justify-between shadow-sm relative overflow-hidden">
-                  <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none" />
+                  <div className="absolute top-0 right-0 w-28 h-28 bg-sky-500/5 rounded-full blur-2xl pointer-events-none" />
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-4">
                       <div className="flex items-center gap-3">
@@ -376,7 +376,7 @@ export default function Maintenance() {
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
                         <span className="text-gray-500 dark:text-gray-400">Paths / Operations</span>
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400">{health.swagger?.totalEndpoints} / {health.swagger?.totalOperations}</span>
+                        <span className="font-bold text-sky-600 dark:text-sky-400">{health.swagger?.totalEndpoints} / {health.swagger?.totalOperations}</span>
                       </div>
                       <div className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-slate-800/80 text-sm">
                         <span className="text-gray-500 dark:text-gray-400">Tags / Schemas</span>
@@ -399,7 +399,7 @@ export default function Maintenance() {
                       href={getMediaUrl(health.swagger?.docsUrl || '/api/docs')}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+                      className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-md shadow-sky-600/20 transition-all cursor-pointer"
                     >
                       <span>Swagger UI</span>
                       <ExternalLink size={14} />
@@ -421,7 +421,7 @@ export default function Maintenance() {
               <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 shadow-sm">
                 <div className="flex items-center justify-between gap-3 mb-4">
                   <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <ShieldCheck size={18} className="text-indigo-500" />
+                    <ShieldCheck size={18} className="text-sky-500" />
                     Live Diagnostic Checks
                   </h3>
                   <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
@@ -460,7 +460,7 @@ export default function Maintenance() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     Total DB Storage
                   </span>
-                  <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 mt-1">
+                  <p className="text-2xl font-black text-sky-600 dark:text-sky-400 mt-1">
                     {storage.database?.totalAllocatedSizeFormatted}
                   </p>
                   <span className="text-[11px] text-gray-500 mt-1 block">Data + Indexes on Disk</span>
@@ -480,7 +480,7 @@ export default function Maintenance() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     Total Indexes Size
                   </span>
-                  <p className="text-2xl font-black text-purple-600 dark:text-purple-400 mt-1">
+                  <p className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">
                     {storage.database?.indexSizeFormatted}
                   </p>
                   <span className="text-[11px] text-gray-500 mt-1 block">Database indexes</span>
@@ -502,7 +502,7 @@ export default function Maintenance() {
                 {/* Database Metrics */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 shadow-sm">
                   <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                    <Database size={18} className="text-indigo-500" />
+                    <Database size={18} className="text-sky-500" />
                     <span>Database Telemetry Breakdown</span>
                   </h3>
                   <div className="space-y-3">
@@ -516,7 +516,7 @@ export default function Maintenance() {
                     </div>
                     <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
                       <span className="text-gray-500">Index Allocation</span>
-                      <span className="font-bold text-purple-600 dark:text-purple-400">{storage.database?.indexSizeFormatted}</span>
+                      <span className="font-bold text-blue-600 dark:text-blue-400">{storage.database?.indexSizeFormatted}</span>
                     </div>
                     <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
                       <span className="text-gray-500">Average Object Size</span>
@@ -532,7 +532,7 @@ export default function Maintenance() {
                 {/* Disk & Runtime Memory */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 shadow-sm">
                   <h3 className="text-base font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                    <HardDrive size={18} className="text-purple-500" />
+                    <HardDrive size={18} className="text-blue-500" />
                     <span>Storage Provider & Process Memory</span>
                   </h3>
                   <div className="space-y-3">
@@ -554,7 +554,7 @@ export default function Maintenance() {
                     </div>
                     <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
                       <span className="text-gray-500">Node Heap Memory In Use</span>
-                      <span className="font-mono text-xs font-bold text-indigo-500">{storage.process?.heapUsed}</span>
+                      <span className="font-mono text-xs font-bold text-sky-500">{storage.process?.heapUsed}</span>
                     </div>
                     <div className="flex justify-between py-2 border-b border-gray-100 dark:border-slate-800 text-sm">
                       <span className="text-gray-500">Node Heap Total Allocated</span>
@@ -590,7 +590,7 @@ export default function Maintenance() {
                     value={collectionSearch}
                     onChange={(e) => setCollectionSearch(e.target.value)}
                     placeholder="Filter collections..."
-                    className="w-full h-9 pl-9 pr-3 text-xs rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full h-9 pl-9 pr-3 text-xs rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   />
                 </div>
               </div>
@@ -612,7 +612,7 @@ export default function Maintenance() {
                     {filteredCollections.map((col) => (
                       <tr key={col.name} className="hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors">
                         <td className="px-5 py-3.5 font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                          <Layers size={14} className="text-indigo-500 shrink-0" />
+                          <Layers size={14} className="text-sky-500 shrink-0" />
                           <span className="font-mono text-xs">{col.name}</span>
                         </td>
                         <td className="px-4 py-3.5 text-right font-bold text-gray-900 dark:text-white">
@@ -621,14 +621,14 @@ export default function Maintenance() {
                         <td className="px-4 py-3.5 text-right text-gray-600 dark:text-gray-300 font-mono text-xs">
                           {col.sizeFormatted}
                         </td>
-                        <td className="px-4 py-3.5 text-right text-indigo-600 dark:text-indigo-400 font-mono text-xs font-bold">
+                        <td className="px-4 py-3.5 text-right text-sky-600 dark:text-sky-400 font-mono text-xs font-bold">
                           {col.storageSizeFormatted}
                         </td>
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-2">
                             <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-slate-800 overflow-hidden">
                               <div
-                                className="h-full rounded-full bg-indigo-500"
+                                className="h-full rounded-full bg-sky-500"
                                 style={{ width: `${Math.max(col.percentOfTotal, 4)}%` }}
                               />
                             </div>
@@ -640,7 +640,7 @@ export default function Maintenance() {
                         <td className="px-4 py-3.5 text-right text-gray-500 dark:text-gray-400 font-mono text-xs">
                           {col.avgObjSize}
                         </td>
-                        <td className="px-5 py-3.5 text-right font-mono text-xs text-purple-600 dark:text-purple-400 font-bold">
+                        <td className="px-5 py-3.5 text-right font-mono text-xs text-blue-600 dark:text-blue-400 font-bold">
                           {col.indexes} ({col.totalIndexSizeFormatted})
                         </td>
                       </tr>
@@ -670,7 +670,7 @@ export default function Maintenance() {
                     value={indexSearch}
                     onChange={(e) => setIndexSearch(e.target.value)}
                     placeholder="Search indexes..."
-                    className="w-full h-9 pl-9 pr-3 text-xs rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                    className="w-full h-9 pl-9 pr-3 text-xs rounded-xl bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   />
                 </div>
               </div>
@@ -683,10 +683,10 @@ export default function Maintenance() {
                   >
                     <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100 dark:border-slate-800">
                       <span className="font-bold font-mono text-sm text-gray-900 dark:text-white flex items-center gap-2">
-                        <TableProperties size={15} className="text-indigo-500" />
+                        <TableProperties size={15} className="text-sky-500" />
                         {col.collection}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-500">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-sky-500/15 text-sky-500">
                         {col.indexCount} index{col.indexCount !== 1 ? 'es' : ''}
                       </span>
                     </div>
@@ -727,7 +727,7 @@ export default function Maintenance() {
                               Keys: {idx.key}
                             </span>
                           </div>
-                          <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0 capitalize">
+                          <span className="text-[10px] font-bold text-sky-600 dark:text-sky-400 shrink-0 capitalize">
                             {idx.status || 'Available'}
                           </span>
                         </div>
@@ -830,7 +830,7 @@ export default function Maintenance() {
                                 href={getMediaUrl(file.previewUrl)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-1.5 rounded-lg text-gray-500 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+                                className="p-1.5 rounded-lg text-gray-500 hover:text-sky-600 hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
                                 title="Preview file"
                               >
                                 <Eye size={15} />

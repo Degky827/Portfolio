@@ -87,7 +87,7 @@ export default function HolographicLighting({ color, isHovered }) {
           style={{
             width: 2,
             height: 2,
-            backgroundColor: i % 2 === 0 ? color : '#8b5cf6',
+            backgroundColor: i % 2 === 0 ? color : '#0ea5e9',
             left: `${10 + Math.random() * 80}%`,
             top: `${10 + Math.random() * 80}%`,
           }}

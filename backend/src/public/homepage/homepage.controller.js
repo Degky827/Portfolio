@@ -59,7 +59,7 @@ async function publishHomeContent(req, res) {
     await auditLog({ userId: req.user?._id, action: 'PUBLISH', resource: 'HomeContent', resourceId: content._id, details: { publishedAt: content.lastPublishedAt }, req })
     emitToAll('content:updated', { type: 'homepage' })
     emitToAll('home-content:updated')
-    await syncCVContent(['personal', 'summary', 'achievements'])
+    await syncCVContent(['personal', 'summary', 'achievements'], { aiAnalyze: true, trigger: 'homepage_published' })
   } catch (error) {
     console.error('[homepage] publish error:', error)
     res.status(500).json({ success: false, message: 'Failed to publish content' })
@@ -192,7 +192,7 @@ async function updateHomeContent(req, res) {
         value: s.value || '',
         label: s.label || '',
         icon: s.icon || 'Award',
-        color: s.color || '#6366f1',
+        color: s.color || '#0284c7',
         order: typeof s.order === 'number' ? s.order : i,
         active: s.active !== false,
         context: s.context || '',
@@ -384,7 +384,6 @@ async function updateHomeContent(req, res) {
       const photoUrl = body.hero.profilePhoto.url
       try { await SiteSettings.findOneAndUpdate({}, { $set: { logoImage: photoUrl } }, { upsert: true }) } catch (e) { console.error('[homepage] sync SiteSettings.logoImage:', e.message) }
       try { await NavbarSettings.findOneAndUpdate({}, { $set: { logo: photoUrl } }, { upsert: true }) } catch (e) { console.error('[homepage] sync NavbarSettings.logo:', e.message) }
-      try { await FooterContent.findOneAndUpdate({}, { $set: { footerLogo: photoUrl } }, { upsert: true }) } catch (e) { console.error('[homepage] sync FooterContent.footerLogo:', e.message) }
       try { await User.updateMany({}, { $set: { avatar: photoUrl } }) } catch (e) { console.error('[homepage] sync User.avatar:', e.message) }
     }
 

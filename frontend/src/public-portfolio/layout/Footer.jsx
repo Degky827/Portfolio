@@ -1,40 +1,14 @@
 ﻿import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, Send, Heart, ChevronRight, ArrowUp, Globe, ExternalLink } from 'lucide-react'
-import {
-  FaGithub, FaLinkedin, FaTelegram, FaYoutube, FaXTwitter,
-  FaDiscord, FaWhatsapp, FaInstagram, FaFacebook, FaTiktok,
-  FaReddit, FaMedium, FaStackOverflow, FaDev, FaTwitch,
-} from 'react-icons/fa6'
-import { getFooterContent } from '../../shared/services/footerService'
+import { Mail, Phone, MapPin, Send, Heart, ExternalLink, Loader2 } from 'lucide-react'
+import { getFooterContent, subscribeNewsletter } from '../../shared/services/footerService'
 import { getNavbarSettings } from '../../shared/services/navigationService'
 import { useSiteSettings } from '../../shared/context/SiteSettingsContext'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
+import { resolveSocialIcon } from '../../shared/utils/socialIcons'
 import Logo from '../../shared/components/Logo'
 import FormattedText from '../../shared/components/FormattedText'
-
-function resolveSocialIcon(platform) {
-  switch ((platform || '').toLowerCase()) {
-    case 'github': return FaGithub
-    case 'linkedin': return FaLinkedin
-    case 'telegram': return FaTelegram
-    case 'youtube': return FaYoutube
-    case 'x':
-    case 'twitter': return FaXTwitter
-    case 'discord': return FaDiscord
-    case 'whatsapp': return FaWhatsapp
-    case 'instagram': return FaInstagram
-    case 'facebook': return FaFacebook
-    case 'tiktok': return FaTiktok
-    case 'reddit': return FaReddit
-    case 'medium': return FaMedium
-    case 'stackoverflow': return FaStackOverflow
-    case 'devto':
-    case 'dev': return FaDev
-    case 'twitch': return FaTwitch
-    default: return Globe
-  }
-}
 
 const DEFAULT_QUICK_LINKS = [
   { label: 'About', href: '#about' },
@@ -45,19 +19,22 @@ const DEFAULT_QUICK_LINKS = [
 ]
 
 const DEFAULT_SOCIAL_LINKS = [
-  { icon: FaGithub, href: 'https://github.com/desalegnkasayemuluyekasaye-tech', title: 'GitHub' },
-  { icon: FaLinkedin, href: 'https://linkedin.com', title: 'LinkedIn' },
-  { icon: FaTelegram, href: 'https://t.me/Abirsh13', title: 'Telegram' },
-  { icon: FaYoutube, href: 'https://youtube.com', title: 'YouTube' },
+  { icon: resolveSocialIcon('github'), href: 'https://github.com/desalegnkasayemuluyekasaye-tech', title: 'GitHub' },
+  { icon: resolveSocialIcon('linkedin'), href: 'https://linkedin.com', title: 'LinkedIn' },
+  { icon: resolveSocialIcon('telegram'), href: 'https://t.me/Abirsh13', title: 'Telegram' },
+  { icon: resolveSocialIcon('youtube'), href: 'https://youtube.com', title: 'YouTube' },
 ]
 
 export default function Footer() {
+  const navigate = useNavigate()
+  const location = useLocation()
   const currentYear = new Date().getFullYear()
-  const { settings } = useSiteSettings()
+  const { settings: siteSettings } = useSiteSettings()
   const [content, setContent] = useState(null)
   const [ns, setNs] = useState(null)
   const [newsletterEmail, setNewsletterEmail] = useState('')
-  const [newsletterSubmitted, setNewsletterSubmitted] = useState(false)
+  const [newsletterStatus, setNewsletterStatus] = useState(null) // { type: 'success' | 'error', text: string }
+  const [newsletterSubmitting, setNewsletterSubmitting] = useState(false)
 
   const fetchFooterContent = useCallback(() => {
     getFooterContent()
@@ -81,13 +58,22 @@ export default function Footer() {
   useSocketRefresh('content:updated', fetchNavbarSettings, { type: 'navbar' })
 
   const mergedSettings = useMemo(() => ({
-    ...settings,
-    brandName: ns?.brandName || settings?.brandName || 'Desalegn Kasaye',
-  }), [settings, ns])
+    ...siteSettings,
+    logoImage: ns?.logo || siteSettings?.logoImage || '',
+    logoSvg: ns?.logoSvg || siteSettings?.logoSvg || '',
+    brandName: ns?.brandName || siteSettings?.brandName || '',
+    logoText: ns?.logoAlt || siteSettings?.logoText || '',
+    logoWidth: ns?.logoWidth ?? siteSettings?.logoWidth ?? 36,
+    logoHeight: ns?.logoHeight ?? siteSettings?.logoHeight ?? 36,
+    logoBorderRadius: ns?.logoBorderRadius ?? siteSettings?.logoBorderRadius ?? 8,
+    logoBgColor: ns?.logoBgColor || siteSettings?.logoBgColor || 'transparent',
+    logoPosition: ns?.logoPosition || siteSettings?.logoPosition || 'left',
+    logoEnabled: ns?.logoEnabled !== false,
+  }), [siteSettings, ns])
 
   const brandName = mergedSettings?.brandName || content?.brandName || 'Desalegn Kasaye'
-  const emailAddress = content?.emailAddress || settings?.email || 'desalegnky827@gmail.com'
-  const phoneNumber = content?.phoneNumber || settings?.phone || '+251 908 720 092'
+  const emailAddress = content?.emailAddress || siteSettings?.email || 'desalegnky827@gmail.com'
+  const phoneNumber = content?.phoneNumber || siteSettings?.phone || '+251 908 720 092'
   const locationHeadline = content?.locationHeadline || 'Addis Ababa, Ethiopia'
   const mapUrl = content?.locationMapUrl || ''
 
@@ -147,14 +133,30 @@ export default function Footer() {
     }
   }
 
-  const handleNewsletterSubmit = (e) => {
+  const handleNewsletterSubmit = async (e) => {
     e.preventDefault()
-    if (!newsletterEmail || !newsletterEmail.includes('@')) return
-    setNewsletterSubmitted(true)
-    setTimeout(() => {
+    const cleanEmail = newsletterEmail.trim()
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setNewsletterStatus({ type: 'error', text: 'Please enter a valid email address.' })
+      return
+    }
+    setNewsletterSubmitting(true)
+    setNewsletterStatus(null)
+    try {
+      const res = await subscribeNewsletter(cleanEmail, 'footer')
+      setNewsletterStatus({
+        type: 'success',
+        text: res?.message || 'Thank you for subscribing!',
+      })
       setNewsletterEmail('')
-      setNewsletterSubmitted(false)
-    }, 4000)
+    } catch (err) {
+      setNewsletterStatus({
+        type: 'error',
+        text: err.response?.data?.message || 'Could not subscribe right now. Please try again.',
+      })
+    } finally {
+      setNewsletterSubmitting(false)
+    }
   }
 
   const copyrightText = useMemo(() => {
@@ -196,7 +198,7 @@ export default function Footer() {
             {/* Header with decorative flanking lines */}
             <div className="flex items-center justify-center gap-4 sm:gap-8 max-w-2xl mx-auto mb-2">
               <div className="h-[1px] flex-1 bg-slate-300 dark:bg-slate-700" />
-              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight shrink-0 font-sans">
+              <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight font-sans">
                 Let's Stay Connected
               </h2>
               <div className="h-[1px] flex-1 bg-slate-300 dark:bg-slate-700" />
@@ -240,14 +242,17 @@ export default function Footer() {
                 {/* Home Page Portfolio Logo */}
                 <div className="mb-4">
                   <Logo
-                    settings={{
-                      ...mergedSettings,
-                      logoWidth: 46,
-                      logoHeight: 46,
-                      logoBorderRadius: 12,
-                    }}
+                    settings={mergedSettings}
                     showText={false}
-                    linkTo="#home"
+                    linkTo="/"
+                    onNavClick={(e) => {
+                      e.preventDefault()
+                      if (location.pathname === '/' || location.pathname === '/home') {
+                        window.scrollTo({ top: 0, behavior: 'smooth' })
+                      } else {
+                        navigate('/')
+                      }
+                    }}
                   />
                 </div>
                 <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight mb-1">
@@ -346,30 +351,44 @@ export default function Footer() {
                 <p className="text-xs text-slate-400 mb-3.5">
                   Get the latest updates.
                 </p>
-                <form onSubmit={handleNewsletterSubmit} className="relative flex items-center w-full max-w-xs">
-                  <div className="relative flex items-center w-full rounded-full bg-[#1f2937] border border-slate-700/80 px-4 py-1.5 shadow-inner">
+                <form onSubmit={handleNewsletterSubmit} noValidate className="relative flex items-center w-full max-w-xs">
+                  <div className="relative flex items-center w-full rounded-full bg-[#1f2937] border border-slate-700/80 px-4 py-1.5 shadow-inner focus-within:border-sky-500 transition-colors">
                     <input
                       type="email"
                       value={newsletterEmail}
-                      onChange={(e) => setNewsletterEmail(e.target.value)}
+                      onChange={(e) => {
+                        setNewsletterEmail(e.target.value)
+                        if (newsletterStatus) setNewsletterStatus(null)
+                      }}
                       placeholder="Your Email"
-                      disabled={newsletterSubmitted}
+                      disabled={newsletterSubmitting}
+                      aria-label="Newsletter email address"
                       className="bg-transparent text-xs text-white placeholder-slate-400 outline-none flex-1 pr-9"
                     />
                     <button
                       type="submit"
-                      disabled={newsletterSubmitted}
-                      className="absolute right-1.5 w-7 h-7 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-200 active:scale-95 transition-all shadow-md shrink-0 cursor-pointer"
+                      disabled={newsletterSubmitting}
+                      className="absolute right-1.5 w-7 h-7 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-200 active:scale-95 transition-all shadow-md shrink-0 cursor-pointer disabled:opacity-60"
                       title="Subscribe"
                       aria-label="Subscribe to newsletter"
                     >
-                      <Send size={12} className="ml-0.5" />
+                      {newsletterSubmitting ? (
+                        <Loader2 size={12} className="animate-spin" />
+                      ) : (
+                        <Send size={12} className="ml-0.5" />
+                      )}
                     </button>
                   </div>
                 </form>
-                {newsletterSubmitted && (
-                  <p className="text-[11px] text-emerald-400 mt-2 font-medium">
-                    ✓ Thank you for subscribing!
+                {newsletterStatus && (
+                  <p
+                    role="status"
+                    className={`text-[11px] mt-2 font-medium ${
+                      newsletterStatus.type === 'error' ? 'text-rose-400' : 'text-emerald-400'
+                    }`}
+                  >
+                    {newsletterStatus.type === 'success' ? '✓ ' : ''}
+                    {newsletterStatus.text}
                   </p>
                 )}
               </div>

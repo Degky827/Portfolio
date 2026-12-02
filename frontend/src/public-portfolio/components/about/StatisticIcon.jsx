@@ -11,7 +11,7 @@ import { motion } from 'framer-motion'
  * - Hover scale
  * - Shadow
  */
-const StatisticIcon = memo(function StatisticIcon({ icon: Icon, color = '#8b5cf6', delay = 0 }) {
+const StatisticIcon = memo(function StatisticIcon({ icon: Icon, color = '#0ea5e9', delay = 0 }) {
   return (
     <motion.div
       className="relative w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center"

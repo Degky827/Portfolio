@@ -39,7 +39,7 @@ async function createExperience(req, res) {
     res.status(201).json({ success: true, experience })
     await auditLog({ userId: req.user?._id, action: 'CREATE', resource: 'Experience', resourceId: experience._id, details: { role: experience.role }, req })
     emitToAll('content:updated', { type: 'experience' })
-    await syncCVContent(['experience'])
+    await syncCVContent(['experience', 'skills'], { aiAnalyze: true, trigger: 'experience_updated' })
   } catch (error) {
     console.error('[experience] create error:', error)
     res.status(500).json({ success: false, message: error.message || 'Failed to create experience' })
@@ -53,7 +53,7 @@ async function updateExperience(req, res) {
     res.json({ success: true, experience })
     await auditLog({ userId: req.user?._id, action: 'UPDATE', resource: 'Experience', resourceId: experience._id, details: { updatedFields: Object.keys(req.body) }, req })
     emitToAll('content:updated', { type: 'experience' })
-    await syncCVContent(['experience'])
+    await syncCVContent(['experience', 'skills'], { aiAnalyze: true, trigger: 'experience_updated' })
   } catch (error) {
     console.error('[experience] update error:', error)
     res.status(500).json({ success: false, message: error.message || 'Failed to update experience' })
@@ -67,7 +67,7 @@ async function deleteExperience(req, res) {
     res.json({ success: true, message: 'Deleted' })
     await auditLog({ userId: req.user?._id, action: 'DELETE', resource: 'Experience', resourceId: req.params.id, details: { role: experience.role }, req })
     emitToAll('content:updated', { type: 'experience' })
-    await syncCVContent(['experience'])
+    await syncCVContent(['experience', 'skills'], { aiAnalyze: true, trigger: 'experience_updated' })
   } catch (error) {
     console.error('[experience] delete error:', error)
     res.status(500).json({ success: false, message: 'Failed to delete experience' })
@@ -83,7 +83,7 @@ async function reorderExperiences(req, res) {
     }
     res.json({ success: true, message: 'Reordered' })
     emitToAll('content:updated', { type: 'experience' })
-    await syncCVContent(['experience'])
+    await syncCVContent(['experience', 'skills'], { aiAnalyze: true, trigger: 'experience_updated' })
   } catch (error) {
     console.error('[experience] reorder error:', error)
     res.status(500).json({ success: false, message: 'Failed to reorder' })
