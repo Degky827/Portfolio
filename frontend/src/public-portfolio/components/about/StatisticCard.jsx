@@ -20,7 +20,7 @@ const StatisticCard = memo(function StatisticCard({
   icon,
   title,
   value,
-  color = '#8b5cf6',
+  color = '#0ea5e9',
   animationDelay = 0,
   index = 0,
 }) {

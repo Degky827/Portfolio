@@ -630,7 +630,7 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
           >
             {/* Ambient Background 3D Glow (Dark mode cyan/blue, light mode slate) */}
             <div
-              className="absolute -inset-2 rounded-2xl opacity-0 hover:opacity-100 transition-opacity duration-500 blur-xl pointer-events-none -z-10 bg-gradient-to-r from-blue-500/20 via-cyan-400/25 to-indigo-500/20 dark:from-cyan-500/30 dark:via-sky-400/30 dark:to-blue-600/30"
+              className="absolute -inset-2 rounded-2xl opacity-0 hover:opacity-100 transition-opacity duration-500 blur-xl pointer-events-none -z-10 bg-gradient-to-r from-blue-500/20 via-cyan-400/25 to-sky-500/20 dark:from-cyan-500/30 dark:via-sky-400/30 dark:to-blue-600/30"
               style={{ transform: 'translateZ(-10px)' }}
             />
 

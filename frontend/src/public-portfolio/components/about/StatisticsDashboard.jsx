@@ -21,7 +21,7 @@ import DashboardPlatform from './DashboardPlatform'
 const iconComponents = { Award, Users, TrendingUp, Briefcase, Cpu, Code }
 
 // Accent colors for each card
-const accentColors = ['#f59e0b', '#60a5fa', '#34d399', '#8b5cf6', '#22d3ee', '#f472b6']
+const accentColors = ['#f59e0b', '#60a5fa', '#34d399', '#0ea5e9', '#22d3ee', '#f472b6']
 
 const StatisticsDashboard = memo(function StatisticsDashboard({
   metrics = [],
@@ -93,7 +93,7 @@ const StatisticsDashboard = memo(function StatisticsDashboard({
       <div
         className="absolute -inset-[40px] pointer-events-none z-0"
         style={{
-          background: 'radial-gradient(ellipse at center bottom, rgba(139,92,246,0.05) 0%, transparent 60%)',
+          background: 'radial-gradient(ellipse at center bottom, rgba(14, 165, 233,0.05) 0%, transparent 60%)',
         }}
         aria-hidden="true"
       />
@@ -102,7 +102,7 @@ const StatisticsDashboard = memo(function StatisticsDashboard({
         <div className="p-4 sm:p-6 md:p-8">
           {/* Section label */}
           <div className="flex items-center gap-2 mb-5 sm:mb-6">
-            <div className="w-1.5 h-1.5 rounded-full bg-purple-500 animate-pulse" />
+            <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
             <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-slate-800 dark:text-slate-100">
               Dashboard Metrics
             </span>

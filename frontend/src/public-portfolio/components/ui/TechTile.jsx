@@ -73,10 +73,10 @@ export function TechTile({ name, icon, size = 'md', label = name, onClick, class
       className={`group flex flex-col items-center gap-1 ${onClick ? 'cursor-pointer' : 'cursor-default'} ${className}`}
     >
       <div
-        className={`${s.box} flex items-center justify-center bg-slate-100 dark:bg-[#151B2B] border border-slate-200 dark:border-white/[0.08] shadow-sm group-hover:border-indigo-500/50 group-hover:-translate-y-0.5 transition-all duration-200`}
+        className={`${s.box} flex items-center justify-center bg-slate-100 dark:bg-[#151B2B] border border-slate-200 dark:border-white/[0.08] shadow-sm group-hover:border-sky-500/50 group-hover:-translate-y-0.5 transition-all duration-200`}
       >
         {isMore ? (
-          <MoreHorizontal size={s.icon} className="text-indigo-500 dark:text-[#818CF8]" aria-hidden="true" />
+          <MoreHorizontal size={s.icon} className="text-sky-500 dark:text-[#38bdf8]" aria-hidden="true" />
         ) : entry ? (
           <entry.Icon
             size={s.icon}

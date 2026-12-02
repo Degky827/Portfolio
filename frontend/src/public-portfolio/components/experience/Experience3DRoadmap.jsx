@@ -436,8 +436,8 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
               }}
               className={`group cursor-pointer rounded-2xl p-4 transition-all duration-300 backdrop-blur-xl ${
                 isSelected
-                  ? 'bg-white dark:bg-slate-900 border-2 border-indigo-600 dark:border-indigo-400 shadow-2xl ring-4 ring-indigo-500/20'
-                  : 'bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 shadow-[0_12px_28px_rgba(0,0,0,0.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.45)] hover:border-indigo-400 dark:hover:border-indigo-500'
+                  ? 'bg-white dark:bg-slate-900 border-2 border-sky-600 dark:border-sky-400 shadow-2xl ring-4 ring-sky-500/20'
+                  : 'bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800 shadow-[0_12px_28px_rgba(0,0,0,0.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.45)] hover:border-sky-400 dark:hover:border-sky-500'
               }`}
             >
               {/* Card Header & Content */}
@@ -451,11 +451,11 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                       className="w-full h-full object-contain select-none"
                       onError={(e) => {
                         e.target.style.display = 'none'
-                        e.target.parentNode.innerHTML = '<span class="text-indigo-600 dark:text-indigo-400 font-bold text-sm">💼</span>'
+                        e.target.parentNode.innerHTML = '<span class="text-sky-600 dark:text-sky-400 font-bold text-sm">💼</span>'
                       }}
                     />
                   ) : (
-                    <Building2 size={20} className="text-indigo-600 dark:text-indigo-400" />
+                    <Building2 size={20} className="text-sky-600 dark:text-sky-400" />
                   )}
                 </div>
 
@@ -464,12 +464,12 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                     <span className="text-xs font-black text-slate-900 dark:text-white tracking-tight truncate">
                       {m.period}
                     </span>
-                    <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-slate-200/80 dark:border-slate-700 shrink-0">
+                    <span className="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-slate-200/80 dark:border-slate-700 shrink-0">
                       {m.company}
                     </span>
                   </div>
 
-                  <p className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 truncate mt-0.5">
+                  <p className="text-[11px] font-bold text-sky-600 dark:text-sky-400 truncate mt-0.5">
                     {m.role}
                   </p>
 
@@ -494,7 +494,7 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                   )}
                 </div>
 
-                <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
+                <span className="text-[10px] font-bold text-sky-600 dark:text-sky-400 flex items-center gap-1 opacity-90 group-hover:opacity-100 transition-opacity">
                   <span>Details</span>
                   <ExternalLink size={10} />
                 </span>
@@ -535,8 +535,8 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
               <div
                 className={`flex-1 rounded-2xl p-4.5 backdrop-blur-xl transition-all duration-300 ${
                   isSelected
-                    ? 'bg-white dark:bg-slate-900 border-2 border-indigo-600 dark:border-indigo-400 shadow-xl'
-                    : 'bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-md hover:border-indigo-400'
+                    ? 'bg-white dark:bg-slate-900 border-2 border-sky-600 dark:border-sky-400 shadow-xl'
+                    : 'bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-md hover:border-sky-400'
                 }`}
               >
                 <div className="flex items-start gap-3">
@@ -548,11 +548,11 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                         className="w-full h-full object-contain select-none"
                         onError={(e) => {
                           e.target.style.display = 'none'
-                          e.target.parentNode.innerHTML = '<span class="text-indigo-600 font-bold text-sm">💼</span>'
+                          e.target.parentNode.innerHTML = '<span class="text-sky-600 font-bold text-sm">💼</span>'
                         }}
                       />
                     ) : (
-                      <Building2 size={18} className="text-indigo-600 dark:text-indigo-400" />
+                      <Building2 size={18} className="text-sky-600 dark:text-sky-400" />
                     )}
                   </div>
 
@@ -561,12 +561,12 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                       <h3 className="text-sm font-black text-slate-900 dark:text-white tracking-tight">
                         {m.period}
                       </h3>
-                      <span className="text-[9.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-slate-200/80 dark:border-slate-700">
+                      <span className="text-[9.5px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-sky-700 dark:text-sky-300 border border-slate-200/80 dark:border-slate-700">
                         {m.company}
                       </span>
                     </div>
 
-                    <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                    <p className="text-xs font-bold text-sky-600 dark:text-sky-400 mt-0.5">
                       {m.role}
                     </p>
 
@@ -631,21 +631,21 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                         className="w-full h-full object-contain select-none"
                         onError={(e) => {
                           e.target.style.display = 'none'
-                          e.target.parentNode.innerHTML = '<span class="text-indigo-600 font-bold text-xl">💼</span>'
+                          e.target.parentNode.innerHTML = '<span class="text-sky-600 font-bold text-xl">💼</span>'
                         }}
                       />
                     ) : (
-                      <Building2 size={26} className="text-indigo-600 dark:text-indigo-400" />
+                      <Building2 size={26} className="text-sky-600 dark:text-sky-400" />
                     )}
                   </div>
 
                   <div className="min-w-0 flex-1 pr-6">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-indigo-600 text-white tracking-wide shadow-xs">
+                      <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-sky-600 text-white tracking-wide shadow-xs">
                         {activeMilestone.period}
                       </span>
                       {activeMilestone.badge && (
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60">
                           {activeMilestone.badge}
                         </span>
                       )}
@@ -705,7 +705,7 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                       <ul className="space-y-2 mt-2">
                         {activeMilestone.contributions.map((c, i) => (
                           <li key={i} className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 flex items-start gap-2.5">
-                            <CheckCircle2 size={16} className="text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                            <CheckCircle2 size={16} className="text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
                             <span className="leading-snug">{c}</span>
                           </li>
                         ))}
@@ -720,7 +720,7 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
                         href={activeMilestone.companyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-xs"
+                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl transition-colors shadow-xs"
                       >
                         <Globe size={14} />
                         <span>Visit {activeMilestone.company}</span>

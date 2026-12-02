@@ -21,7 +21,7 @@ const DashboardPlatform = memo(function DashboardPlatform({ children }) {
           background: 'linear-gradient(145deg, rgba(26,26,50,0.9), rgba(15,15,30,0.95))',
           boxShadow: `
             0 8px 40px rgba(0,0,0,0.4),
-            0 0 60px rgba(139,92,246,0.06),
+            0 0 60px rgba(14, 165, 233,0.06),
             inset 0 1px 0 rgba(255,255,255,0.04),
             inset 0 -1px 0 rgba(0,0,0,0.3)
           `,
@@ -31,8 +31,8 @@ const DashboardPlatform = memo(function DashboardPlatform({ children }) {
         <div
           className="absolute top-0 left-[30px] right-[30px] h-[1px] rounded-full opacity-40"
           style={{
-            background: 'linear-gradient(90deg, transparent, #8b5cf6, #a78bfa, #8b5cf6, transparent)',
-            boxShadow: '0 0 10px rgba(139,92,246,0.5), 0 0 20px rgba(139,92,246,0.25)',
+            background: 'linear-gradient(90deg, transparent, #0ea5e9, #38bdf8, #0ea5e9, transparent)',
+            boxShadow: '0 0 10px rgba(14, 165, 233,0.5), 0 0 20px rgba(14, 165, 233,0.25)',
           }}
         />
 
@@ -40,8 +40,8 @@ const DashboardPlatform = memo(function DashboardPlatform({ children }) {
         <div
           className="absolute left-0 top-[20px] bottom-[20px] w-[1px] rounded-full opacity-30"
           style={{
-            background: 'linear-gradient(180deg, transparent, #6366f1, #8b5cf6, #6366f1, transparent)',
-            boxShadow: '0 0 8px rgba(99,102,241,0.4)',
+            background: 'linear-gradient(180deg, transparent, #0284c7, #0ea5e9, #0284c7, transparent)',
+            boxShadow: '0 0 8px rgba(2, 132, 199,0.4)',
           }}
         />
 
@@ -80,7 +80,7 @@ const DashboardPlatform = memo(function DashboardPlatform({ children }) {
       <div
         className="absolute -bottom-4 left-[10%] right-[10%] h-8 rounded-[20px]"
         style={{
-          background: 'radial-gradient(ellipse, rgba(139,92,246,0.12), transparent 70%)',
+          background: 'radial-gradient(ellipse, rgba(14, 165, 233,0.12), transparent 70%)',
           filter: 'blur(8px)',
         }}
         aria-hidden="true"
@@ -90,7 +90,7 @@ const DashboardPlatform = memo(function DashboardPlatform({ children }) {
       <div
         className="absolute -bottom-[30px] left-[5%] right-[5%] h-[30px]"
         style={{
-          background: 'linear-gradient(180deg, rgba(139,92,246,0.04), transparent)',
+          background: 'linear-gradient(180deg, rgba(14, 165, 233,0.04), transparent)',
           maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.4), transparent)',
           WebkitMaskImage: 'linear-gradient(180deg, rgba(0,0,0,0.4), transparent)',
         }}

@@ -97,8 +97,8 @@ const CertificateCard = memo(function CertificateCard({
            background: 'linear-gradient(145deg, var(--surface-glass-heavy), var(--surface))',
            border: '1px solid var(--border-default)',
            boxShadow: isHovered
-             ? '0 20px 50px rgba(0,0,0,0.15), 0 0 40px rgba(139,92,246,0.1), inset 0 1px 0 rgba(255,255,255,0.06)'
-             : '0 8px 30px rgba(0,0,0,0.08), 0 0 20px rgba(139,92,246,0.05), inset 0 1px 0 rgba(0,0,0,0.04)',
+             ? '0 20px 50px rgba(0,0,0,0.15), 0 0 40px rgba(14, 165, 233,0.1), inset 0 1px 0 rgba(255,255,255,0.06)'
+             : '0 8px 30px rgba(0,0,0,0.08), 0 0 20px rgba(14, 165, 233,0.05), inset 0 1px 0 rgba(0,0,0,0.04)',
           transition: 'box-shadow 0.3s ease',
         }}
       >
@@ -109,7 +109,7 @@ const CertificateCard = memo(function CertificateCard({
             <div
               className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-all duration-300"
               style={{
-             background: 'linear-gradient(135deg, rgba(34,211,238,0.1), rgba(139,92,246,0.06))',
+             background: 'linear-gradient(135deg, rgba(34,211,238,0.1), rgba(14, 165, 233,0.06))',
              border: '1px solid rgba(34,211,238,0.2)',
              boxShadow: isHovered
                ? '0 0 20px rgba(34,211,238,0.2), 0 4px 12px rgba(0,0,0,0.1)'
@@ -162,7 +162,7 @@ const CertificateCard = memo(function CertificateCard({
             <defs>
               <linearGradient id={`cert-border-${index}`} x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stopColor="#22d3ee" stopOpacity="0" />
-                <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.5" />
+                <stop offset="50%" stopColor="#0ea5e9" stopOpacity="0.5" />
                 <stop offset="100%" stopColor="#22d3ee" stopOpacity="0" />
               </linearGradient>
             </defs>
@@ -204,7 +204,7 @@ const CertificateCard = memo(function CertificateCard({
         <div
           className="absolute top-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-500"
           style={{
-            background: 'linear-gradient(90deg, transparent, rgba(34,211,238,0.5), rgba(139,92,246,0.4), transparent)',
+            background: 'linear-gradient(90deg, transparent, rgba(34,211,238,0.5), rgba(14, 165, 233,0.4), transparent)',
           }}
         />
       </div>

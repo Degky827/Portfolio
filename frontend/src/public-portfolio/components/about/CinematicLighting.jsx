@@ -27,7 +27,7 @@ const CinematicLighting = memo(function CinematicLighting() {
       <div
         className="absolute -top-[100px] right-[10%] w-[500px] h-[500px]"
         style={{
-          background: 'rgba(139, 92, 246, 0.02)',
+          background: 'rgba(14, 165, 233, 0.02)',
           filter: 'blur(50px)',
           borderRadius: '50%',
         }}
