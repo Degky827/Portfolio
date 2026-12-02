@@ -12,6 +12,9 @@ import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applySkillFields } from '../shared/aiFieldMappers'
 import FormattedText from '../../shared/components/FormattedText'
 import {
   getSkills,
@@ -138,6 +141,28 @@ export default function SkillsList() {
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
   }
+
+  useAdminAIForm({
+    featureType: 'skill',
+    label: 'Skills Form',
+    getCurrentValues: () => (isSkillModalOpen ? skillFormData : {}),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) {
+        setSkillFormData((prev) => ({ ...prev, icon: url }))
+      }
+    },
+    onApplyFields: (fields) => {
+      setSkillFormData((prev) => {
+        const base = isSkillModalOpen ? prev : initialSkillForm
+        return applySkillFields(base, fields, categories)
+      })
+      if (!isSkillModalOpen) {
+        setEditingSkill(null)
+        setIsSkillModalOpen(true)
+      }
+      showToast('AI scanned file & filled Skill form! Review and save.')
+    },
+  })
 
   // ── Fetch All Categories & Skills ──
   const fetchData = useCallback(async (isSilent = false) => {
@@ -927,6 +952,20 @@ export default function SkillsList() {
               </div>
 
               <form onSubmit={handleSubmitSkill} className="space-y-4 pt-4">
+                <AdminAIFillBar
+                  compact
+                  featureType="skill"
+                  titleValue={skillFormData.name}
+                  imageUrl={skillFormData.icon}
+                  currentValues={{ name: skillFormData.name, category: skillFormData.category }}
+                  uploadFolder="skills"
+                  onImageUploaded={(url) => setSkillFormData((p) => ({ ...p, icon: url }))}
+                  onApplyFields={(fields) => {
+                    setSkillFormData((prev) => applySkillFields(prev, fields, categories))
+                    showToast('AI scanned file & filled skill fields! Review and save.')
+                  }}
+                />
+
                 {/* Language / Skill Name */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">

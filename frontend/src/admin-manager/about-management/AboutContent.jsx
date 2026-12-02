@@ -9,6 +9,8 @@ import {
 } from 'lucide-react'
 import Toast from '../shared/Toast'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
 import {
   getAboutContentDraft,
   updateAboutContent,
@@ -136,6 +138,27 @@ export default function AboutContent() {
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
   }
+
+  useAdminAIForm({
+    featureType: 'about',
+    label: 'About Content Form',
+    getCurrentValues: () => ({ title: form.title, badgeTitle: form.badgeTitle }),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) {
+        setForm((prev) => ({ ...prev, profileImage: getMediaUrl(url) }))
+      }
+    },
+    onApplyFields: (fields) => {
+      setForm((prev) => ({
+        ...prev,
+        title: fields.title || prev.title,
+        subtitle: fields.subtitle || prev.subtitle,
+        badgeTitle: fields.badgeTitle || prev.badgeTitle,
+      }))
+      setActiveTab('header')
+      showToast('AI scanned file & filled About Content! Review and save.', 'success')
+    },
+  })
 
   const loadData = useCallback(async () => {
     try {
@@ -490,6 +513,23 @@ export default function AboutContent() {
                 The main header texts for the About section on both single-page and standalone routes.
               </p>
             </div>
+
+            <AdminAIFillBar
+              compact
+              featureType="about"
+              titleValue={form.title}
+              currentValues={{ title: form.title, badgeTitle: form.badgeTitle }}
+              placeholder="Enter your specialization or background notes — AI will craft a crisp About subtitle..."
+              onApplyFields={(fields) => {
+                setForm((prev) => ({
+                  ...prev,
+                  title: fields.title || prev.title,
+                  subtitle: fields.subtitle || prev.subtitle,
+                  badgeTitle: fields.badgeTitle || prev.badgeTitle,
+                }))
+                showToast('AI updated About header text! Review and Save Draft or Publish.', 'success')
+              }}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>

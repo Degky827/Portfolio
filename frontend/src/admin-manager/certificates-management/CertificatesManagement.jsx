@@ -12,6 +12,9 @@ import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applyCertificateFields } from '../shared/aiFieldMappers'
 import {
   getCertificates,
   createCertificate,
@@ -161,6 +164,32 @@ export default function CertificatesManagement() {
   // Toast
   const [toast, setToast] = useState(null)
   const showToast = (message, type = 'success') => setToast({ message, type })
+
+  useAdminAIForm({
+    featureType: 'certificate',
+    label: 'Certificate Form',
+    getCurrentValues: () => (isModalOpen ? { title: formData.title, issuer: formData.issuer } : {}),
+    onFileUploaded: (url, file, info) => {
+      if (!url) return
+      const fullUrl = getMediaUrl(url)
+      const isPdf = file?.type === 'application/pdf' || file?.name?.toLowerCase().endsWith('.pdf')
+      setFormData((prev) => ({
+        ...prev,
+        imageUrl: info?.isImage ? fullUrl : prev.imageUrl,
+        fileUrl: !info?.isImage ? fullUrl : prev.fileUrl,
+        fileName: file?.name || prev.fileName,
+        fileType: info?.isImage ? 'image' : (isPdf ? 'pdf' : 'document'),
+      }))
+    },
+    onApplyFields: (fields) => {
+      setFormData((prev) => applyCertificateFields(isModalOpen ? prev : { ...initialFormState, displayOrder: certificates.length + 1 }, fields))
+      if (!isModalOpen) {
+        setEditingCert(null)
+        setIsModalOpen(true)
+      }
+      showToast('AI scanned file & extracted certificate fields! Review and save.')
+    },
+  })
 
   // ── Load Data ──
   const fetchData = useCallback(async () => {
@@ -1014,6 +1043,38 @@ export default function CertificatesManagement() {
               </div>
 
               <form onSubmit={handleSubmitCertificate} className="space-y-4">
+                <AdminAIFillBar
+                  compact
+                  featureType="certificate"
+                  titleValue={formData.title}
+                  imageUrl={formData.imageUrl}
+                  currentValues={{ title: formData.title, issuer: formData.issuer }}
+                  uploadFolder="certificates"
+                  onImageUploaded={(url, file) => {
+                    const fullUrl = getMediaUrl(url)
+                    setFormData((prev) => ({
+                      ...prev,
+                      imageUrl: fullUrl,
+                      fileName: file?.name || prev.fileName,
+                      fileType: 'image',
+                    }))
+                  }}
+                  onDocumentUploaded={(url, file) => {
+                    const fullUrl = getMediaUrl(url)
+                    const isPdf = file?.type === 'application/pdf' || file?.name?.toLowerCase().endsWith('.pdf')
+                    setFormData((prev) => ({
+                      ...prev,
+                      fileUrl: fullUrl,
+                      fileName: file?.name || prev.fileName,
+                      fileType: isPdf ? 'pdf' : 'document',
+                    }))
+                  }}
+                  onApplyFields={(fields) => {
+                    setFormData((prev) => applyCertificateFields(prev, fields))
+                    showToast('AI extracted & predicted certificate fields! Review and save.')
+                  }}
+                />
+
                 {/* Target Plaque Card Category */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">

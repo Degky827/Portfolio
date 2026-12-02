@@ -8,6 +8,9 @@ import {
 import RichTextEditor from '../shared/RichTextEditor'
 import MediaPicker from '../shared/MediaPicker'
 import Toast from '../shared/Toast'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applyProjectPageFields } from '../shared/aiFieldMappers'
 import { createProject, updateProject, getProject } from '../../shared/services/projectService'
 import { uploadMedia } from '../../shared/services/mediaService'
 import { getMediaUrl } from '../../shared/services/api'
@@ -74,6 +77,20 @@ export default function ProjectForm() {
   const [toast, setToast] = useState(null)
   const [featureInput, setFeatureInput] = useState('')
   const fileInputRef = useRef(null)
+
+  useAdminAIForm({
+    featureType: 'project',
+    label: 'Project Form',
+    getCurrentValues: () => ({ title: form.title, category: form.category, technologies: form.technologies }),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) setThumbnail(url)
+    },
+    onApplyFields: (fields) => {
+      setForm((prev) => applyProjectPageFields(prev, fields, { categories, isEditing, slugify }))
+      setErrors({})
+      setToast({ message: 'AI scanned file & filled project details! Review, edit, and save.', type: 'success' })
+    },
+  })
 
   useEffect(() => {
     if (!isEditing) return
@@ -300,6 +317,22 @@ export default function ProjectForm() {
           {serverError}
         </div>
       )}
+
+      <div className="mb-6">
+        <AdminAIFillBar
+          featureType="project"
+          titleValue={form.title}
+          imageUrl={thumbnail}
+          currentValues={{ title: form.title, category: form.category, technologies: form.technologies }}
+          uploadFolder="projects"
+          onImageUploaded={(url) => setThumbnail(url)}
+          onApplyFields={(fields) => {
+            setForm((prev) => applyProjectPageFields(prev, fields, { categories, isEditing, slugify }))
+            setErrors({})
+            setToast({ message: 'AI scanned file & filled project details! Review, edit, and save.', type: 'success' })
+          }}
+        />
+      </div>
 
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

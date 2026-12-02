@@ -11,6 +11,9 @@ import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import ImageUpload from '../shared/ImageUpload'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applyExperienceFields } from '../shared/aiFieldMappers'
 import FormattedText from '../../shared/components/FormattedText'
 import ProjectTechPill from '../../components/projects3d/ProjectTechPill'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
@@ -76,6 +79,26 @@ export default function ExperienceList() {
   const [tagInput, setTagInput] = useState('')
   const [extraTagInput, setExtraTagInput] = useState('')
   const [contributionInput, setContributionInput] = useState('')
+
+  useAdminAIForm({
+    featureType: 'experience',
+    label: 'Experience Form',
+    getCurrentValues: () => (showForm ? { role: form.role, company: form.company, period: form.period } : {}),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) setForm((p) => ({ ...p, logo: url }))
+    },
+    onApplyFields: (fields) => {
+      setForm((prev) => applyExperienceFields(showForm ? prev : { ...emptyForm, displayOrder: experiences.length + 1 }, fields))
+      if (!showForm) {
+        setEditId(null)
+        setTagInput('')
+        setExtraTagInput('')
+        setContributionInput('')
+        setShowForm(true)
+      }
+      setToast({ type: 'success', message: 'AI scanned file & filled Experience form! Review and save.' })
+    },
+  })
 
   const fetchExperiences = useCallback(async () => {
     setLoading(true)
@@ -663,6 +686,21 @@ export default function ExperienceList() {
 
               {/* Modal Scrollable Form Body */}
               <form onSubmit={handleSave} className="overflow-y-auto px-6 py-5 space-y-6 custom-scrollbar flex-1">
+                <AdminAIFillBar
+                  compact
+                  featureType="experience"
+                  titleValue={form.role ? `${form.role}${form.company ? ` at ${form.company}` : ''}` : form.company}
+                  imageUrl={form.logo}
+                  currentValues={{ role: form.role, company: form.company, period: form.period }}
+                  uploadFolder="experience"
+                  placeholder="Enter role & company (e.g. Flutter Developer at Askuala Link) or upload logo..."
+                  onImageUploaded={(url) => setForm((p) => ({ ...p, logo: url }))}
+                  onApplyFields={(fields) => {
+                    setForm((prev) => applyExperienceFields(prev, fields))
+                    setToast({ type: 'success', message: 'AI scanned file & filled Experience form! Review and save.' })
+                  }}
+                />
+
                 {/* 1. Basic Information */}
                 <div className="space-y-4">
                   <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">

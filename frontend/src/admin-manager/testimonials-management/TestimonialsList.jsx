@@ -9,6 +9,9 @@ import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import ImageUpload from '../shared/ImageUpload'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applyTestimonialFields } from '../shared/aiFieldMappers'
 import {
   getTestimonials, createTestimonial, updateTestimonial, deleteTestimonial,
 } from '../../shared/services/testimonialService'
@@ -80,6 +83,24 @@ export default function TestimonialsList() {
   const [toast, setToast] = useState(null)
   const [highlightInput, setHighlightInput] = useState('')
   const { on } = useSocket()
+
+  useAdminAIForm({
+    featureType: 'testimonial',
+    label: 'Testimonial Form',
+    getCurrentValues: () => (showForm ? { name: form.name, role: form.role, organization: form.organization, project: form.project } : {}),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) setForm((prev) => ({ ...prev, avatar: url }))
+    },
+    onApplyFields: (fields) => {
+      setForm((prev) => applyTestimonialFields(showForm ? prev : EMPTY_FORM, fields, RELATIONSHIP_OPTIONS))
+      if (!showForm) {
+        setEditId(null)
+        setHighlightInput('')
+        setShowForm(true)
+      }
+      setToast({ type: 'success', message: 'AI scanned file & filled testimonial fields! Review and save.' })
+    },
+  })
 
   const fetchTestimonials = useCallback(async () => {
     setLoading(true)
@@ -348,6 +369,19 @@ export default function TestimonialsList() {
 
               <form onSubmit={handleSave} className="flex-1 overflow-y-auto">
                 <div className="p-6 space-y-5">
+                  <AdminAIFillBar
+                    compact
+                    featureType="testimonial"
+                    titleValue={form.name ? `${form.name} (${form.role || form.organization || ''})` : ''}
+                    imageUrl={form.avatar}
+                    currentValues={{ name: form.name, role: form.role, organization: form.organization, project: form.project }}
+                    placeholder="Enter person/project or attach avatar to draft a polished testimonial..."
+                    onImageUploaded={(url) => setForm((prev) => ({ ...prev, avatar: url }))}
+                    onApplyFields={(fields) => {
+                      setForm((prev) => applyTestimonialFields(prev, fields, RELATIONSHIP_OPTIONS))
+                    }}
+                  />
+
                   <div className="flex gap-4">
                     <div className="shrink-0">
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Photo</label>

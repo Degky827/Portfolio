@@ -11,6 +11,8 @@ import PageHeader from '../shared/PageHeader'
 import Toast from '../shared/Toast'
 import ImageUpload from '../shared/ImageUpload'
 import ConfirmModal from '../shared/ConfirmModal'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
 import { getCustomPage, createCustomPage, updateCustomPage } from '../../shared/services/customPageService'
 
 const SECTION_TYPES = [
@@ -67,6 +69,26 @@ export default function CustomPageForm() {
   const [toast, setToast] = useState(null)
   const [showPreview, setShowPreview] = useState(false)
   const [showPublishModal, setShowPublishModal] = useState(false)
+
+  useAdminAIForm({
+    featureType: 'custom-page',
+    label: 'Custom Page Form',
+    getCurrentValues: () => ({ title, description }),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) setFeaturedImage(url)
+    },
+    onApplyFields: (fields) => {
+      if (fields.title) setTitle(fields.title)
+      if (!isEditing && (fields.slug || fields.title)) setSlug(fields.slug || generateSlug(fields.title))
+      if (fields.description) setDescription(fields.description)
+      if (fields.metaTitle) setMetaTitle(fields.metaTitle)
+      if (fields.metaDescription) setMetaDescription(fields.metaDescription)
+      if (Array.isArray(fields.sections) && fields.sections.length > 0 && sections.length === 0) {
+        setSections(fields.sections)
+      }
+      setToast({ message: 'AI scanned file & drafted custom page! Edit and save.', type: 'success' })
+    },
+  })
 
   const fetchPage = useCallback(async () => {
     if (!id) return
@@ -196,6 +218,26 @@ export default function CustomPageForm() {
             </button>
           </div>
         }
+      />
+
+      <AdminAIFillBar
+        featureType="custom-page"
+        titleValue={title}
+        imageUrl={featuredImage}
+        currentValues={{ title, description }}
+        placeholder="Enter a page topic/title or attach an image — AI drafts the page, SEO, and starter sections..."
+        onImageUploaded={(url) => setFeaturedImage(url)}
+        onApplyFields={(fields) => {
+          if (fields.title) setTitle(fields.title)
+          if (!isEditing && (fields.slug || fields.title)) setSlug(fields.slug || generateSlug(fields.title))
+          if (fields.description) setDescription(fields.description)
+          if (fields.metaTitle) setMetaTitle(fields.metaTitle)
+          if (fields.metaDescription) setMetaDescription(fields.metaDescription)
+          if (Array.isArray(fields.sections) && fields.sections.length > 0 && sections.length === 0) {
+            setSections(fields.sections)
+          }
+          setToast({ message: 'AI drafted page details! Edit and customize as needed.', type: 'success' })
+        }}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

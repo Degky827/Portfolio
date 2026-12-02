@@ -9,6 +9,9 @@ import {
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
+import { applyProjectModalFields } from '../shared/aiFieldMappers'
 import FormattedText from '../../shared/components/FormattedText'
 import WindowsOSScreen from '../../components/projects3d/WindowsOSScreen'
 import SmartphoneDevice from '../../components/projects3d/SmartphoneDevice'
@@ -98,6 +101,28 @@ export default function ProjectsList() {
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
   }
+
+  useAdminAIForm({
+    featureType: 'project',
+    label: 'Projects Form',
+    getCurrentValues: () => (isFormModalOpen ? formData : {}),
+    onFileUploaded: (url, _file, info) => {
+      if (info?.isImage && url) {
+        setFormData((prev) => ({ ...prev, thumbnail: url }))
+      }
+    },
+    onApplyFields: (fields) => {
+      setFormData((prev) => {
+        const base = isFormModalOpen ? prev : initialFormState
+        return applyProjectModalFields(base, fields)
+      })
+      if (!isFormModalOpen) {
+        setEditingProject(null)
+        setIsFormModalOpen(true)
+      }
+      showToast('AI scanned file & auto-filled Project form! Review and save.')
+    },
+  })
 
   // ── Fetch Projects from DB ──
   const fetchProjects = useCallback(async (isSilent = false) => {
@@ -957,6 +982,20 @@ export default function ProjectsList() {
               </div>
 
               <form onSubmit={handleSubmitProject} className="space-y-4 pt-4">
+                <AdminAIFillBar
+                  compact
+                  featureType="project"
+                  titleValue={formData.title}
+                  imageUrl={formData.thumbnail}
+                  currentValues={{ title: formData.title, category: formData.category, technologies: formData.technologies }}
+                  uploadFolder="projects"
+                  onImageUploaded={(url) => setFormData((prev) => ({ ...prev, thumbnail: url }))}
+                  onApplyFields={(fields) => {
+                    setFormData((prev) => applyProjectModalFields(prev, fields))
+                    showToast('AI scanned file & filled project fields! Review and save.')
+                  }}
+                />
+
                 {/* 1. Category / Card Presentation Type */}
                 <div className="grid grid-cols-2 gap-3">
                   <button

@@ -10,6 +10,8 @@ import {
 } from 'lucide-react'
 import Toast from '../shared/Toast'
 import RichTextarea from '../shared/RichTextarea'
+import AdminAIFillBar from '../shared/AdminAIFillBar'
+import { useAdminAIForm } from '../context/AdminContext'
 import {
   getHomeContentDraft,
   updateHomeContent,
@@ -101,6 +103,30 @@ export default function HomeContent() {
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
   }
+
+  useAdminAIForm({
+    featureType: 'home',
+    label: 'Home Content Form',
+    getCurrentValues: () => ({
+      fullName: form.hero?.fullName || '',
+      professionalBadge: form.hero?.professionalBadge || '',
+    }),
+    onApplyFields: (fields) => {
+      setForm((prev) => ({
+        ...prev,
+        hero: {
+          ...prev.hero,
+          fullName: fields.fullName || prev.hero.fullName,
+          professionalBadge: fields.professionalBadge || prev.hero.professionalBadge,
+          eyebrow: fields.eyebrow || prev.hero.eyebrow,
+          greeting: fields.greeting || prev.hero.greeting,
+          shortIntroduction: fields.shortIntroduction || prev.hero.shortIntroduction,
+        },
+      }))
+      setActiveTab('text')
+      showToast('AI scanned file & filled Home Hero fields! Review and save.', 'success')
+    },
+  })
 
   const loadData = useCallback(async () => {
     try {
@@ -489,6 +515,28 @@ export default function HomeContent() {
                 These titles appear in true 3D extruded physical lettering and within the hero header banner.
               </p>
             </div>
+
+            <AdminAIFillBar
+              compact
+              featureType="home"
+              titleValue={hero.fullName}
+              currentValues={{ fullName: hero.fullName, professionalBadge: hero.professionalBadge }}
+              placeholder="Describe your focus or role (e.g. Fullstack & Flutter Engineer building 3D web apps)..."
+              onApplyFields={(fields) => {
+                setForm((prev) => ({
+                  ...prev,
+                  hero: {
+                    ...prev.hero,
+                    fullName: fields.fullName || prev.hero.fullName,
+                    professionalBadge: fields.professionalBadge || prev.hero.professionalBadge,
+                    eyebrow: fields.eyebrow || prev.hero.eyebrow,
+                    greeting: fields.greeting || prev.hero.greeting,
+                    shortIntroduction: fields.shortIntroduction || prev.hero.shortIntroduction,
+                  },
+                }))
+                showToast('AI polished your Hero copy! Review and Save Draft or Publish.', 'success')
+              }}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
