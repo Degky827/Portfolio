@@ -1,6 +1,6 @@
 import { Suspense, useState, useCallback } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { ZoomIn, ZoomOut, RotateCcw, Play, Pause, LayoutGrid, Box } from 'lucide-react'
+import { ZoomIn, ZoomOut, RotateCcw, Play, Pause, Scale, Box } from 'lucide-react'
 import EcosystemScene3D from './EcosystemScene3D'
 import EcosystemStageOverlay from './EcosystemStageOverlay'
 import TechDetailModal from './TechDetailModal'
@@ -58,8 +58,8 @@ export default function EcosystemInteractiveView() {
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <LayoutGrid size={14} />
-            <span>Cards View</span>
+            <Scale size={14} />
+            <span>Balanced Stage</span>
           </button>
         </div>
 
