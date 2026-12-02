@@ -1,8 +1,8 @@
 ﻿import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, Send, Heart, ExternalLink } from 'lucide-react'
-import { getFooterContent } from '../../shared/services/footerService'
+import { Mail, Phone, MapPin, Send, Heart, ExternalLink, Loader2 } from 'lucide-react'
+import { getFooterContent, subscribeNewsletter } from '../../shared/services/footerService'
 import { getNavbarSettings } from '../../shared/services/navigationService'
 import { useSiteSettings } from '../../shared/context/SiteSettingsContext'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
@@ -33,7 +33,8 @@ export default function Footer() {
   const [content, setContent] = useState(null)
   const [ns, setNs] = useState(null)
   const [newsletterEmail, setNewsletterEmail] = useState('')
-  const [newsletterSubmitted, setNewsletterSubmitted] = useState(false)
+  const [newsletterStatus, setNewsletterStatus] = useState(null) // { type: 'success' | 'error', text: string }
+  const [newsletterSubmitting, setNewsletterSubmitting] = useState(false)
 
   const fetchFooterContent = useCallback(() => {
     getFooterContent()
@@ -132,14 +133,30 @@ export default function Footer() {
     }
   }
 
-  const handleNewsletterSubmit = (e) => {
+  const handleNewsletterSubmit = async (e) => {
     e.preventDefault()
-    if (!newsletterEmail || !newsletterEmail.includes('@')) return
-    setNewsletterSubmitted(true)
-    setTimeout(() => {
+    const cleanEmail = newsletterEmail.trim()
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setNewsletterStatus({ type: 'error', text: 'Please enter a valid email address.' })
+      return
+    }
+    setNewsletterSubmitting(true)
+    setNewsletterStatus(null)
+    try {
+      const res = await subscribeNewsletter(cleanEmail, 'footer')
+      setNewsletterStatus({
+        type: 'success',
+        text: res?.message || 'Thank you for subscribing!',
+      })
       setNewsletterEmail('')
-      setNewsletterSubmitted(false)
-    }, 4000)
+    } catch (err) {
+      setNewsletterStatus({
+        type: 'error',
+        text: err.response?.data?.message || 'Could not subscribe right now. Please try again.',
+      })
+    } finally {
+      setNewsletterSubmitting(false)
+    }
   }
 
   const copyrightText = useMemo(() => {
@@ -334,30 +351,44 @@ export default function Footer() {
                 <p className="text-xs text-slate-400 mb-3.5">
                   Get the latest updates.
                 </p>
-                <form onSubmit={handleNewsletterSubmit} className="relative flex items-center w-full max-w-xs">
-                  <div className="relative flex items-center w-full rounded-full bg-[#1f2937] border border-slate-700/80 px-4 py-1.5 shadow-inner">
+                <form onSubmit={handleNewsletterSubmit} noValidate className="relative flex items-center w-full max-w-xs">
+                  <div className="relative flex items-center w-full rounded-full bg-[#1f2937] border border-slate-700/80 px-4 py-1.5 shadow-inner focus-within:border-sky-500 transition-colors">
                     <input
                       type="email"
                       value={newsletterEmail}
-                      onChange={(e) => setNewsletterEmail(e.target.value)}
+                      onChange={(e) => {
+                        setNewsletterEmail(e.target.value)
+                        if (newsletterStatus) setNewsletterStatus(null)
+                      }}
                       placeholder="Your Email"
-                      disabled={newsletterSubmitted}
+                      disabled={newsletterSubmitting}
+                      aria-label="Newsletter email address"
                       className="bg-transparent text-xs text-white placeholder-slate-400 outline-none flex-1 pr-9"
                     />
                     <button
                       type="submit"
-                      disabled={newsletterSubmitted}
-                      className="absolute right-1.5 w-7 h-7 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-200 active:scale-95 transition-all shadow-md shrink-0 cursor-pointer"
+                      disabled={newsletterSubmitting}
+                      className="absolute right-1.5 w-7 h-7 rounded-full bg-white text-slate-900 flex items-center justify-center hover:bg-slate-200 active:scale-95 transition-all shadow-md shrink-0 cursor-pointer disabled:opacity-60"
                       title="Subscribe"
                       aria-label="Subscribe to newsletter"
                     >
-                      <Send size={12} className="ml-0.5" />
+                      {newsletterSubmitting ? (
+                        <Loader2 size={12} className="animate-spin" />
+                      ) : (
+                        <Send size={12} className="ml-0.5" />
+                      )}
                     </button>
                   </div>
                 </form>
-                {newsletterSubmitted && (
-                  <p className="text-[11px] text-emerald-400 mt-2 font-medium">
-                    ✓ Thank you for subscribing!
+                {newsletterStatus && (
+                  <p
+                    role="status"
+                    className={`text-[11px] mt-2 font-medium ${
+                      newsletterStatus.type === 'error' ? 'text-rose-400' : 'text-emerald-400'
+                    }`}
+                  >
+                    {newsletterStatus.type === 'success' ? '✓ ' : ''}
+                    {newsletterStatus.text}
                   </p>
                 )}
               </div>

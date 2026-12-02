@@ -4,7 +4,7 @@ import {
   Save, RefreshCw, Globe, Mail, Phone, MapPin, ExternalLink,
   Plus, Trash2, Eye, EyeOff, Check, Sparkles, Building2,
   Navigation, MessageSquare, ArrowUp, ArrowDown, Layers, Link as LinkIcon,
-  CheckCircle2, Share2, Compass, HelpCircle,
+  CheckCircle2, Share2, Compass, HelpCircle, Users, Send,
 } from 'lucide-react'
 import {
   FaGithub, FaLinkedin, FaTelegram, FaYoutube, FaXTwitter,
@@ -16,7 +16,13 @@ import Toast from '../shared/Toast'
 import RichTextarea from '../shared/RichTextarea'
 import FormattedText from '../../shared/components/FormattedText'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
-import { getFooterContent, updateFooterContent } from '../../shared/services/footerService'
+import {
+  getFooterContent,
+  updateFooterContent,
+  getNewsletterSubscribers,
+  deleteNewsletterSubscriber,
+  sendNewsletterBroadcast,
+} from '../../shared/services/footerService'
 import { getContactContent, updateContactContent } from '../../shared/services/contactService'
 
 const PHONE_PROTOCOLS = [
@@ -65,6 +71,11 @@ export default function FooterContent() {
   const [loading, setLoading] = useState(false)
   const [fetching, setFetching] = useState(true)
   const [toast, setToast] = useState(null)
+  const [subscribers, setSubscribers] = useState([])
+  const [subscriberCounts, setSubscriberCounts] = useState({ total: 0, active: 0, unsubscribed: 0 })
+  const [broadcastSubject, setBroadcastSubject] = useState('')
+  const [broadcastMessage, setBroadcastMessage] = useState('')
+  const [sendingBroadcast, setSendingBroadcast] = useState(false)
 
   // Unified Form State (Zero Duplication)
   const [form, setForm] = useState({
@@ -166,15 +177,72 @@ export default function FooterContent() {
     }
   }, [])
 
+  const loadSubscribers = useCallback(async () => {
+    try {
+      const res = await getNewsletterSubscribers?.()
+      if (res?.subscribers) {
+        setSubscribers(res.subscribers)
+        setSubscriberCounts(res.counts || {
+          total: res.subscribers.length,
+          active: res.subscribers.filter((s) => s.status === 'active').length,
+          unsubscribed: res.subscribers.filter((s) => s.status !== 'active').length,
+        })
+      }
+    } catch {
+      // ignore if endpoint unavailable
+    }
+  }, [])
+
   useEffect(() => {
     loadData()
-  }, [loadData])
+    loadSubscribers()
+  }, [loadData, loadSubscribers])
 
   // Real-time socket refresh
   useSocketRefresh('content:updated', loadData, { type: 'footer' })
   useSocketRefresh('content:updated', loadData, { type: 'contact' })
   useSocketRefresh('footer:updated', loadData)
   useSocketRefresh('contact:updated', loadData)
+  useSocketRefresh('newsletter:updated', loadSubscribers)
+
+  const handleDeleteSubscriber = async (id) => {
+    try {
+      await deleteNewsletterSubscriber(id)
+      setSubscribers((prev) => prev.filter((s) => s._id !== id))
+      setSubscriberCounts((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }))
+      setToast({ message: 'Subscriber removed.', type: 'success' })
+      loadSubscribers()
+    } catch (err) {
+      setToast({ message: err.response?.data?.message || 'Failed to remove subscriber', type: 'error' })
+    }
+  }
+
+  const handleSendBroadcast = async () => {
+    if (!broadcastSubject.trim() || !broadcastMessage.trim()) {
+      setToast({ message: 'Please enter both a subject and a message.', type: 'error' })
+      return
+    }
+    setSendingBroadcast(true)
+    try {
+      const res = await sendNewsletterBroadcast({
+        subject: broadcastSubject.trim(),
+        message: broadcastMessage.trim(),
+      })
+      setToast({
+        message: res?.message || 'Newsletter update processed!',
+        type: res?.smtpConfigured === false ? 'info' : 'success',
+      })
+      if (res?.smtpConfigured !== false) {
+        setBroadcastSubject('')
+        setBroadcastMessage('')
+      }
+      loadSubscribers()
+    } catch (err) {
+      setToast({ message: err.response?.data?.message || 'Failed to send newsletter update', type: 'error' })
+    } finally {
+      setSendingBroadcast(false)
+    }
+  }
 
   const setField = (field) => (e) => {
     const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value
@@ -386,6 +454,7 @@ export default function FooterContent() {
           { id: 'brand', label: 'Brand & Footer Story', icon: Building2 },
           { id: 'socials', label: 'Social Channels', icon: Share2, count: form.socialLinks.filter((s) => s.active).length },
           { id: 'navigation', label: 'Quick Links', icon: Compass, count: form.navigation.length },
+          { id: 'newsletter', label: 'Newsletter', icon: Users, count: subscriberCounts.active },
           { id: 'preview', label: 'Live Public Preview', icon: Eye },
         ].map((tab) => {
           const Icon = tab.icon
@@ -968,6 +1037,124 @@ export default function FooterContent() {
         )}
 
         {/* 5. LIVE PUBLIC PREVIEW TAB */}
+        {/* 5. NEWSLETTER TAB */}
+        {activeTab === 'newsletter' && (
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Broadcast Update Card */}
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Send size={16} className="text-sky-600 dark:text-sky-400" />
+                    Send Portfolio Update
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Email all active subscribers ({subscriberCounts.active}) when you publish new projects or updates.
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    Subject
+                  </label>
+                  <input
+                    type="text"
+                    value={broadcastSubject}
+                    onChange={(e) => setBroadcastSubject(e.target.value)}
+                    placeholder="e.g. Launched a New Full-Stack Project!"
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+                    Message
+                  </label>
+                  <textarea
+                    rows={5}
+                    value={broadcastMessage}
+                    onChange={(e) => setBroadcastMessage(e.target.value)}
+                    placeholder="Share what's new in your portfolio..."
+                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/30 resize-none"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSendBroadcast}
+                  disabled={sendingBroadcast || subscriberCounts.active === 0}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-sky-600 hover:bg-sky-700 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {sendingBroadcast ? <RefreshCw size={15} className="animate-spin" /> : <Send size={15} />}
+                  <span>{sendingBroadcast ? 'Sending...' : 'Send Update to Subscribers'}</span>
+                </button>
+              </div>
+
+              {/* Subscribers List Card */}
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <Users size={16} className="text-sky-600 dark:text-sky-400" />
+                      Subscribers ({subscriberCounts.total})
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {subscriberCounts.active} active • {subscriberCounts.unsubscribed} unsubscribed
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={loadSubscribers}
+                    className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-sky-600 transition-colors cursor-pointer"
+                    title="Refresh subscribers"
+                  >
+                    <RefreshCw size={14} />
+                  </button>
+                </div>
+
+                {subscribers.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
+                    No subscribers yet. Visitors can subscribe from the Newsletter box in your website footer.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto pr-1">
+                    {subscribers.map((sub) => (
+                      <div key={sub._id} className="py-2.5 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{sub.email}</p>
+                          <p className="text-[11px] text-slate-400">
+                            {sub.subscribedAt ? new Date(sub.subscribedAt).toLocaleDateString() : ''}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              sub.status === 'active'
+                                ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                            }`}
+                          >
+                            {sub.status}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSubscriber(sub._id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                            title="Remove subscriber"
+                            aria-label={`Remove ${sub.email}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+
         {activeTab === 'preview' && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
