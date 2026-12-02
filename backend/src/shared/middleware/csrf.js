@@ -13,6 +13,8 @@ const CSRF_SKIP_PATHS = [
   '/api/analytics/log-engagement',
   '/api/chat',
   '/api/contact-messages',
+  '/api/footer/newsletter/subscribe',
+  '/api/footer/newsletter/unsubscribe',
   '/auth/login',
   '/auth/verify-2fa',
   '/auth/google',
