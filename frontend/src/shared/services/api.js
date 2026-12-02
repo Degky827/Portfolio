@@ -79,9 +79,23 @@ async function loadCsrfToken(force = false) {
   return csrfPromise
 }
 
+const PUBLIC_CSRF_SKIP_PATHS = [
+  '/contact-messages',
+  '/chat',
+  '/analytics/log-visit',
+  '/analytics/log-engagement',
+  '/auth/login',
+  '/auth/verify-2fa',
+  '/auth/google',
+  '/auth/refresh',
+  '/auth/logout',
+]
+
 api.interceptors.request.use(async (config) => {
   const unsafeMethods = ['post', 'put', 'patch', 'delete']
-  if (unsafeMethods.includes(config.method?.toLowerCase())) {
+  const url = config.url || ''
+  const isSkipped = PUBLIC_CSRF_SKIP_PATHS.some((path) => url === path || url.endsWith(path))
+  if (unsafeMethods.includes(config.method?.toLowerCase()) && !isSkipped) {
     if (!csrfToken) await loadCsrfToken()
     if (csrfToken) config.headers['x-csrf-token'] = csrfToken
   }
