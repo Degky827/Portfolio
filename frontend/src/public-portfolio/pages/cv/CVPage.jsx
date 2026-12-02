@@ -59,7 +59,11 @@ export default function CVPage({ data }) {
         .catch(() => {})
     }
     on('content:updated', handler)
-    return () => off('content:updated', handler)
+    on('cv:updated', handler)
+    return () => {
+      off('content:updated', handler)
+      off('cv:updated', handler)
+    }
   }, [on, off])
 
   useEffect(() => {
