@@ -117,7 +117,7 @@ function ScreenContent({ app, color, isHovered, thumbUrl }) {
     { bg: 'linear-gradient(135deg, #f43f5e 0%, #fb7185 100%)', icon: '🎯' },
     { bg: 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)', icon: '🧭' },
     { bg: 'linear-gradient(135deg, #e11d48 0%, #f43f5e 100%)', icon: '🎵' },
-    { bg: 'linear-gradient(135deg, #a855f7 0%, #c084fc 100%)', icon: '❓' },
+    { bg: 'linear-gradient(135deg, #0ea5e9 0%, #38bdf8 100%)', icon: '❓' },
   ]
 
   // Dock Apps matching reference (Phone, Messages, Safari, Chat)
@@ -134,8 +134,8 @@ function ScreenContent({ app, color, isHovered, thumbUrl }) {
     <div className="relative w-full h-full overflow-hidden bg-[#0c0d18] flex flex-col justify-between select-none">
       {/* ── iOS Wallpaper Background Glow ── */}
       <div className="absolute inset-0 pointer-events-none opacity-50">
-        <div className="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-indigo-600/35 blur-2xl" />
-        <div className="absolute -bottom-10 -right-10 w-52 h-52 rounded-full bg-purple-600/35 blur-2xl" />
+        <div className="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-sky-600/35 blur-2xl" />
+        <div className="absolute -bottom-10 -right-10 w-52 h-52 rounded-full bg-blue-600/35 blur-2xl" />
       </div>
 
       {/* ── iOS Status Bar (9:41, Signal, Wifi, Green Battery) ── */}
@@ -200,10 +200,10 @@ function ScreenContent({ app, color, isHovered, thumbUrl }) {
             <>
               {/* Purple squircle badge with initial "D" matching reference */}
               <div
-                className="w-12 h-12 rounded-2xl flex items-center justify-center mb-2 text-white font-black text-xl shadow-lg border border-purple-300/40"
+                className="w-12 h-12 rounded-2xl flex items-center justify-center mb-2 text-white font-black text-xl shadow-lg border border-blue-300/40"
                 style={{
-                  background: 'linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)',
-                  boxShadow: '0 8px 18px rgba(124, 58, 237, 0.45)',
+                  background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
+                  boxShadow: '0 8px 18px rgba(2, 132, 199, 0.45)',
                 }}
               >
                 {firstLetter}

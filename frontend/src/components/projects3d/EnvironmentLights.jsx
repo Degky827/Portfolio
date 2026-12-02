@@ -2,8 +2,8 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 
 const TEAL = '#06b6d4'
-const PURPLE = '#8b5cf6'
-const INDIGO = '#6366f1'
+const PURPLE = '#0ea5e9'
+const INDIGO = '#0284c7'
 
 export default function EnvironmentLights() {
   const rimRef = useRef()

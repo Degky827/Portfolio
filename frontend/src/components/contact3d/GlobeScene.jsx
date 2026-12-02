@@ -127,11 +127,11 @@ function GlobeLighting({ isMobile }) {
     <>
       <ambientLight intensity={0.08} color="#cffafe" />
       <directionalLight ref={keyRef} position={[4, 6, 5]} intensity={1.0} color="#22d3ee" />
-      <pointLight ref={rimRef} position={[-5, 3, -4]} intensity={0.5} color="#8b5cf6" distance={20} decay={2} />
+      <pointLight ref={rimRef} position={[-5, 3, -4]} intensity={0.5} color="#0ea5e9" distance={20} decay={2} />
       <pointLight position={[3, -2, 4]} intensity={0.3} color="#06b6d4" distance={15} decay={2} />
       <pointLight position={[0, 4, -3]} intensity={0.25} color="#22d3ee" distance={12} decay={2} />
       {!isMobile && (
-        <pointLight position={[0, -3, 0]} intensity={0.1} color="#8b5cf6" distance={10} decay={2} />
+        <pointLight position={[0, -3, 0]} intensity={0.1} color="#0ea5e9" distance={10} decay={2} />
       )}
     </>
   )

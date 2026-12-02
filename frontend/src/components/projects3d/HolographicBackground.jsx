@@ -3,8 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
 const TEAL = new THREE.Color('#06b6d4')
-const PURPLE = new THREE.Color('#8b5cf6')
-const INDIGO = new THREE.Color('#6366f1')
+const PURPLE = new THREE.Color('#0ea5e9')
+const INDIGO = new THREE.Color('#0284c7')
 
 function AnimatedGrid() {
   const meshRef = useRef()
@@ -271,7 +271,7 @@ function LightOrbs() {
         <mesh key={i} position={[(i - 1.5) * 3, 1, -6]}>
           <sphereGeometry args={[0.3, 16, 16]} />
           <meshBasicMaterial
-            color={i % 2 === 0 ? '#06b6d4' : '#8b5cf6'}
+            color={i % 2 === 0 ? '#06b6d4' : '#0ea5e9'}
             transparent
             opacity={0.15}
             blending={THREE.AdditiveBlending}

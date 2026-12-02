@@ -74,7 +74,7 @@ export default function FuturisticInput({
               style={{
                 background: error
                   ? 'radial-gradient(ellipse, rgba(239,68,68,0.3), transparent 70%)'
-                  : 'radial-gradient(ellipse, rgba(99,102,241,0.2), transparent 70%)',
+                  : 'radial-gradient(ellipse, rgba(2, 132, 199,0.2), transparent 70%)',
                 filter: 'blur(12px)',
               }}
             />
@@ -90,13 +90,13 @@ export default function FuturisticInput({
               className="absolute inset-0 rounded-2xl sm:rounded-[1.5rem]"
               animate={isFocused ? {
                 background: [
-                  'conic-gradient(from 0deg, rgba(99,102,241,0.5), transparent 30%, rgba(99,102,241,0.15) 50%, transparent 70%, rgba(99,102,241,0.5))',
-                  'conic-gradient(from 360deg, rgba(99,102,241,0.5), transparent 30%, rgba(99,102,241,0.15) 50%, transparent 70%, rgba(99,102,241,0.5))',
+                  'conic-gradient(from 0deg, rgba(2, 132, 199,0.5), transparent 30%, rgba(2, 132, 199,0.15) 50%, transparent 70%, rgba(2, 132, 199,0.5))',
+                  'conic-gradient(from 360deg, rgba(2, 132, 199,0.5), transparent 30%, rgba(2, 132, 199,0.15) 50%, transparent 70%, rgba(2, 132, 199,0.5))',
                 ],
               } : error ? {
                 background: 'conic-gradient(from 0deg, rgba(239,68,68,0.4), transparent 25%, rgba(239,68,68,0.3) 50%, transparent 75%, rgba(239,68,68,0.4))',
               } : {
-                background: 'conic-gradient(from 0deg, rgba(99,102,241,0.1), transparent 30%, rgba(99,102,241,0.04) 50%, transparent 70%, rgba(99,102,241,0.1))',
+                background: 'conic-gradient(from 0deg, rgba(2, 132, 199,0.1), transparent 30%, rgba(2, 132, 199,0.04) 50%, transparent 70%, rgba(2, 132, 199,0.1))',
               }}
               transition={{ duration: isFocused ? 3 : 0, repeat: Infinity, ease: 'linear' }}
               style={{
@@ -114,14 +114,14 @@ export default function FuturisticInput({
             className="relative rounded-2xl sm:rounded-[1.5rem] overflow-hidden"
             style={{
               background: isFocused
-                ? 'linear-gradient(165deg, rgba(255,255,255,0.07) 0%, rgba(99,102,241,0.03) 50%, rgba(255,255,255,0.03) 100%)'
+                ? 'linear-gradient(165deg, rgba(255,255,255,0.07) 0%, rgba(2, 132, 199,0.03) 50%, rgba(255,255,255,0.03) 100%)'
                 : 'rgba(255,255,255,0.03)',
               backdropFilter: 'blur(20px)',
               WebkitBackdropFilter: 'blur(20px)',
               boxShadow: isFocused
-                ? '0 8px 32px rgba(0,0,0,0.3), 0 0 20px rgba(99,102,241,0.08), inset 0 1px 0 rgba(255,255,255,0.08)'
+                ? '0 8px 32px rgba(0,0,0,0.3), 0 0 20px rgba(2, 132, 199,0.08), inset 0 1px 0 rgba(255,255,255,0.08)'
                 : '0 4px 16px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04)',
-              border: `1px solid ${isFocused ? 'rgba(99,102,241,0.3)' : error ? 'rgba(239,68,68,0.2)' : 'rgba(255,255,255,0.06)'}`,
+              border: `1px solid ${isFocused ? 'rgba(2, 132, 199,0.3)' : error ? 'rgba(239,68,68,0.2)' : 'rgba(255,255,255,0.06)'}`,
               transition: 'all 0.3s ease',
             }}
           >
@@ -130,8 +130,8 @@ export default function FuturisticInput({
               className="absolute inset-0 pointer-events-none z-10"
               animate={isFocused ? {
                 background: [
-                  'linear-gradient(180deg, transparent 0%, rgba(99,102,241,0.05) 50%, transparent 100%)',
-                  'linear-gradient(180deg, transparent -50%, rgba(99,102,241,0.05) 0%, transparent 50%)',
+                  'linear-gradient(180deg, transparent 0%, rgba(2, 132, 199,0.05) 50%, transparent 100%)',
+                  'linear-gradient(180deg, transparent -50%, rgba(2, 132, 199,0.05) 0%, transparent 50%)',
                 ],
               } : {
                 background: 'transparent',
@@ -145,7 +145,7 @@ export default function FuturisticInput({
               className="absolute inset-0 pointer-events-none z-10"
               animate={{
                 background: isFocused
-                  ? `linear-gradient(135deg, rgba(99,102,241,0.04) 0%, transparent 40%, rgba(99,102,241,0.02) 60%, transparent 100%)`
+                  ? `linear-gradient(135deg, rgba(2, 132, 199,0.04) 0%, transparent 40%, rgba(2, 132, 199,0.02) 60%, transparent 100%)`
                   : 'transparent',
                 backgroundPosition: `${50 + rotate.y * 10}% ${50 + rotate.x * 10}%`,
               }}
@@ -179,7 +179,7 @@ export default function FuturisticInput({
               className="w-full bg-transparent outline-none font-medium text-sm sm:text-base relative z-10"
               style={{
                 padding: Icon ? '1rem 1.5rem 1rem 3rem' : '1rem 1.5rem',
-                caretColor: '#818cf8',
+                caretColor: '#38bdf8',
                 color: 'var(--text-primary)',
               }}
             />
@@ -214,7 +214,7 @@ export default function FuturisticInput({
               }}
               transition={{ duration: 0.4, ease: 'easeOut' }}
               style={{
-                background: 'linear-gradient(90deg, transparent, rgba(99,102,241,0.5), rgba(99,102,241,0.3), transparent)',
+                background: 'linear-gradient(90deg, transparent, rgba(2, 132, 199,0.5), rgba(2, 132, 199,0.3), transparent)',
               }}
             />
           </div>
@@ -229,7 +229,7 @@ export default function FuturisticInput({
           }}
           transition={{ duration: 0.3 }}
           style={{
-            background: 'radial-gradient(ellipse, rgba(99,102,241,0.2), transparent)',
+            background: 'radial-gradient(ellipse, rgba(2, 132, 199,0.2), transparent)',
             filter: 'blur(4px)',
           }}
         />

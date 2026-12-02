@@ -42,8 +42,8 @@ const TECH_CONFIGS = {
 }
 
 const DEFAULT_CONFIG = {
-  color: '#8b5cf6',
-  glowColor: '#a78bfa',
+  color: '#0ea5e9',
+  glowColor: '#38bdf8',
   iconType: 'default',
 }
 

@@ -68,7 +68,7 @@ function AnamorphicStreak() {
     <mesh ref={meshRef} position={[0, 4, -8]} rotation={[0, 0, 0]}>
       <planeGeometry args={[20, 0.08]} />
       <meshBasicMaterial
-        color="#8b5cf6"
+        color="#0ea5e9"
         transparent
         opacity={0.04}
         blending={THREE.AdditiveBlending}
@@ -120,14 +120,14 @@ function StarBurst() {
 export default function CinematicLensFlare({ isMobile }) {
   return (
     <group>
-      <FlareDisc position={[3, 5, -8]} color="#8b5cf6" size={1.2} speed={0.8} phase={0} />
+      <FlareDisc position={[3, 5, -8]} color="#0ea5e9" size={1.2} speed={0.8} phase={0} />
       <FlareDisc position={[-2, 4, -6]} color="#06b6d4" size={0.8} speed={1.0} phase={1.5} />
-      <FlareDisc position={[1, 6, -10]} color="#6366f1" size={1.5} speed={0.6} phase={3.0} />
+      <FlareDisc position={[1, 6, -10]} color="#0284c7" size={1.5} speed={0.6} phase={3.0} />
 
       {!isMobile && (
         <>
           <HexFlare position={[4, 3, -5]} color="#22d3ee" size={0.6} />
-          <HexFlare position={[-3, 5, -7]} color="#a78bfa" size={0.5} />
+          <HexFlare position={[-3, 5, -7]} color="#38bdf8" size={0.5} />
           <AnamorphicStreak />
           <StarBurst />
         </>

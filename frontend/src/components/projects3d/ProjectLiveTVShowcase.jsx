@@ -26,7 +26,7 @@ export default function ProjectLiveTVShowcase({ projects = [], getMediaUrl }) {
       <div
         className="relative rounded-3xl overflow-hidden border border-slate-200/90 dark:border-[#2a3050] bg-white/95 dark:bg-[#151c2e]/95 backdrop-blur-xl shadow-2xl p-4 sm:p-6 lg:p-8"
         style={{
-          boxShadow: '0 25px 70px -15px rgba(108, 43, 255, 0.2), 0 0 40px rgba(0, 0, 0, 0.1)',
+          boxShadow: '0 25px 70px -15px rgba(2, 132, 199, 0.2), 0 0 40px rgba(0, 0, 0, 0.1)',
         }}
       >
         {/* Top TV Header Bar with Channel Selector */}

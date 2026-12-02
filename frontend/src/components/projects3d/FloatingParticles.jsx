@@ -62,9 +62,9 @@ const particleFragmentShader = `
   }
 `
 
-const PURPLE = new THREE.Color('#8b5cf6')
-const INDIGO = new THREE.Color('#6366f1')
-const LAVENDER = new THREE.Color('#a78bfa')
+const PURPLE = new THREE.Color('#0ea5e9')
+const INDIGO = new THREE.Color('#0284c7')
+const LAVENDER = new THREE.Color('#38bdf8')
 
 export default function FloatingParticles({ count = 120 }) {
   const pointsRef = useRef()

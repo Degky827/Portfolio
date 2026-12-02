@@ -95,7 +95,7 @@ function VolumetricFog() {
 
   const uniforms = useMemo(() => ({
     uTime: { value: 0 },
-    uColor: { value: new THREE.Color('#6366f1') },
+    uColor: { value: new THREE.Color('#0284c7') },
   }), [])
 
   return (
@@ -160,12 +160,12 @@ export default function TechChipsScene({
             <directionalLight
               position={[4, 6, 5]}
               intensity={0.8}
-              color="#818cf8"
+              color="#38bdf8"
             />
 
-            <pointLight position={[-4, 3, -2]} intensity={0.6} color="#8b5cf6" distance={15} decay={2} />
+            <pointLight position={[-4, 3, -2]} intensity={0.6} color="#0ea5e9" distance={15} decay={2} />
             <pointLight position={[4, 2, -1]} intensity={0.5} color="#22d3ee" distance={12} decay={2} />
-            <pointLight position={[0, -2, 3]} intensity={0.3} color="#6366f1" distance={10} decay={2} />
+            <pointLight position={[0, -2, 3]} intensity={0.3} color="#0284c7" distance={10} decay={2} />
 
             <CameraRig isMobile={isMobile} />
 
