@@ -22,10 +22,11 @@ const navbarSettingsSchema = new mongoose.Schema({
   containerWidth: { type: String, default: '1200px' },
 
   // Colors
+  useDefaultColors: { type: Boolean, default: true },
   bgColor: { type: String, default: '#ffffff' },
-  textColor: { type: String, default: '#6b7280' },
-  hoverColor: { type: String, default: '#6366f1' },
-  activeLinkColor: { type: String, default: '#6366f1' },
+  textColor: { type: String, default: '#1f2937' },
+  hoverColor: { type: String, default: '#6C2BFF' },
+  activeLinkColor: { type: String, default: '#6C2BFF' },
   borderColor: { type: String, default: '#e5e7eb' },
   shadowColor: { type: String, default: 'rgba(0,0,0,0.1)' },
 
@@ -59,12 +60,12 @@ const navbarSettingsSchema = new mongoose.Schema({
   lightTheme: {
     bgColor: { type: String, default: '#ffffff' },
     textColor: { type: String, default: '#1f2937' },
-    hoverColor: { type: String, default: '#6366f1' },
+    hoverColor: { type: String, default: '#6C2BFF' },
   },
   darkTheme: {
     bgColor: { type: String, default: '#0f172a' },
     textColor: { type: String, default: '#e2e8f0' },
-    hoverColor: { type: String, default: '#818cf8' },
+    hoverColor: { type: String, default: '#8B5CF6' },
   },
 
   // Responsive — Desktop

@@ -15,5 +15,6 @@ router.delete('/navigation/:id', authenticateToken, ctrl.deleteNavigation)
 router.put('/navigation-reorder', authenticateToken, ctrl.reorderNavigation)
 
 router.put('/navbar-settings', authenticateToken, ctrl.updateNavbarSettings)
+router.post('/navbar-settings/reset', authenticateToken, ctrl.resetNavbarColors)
 
 module.exports = router
