@@ -1,6 +1,9 @@
-import { memo } from 'react'
+import { memo, useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import FormattedText from '../../../shared/components/FormattedText'
+import { getMediaUrl } from '../../../shared/services/api'
+
+const FALLBACK_PHOTO = '/desalegn-editor.jpg'
 
 function AboutCenterpiece({
   photoUrl,
@@ -11,12 +14,16 @@ function AboutCenterpiece({
   showBottomBadge = true,
   isInView = true,
 }) {
+  const resolvedPhoto = getMediaUrl(photoUrl) || FALLBACK_PHOTO
+  const [imgSrc, setImgSrc] = useState(resolvedPhoto)
+
+  useEffect(() => {
+    setImgSrc(resolvedPhoto)
+  }, [resolvedPhoto])
+
   return (
     <div
       className="relative flex flex-col items-center justify-center"
-      style={{
-        perspective: '1400px',
-      }}
     >
       {/* ── Floor Ripple Glow (Solid, No Gradients) ── */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] pointer-events-none z-0">
@@ -79,50 +86,46 @@ function AboutCenterpiece({
 
       {/* ── 3D CENTRAL HERO PORTRAIT CARD ── */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.75, y: 40, rotateX: 18 }}
+        initial={{ opacity: 0, scale: 0.85, y: 28 }}
         animate={
           isInView
             ? {
                 opacity: 1,
                 scale: 1,
                 y: 0,
-                rotateX: 4,
               }
-            : {}
+            : { opacity: 0, scale: 0.85, y: 28 }
         }
         transition={{
-          duration: 0.9,
+          duration: 0.75,
           delay: 0.1,
           ease: [0.16, 1, 0.3, 1],
         }}
         whileHover={{
           scale: 1.03,
           y: -8,
-          rotateX: 0,
-          rotateY: 0,
           transition: { duration: 0.3 },
         }}
         className="relative z-10 flex flex-col items-center justify-center group cursor-pointer"
-        style={{
-          transformStyle: 'preserve-3d',
-        }}
       >
-        {/* 3D Extruded Portrait Frame Container (Full Length Card) */}
+        {/* Portrait Frame Container (Full Length Card) */}
         <div
           className="relative w-[300px] sm:w-[340px] md:w-[370px] h-[450px] sm:h-[510px] md:h-[550px] rounded-[32px] overflow-hidden
             bg-slate-950
             border-2 border-slate-300 dark:border-slate-700
             shadow-2xl
             transition-all duration-300"
-          style={{
-            transformStyle: 'preserve-3d',
-          }}
         >
-          {/* Portrait Image Layered in 3D */}
-          <div className="w-full h-full" style={{ transform: 'translateZ(14px)' }}>
+          {/* Portrait Image */}
+          <div className="w-full h-full">
             <img
-              src={photoUrl || '/desalegn-editor.jpg'}
+              src={imgSrc}
               alt={name || 'Desalegn Kasaye - Fullstack and Flutter Developer, Bahirdar'}
+              onError={() => {
+                if (imgSrc !== FALLBACK_PHOTO) {
+                  setImgSrc(FALLBACK_PHOTO)
+                }
+              }}
               className={`w-full h-full ${
                 photoFit === 'contain' ? 'object-contain' : 'object-cover'
               } ${
@@ -131,13 +134,10 @@ function AboutCenterpiece({
             />
           </div>
 
-          {/* 3D Floating Identity Badge (Solid High-Contrast Background & Clear Text) */}
+          {/* Floating Identity Badge (Solid High-Contrast Background & Clear Text) */}
           {showBottomBadge && (
             <div
               className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 py-2 px-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 shadow-xl flex flex-col items-center justify-center text-center transition-all duration-300 group-hover:translate-y-[-2px] z-30"
-              style={{
-                transform: 'translateZ(38px)',
-              }}
             >
               <div className="flex items-center gap-1.5 mb-0.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />

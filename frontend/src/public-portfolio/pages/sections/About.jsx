@@ -11,6 +11,7 @@ import AboutPillarCard from '../../components/about/AboutPillarCard'
 import AboutPillarModal from '../../components/about/AboutPillarModal'
 import CertificateGallery from '../../components/about/CertificateGallery'
 import FormattedText from '../../../shared/components/FormattedText'
+import { getMediaUrl } from '../../../shared/services/api'
 import CinematicLighting from '../../components/about/CinematicLighting'
 import GlobalAtmosphere from '../../components/about/GlobalAtmosphere'
 
@@ -96,15 +97,19 @@ export default function About({ content, hero, aboutContent }) {
   const [selectedPillar, setSelectedPillar] = useState(null)
 
   const stageRef = useRef(null)
+  const mobileStageRef = useRef(null)
   const isInView = useInView(stageRef, { once: true, amount: 0.1 })
+  const isMobileInView = useInView(mobileStageRef, { once: true, amount: 0.05 })
+  const mobileVisible = isMobileInView || isInView
 
   const title = aboutContent?.title || content?.title || 'WHO AM I ?'
   const subtitle =
     aboutContent?.subtitle ||
     content?.subtitle ||
     'A passionate developer and network designer dedicated to building secure and scalable digital experiences.'
-  const profileImage =
+  const rawProfileImage =
     aboutContent?.profileImage || content?.profileImage || hero?.profilePhoto?.url
+  const profileImage = getMediaUrl(rawProfileImage) || '/desalegn-editor.jpg'
 
   const badgeName =
     aboutContent?.badgeName !== undefined && aboutContent?.badgeName !== ''
@@ -335,9 +340,9 @@ export default function About({ content, hero, aboutContent }) {
         {/* ── TABLET & MOBILE RESPONSIVE LAYOUT (Screen width < 1024px) ── */}
         <div className="lg:hidden space-y-8 mb-16">
           {/* Centerpiece Hero (Appears first with shockwave) */}
-          <div className="p-3 rounded-2xl bg-slate-900/10 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 backdrop-blur-sm shadow-xl flex items-center justify-center">
+          <div ref={mobileStageRef} className="p-3 rounded-2xl bg-slate-900/10 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 backdrop-blur-sm shadow-xl flex items-center justify-center">
             <AboutCenterpiece
-              isInView={isInView}
+              isInView={mobileVisible}
               photoUrl={profileImage}
               name={badgeName}
               badge={badgeTitle}
@@ -355,8 +360,8 @@ export default function About({ content, hero, aboutContent }) {
                 {...pillar}
                 position={pillar.position || (idx === 0 ? 'top-left' : idx === 1 ? 'bottom-left' : idx === 2 ? 'top-right' : 'bottom-right')}
                 rhombusSide={idx < 2 ? 'left' : 'right'}
-                delay={0.8 + idx * 0.5}
-                isInView={isInView}
+                delay={0.25 + idx * 0.2}
+                isInView={mobileVisible}
                 onOpenDetails={() => setSelectedPillar(pillar)}
               />
             ))}
