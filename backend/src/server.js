@@ -59,7 +59,8 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com', 'https://apis.google.com'],
       scriptSrcAttr: ["'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
-      imgSrc: ["'self'", 'data:', 'https:', ...(config.nodeEnv !== 'production' ? ['http://localhost:9000', 'http://localhost:*'] : [])],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https:', ...(config.nodeEnv !== 'production' ? ['http://localhost:9000', 'http://localhost:*'] : [])],
+      mediaSrc: ["'self'", 'data:', 'blob:', 'https:', ...(config.nodeEnv !== 'production' ? ['http://localhost:9000', 'http://localhost:*'] : [])],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       connectSrc: ["'self'", config.frontendUrl, ...(config.nodeEnv !== 'production' ? ['http://localhost:9000', 'http://localhost:*'] : []), 'https://accounts.google.com', 'https://oauth2.googleapis.com', 'https://www.googleapis.com'].filter(Boolean),
       frameSrc: ["'self'", 'https://accounts.google.com'],
@@ -67,7 +68,7 @@ app.use(helmet({
       baseUri: ["'self'"],
       formAction: ["'self'"],
       // Allow inline styles for dashboard widgets
-      styleSrcElem: ["'self'", 'https://fonts.googleapis.com'],
+      styleSrcElem: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com'],
     },
   },
   crossOriginEmbedderPolicy: false,
@@ -85,7 +86,7 @@ const allowedOrigins = [...new Set([
   ...(config.nodeEnv !== 'production'
     ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://[::1]:5173', 'http://localhost:3000']
     : []),
-].filter(Boolean))]
+].filter(Boolean).map((origin) => origin.replace(/\/+$/, '')))]
 
 const corsOptions = {
   origin(origin, callback) {

@@ -6,6 +6,7 @@ const config = require('../../infrastructure/config')
 const { generateAccessToken, generateRefreshToken, hashToken } = require('../../shared/utilities/tokenUtils')
 const { parseUserAgent } = require('../../shared/utilities/parseUserAgent')
 const { auditLog } = require('../../shared/utilities/auditLogger')
+const { escapeRegex } = require('../../shared/utilities/escapeRegex')
 const {
   getPolicySettings,
   isPasswordExpired,
@@ -112,6 +113,16 @@ function getRequirements(user, settings) {
   }
 }
 
+async function findUserByEmail(normalizedEmail, selectFields) {
+  let user = await User.findOne({ email: normalizedEmail }).select(selectFields)
+  if (!user) {
+    user = await User.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(normalizedEmail)}$`, 'i') },
+    }).select(selectFields)
+  }
+  return user
+}
+
 async function completeLogin(req, res, user, settings, method) {
   const rememberMe = req.body.rememberMe !== false
   const refreshToken = generateRefreshToken(user, rememberMe)
@@ -184,9 +195,8 @@ async function loginStep1(req, res) {
     }
 
     const settings = await getPolicySettings()
-    const user = await User.findOne({ email: normalizedEmail }).select(
-      '+password +twoFactorEnabled +twoFactorSecret +failedLoginAttempts +lockedUntil +lastFailedLoginAt +passwordChangedAt',
-    )
+    const selectFields = '+password +twoFactorEnabled +twoFactorSecret +failedLoginAttempts +lockedUntil +lastFailedLoginAt +passwordChangedAt'
+    const user = await findUserByEmail(normalizedEmail, selectFields)
     if (!user) {
       await logLoginFailure(req, {
         email: normalizedEmail,
@@ -329,7 +339,8 @@ async function verify2FA(req, res) {
     }
 
     const settings = await getPolicySettings()
-    const user = await User.findOne({ email: normalizedEmail }).select(
+    const user = await findUserByEmail(
+      normalizedEmail,
       '+password +twoFactorSecret +twoFactorEnabled +failedLoginAttempts +lockedUntil +lastFailedLoginAt +passwordChangedAt',
     )
     if (!user) {
