@@ -291,8 +291,7 @@ export default function HomeContent() {
       })
 
       if (res?.media?.url) {
-        const url = getMediaUrl(res.media.url)
-        updateMonitorField('imageUrl', url)
+        updateMonitorField('imageUrl', res.media.url)
         showToast('Image uploaded successfully!', 'success')
       }
     } catch (err) {
@@ -324,8 +323,7 @@ export default function HomeContent() {
       })
 
       if (res?.media?.url) {
-        const url = getMediaUrl(res.media.url)
-        updateMonitorField('videoUrl', url)
+        updateMonitorField('videoUrl', res.media.url)
         showToast('Video uploaded successfully!', 'success')
       }
     } catch (err) {
@@ -993,7 +991,7 @@ export default function HomeContent() {
                   <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <img
-                        src={hero.monitorScreen.imageUrl}
+                        src={getMediaUrl(hero.monitorScreen.imageUrl)}
                         alt="Monitor Preview"
                         className="w-24 h-14 object-cover rounded-xl border border-white/10"
                         onError={(e) => { e.currentTarget.style.display = 'none' }}
@@ -1082,7 +1080,7 @@ export default function HomeContent() {
                   <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <video
-                        src={hero.monitorScreen.videoUrl}
+                        src={getMediaUrl(hero.monitorScreen.videoUrl)}
                         muted
                         autoPlay
                         loop

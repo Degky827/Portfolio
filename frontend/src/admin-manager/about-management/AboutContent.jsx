@@ -145,7 +145,7 @@ export default function AboutContent() {
     getCurrentValues: () => ({ title: form.title, badgeTitle: form.badgeTitle }),
     onFileUploaded: (url, _file, info) => {
       if (info?.isImage && url) {
-        setForm((prev) => ({ ...prev, profileImage: getMediaUrl(url) }))
+        setForm((prev) => ({ ...prev, profileImage: url }))
       }
     },
     onApplyFields: (fields) => {
@@ -315,8 +315,7 @@ export default function AboutContent() {
       })
 
       if (res?.media?.url) {
-        const url = getMediaUrl(res.media.url)
-        updateField('profileImage', url)
+        updateField('profileImage', res.media.url)
         showToast('Centerpiece portrait uploaded successfully!', 'success')
       }
     } catch (err) {
@@ -951,7 +950,7 @@ export default function AboutContent() {
 
                   {/* Image with exact fit and alignment */}
                   <img
-                    src={form.profileImage || '/desalegn-editor.jpg'}
+                    src={getMediaUrl(form.profileImage) || '/desalegn-editor.jpg'}
                     alt="Centerpiece Portrait"
                     className={`w-full h-full ${
                       form.photoFit === 'contain' ? 'object-contain' : 'object-cover'
