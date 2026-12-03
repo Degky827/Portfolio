@@ -76,7 +76,10 @@ export default function Profile() {
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
-      setToast({ message: 'Password changed successfully.', type: 'success' })
+      setToast({
+        message: hasPassword ? 'Password changed successfully.' : 'Password set successfully. You can now sign in with email and password.',
+        type: 'success',
+      })
     } catch (error) {
       setServerError(error.response?.data?.message || 'Failed to change password.')
     } finally {
@@ -91,6 +94,34 @@ export default function Profile() {
         subtitle="Change your password and keep your admin account secure."
         icon={Key}
       />
+
+      {user?.email && (
+        <SettingsCard
+          title="Account Sign-In Identity"
+          description="Use this exact email address when signing in with your password."
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Account Email</p>
+              <p className="mt-0.5 font-mono font-semibold text-gray-900 dark:text-white break-all">{user.email}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {user.provider === 'google' && (
+                <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                  Google Sign-In Linked
+                </span>
+              )}
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                hasPassword
+                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+              }`}>
+                {hasPassword ? 'Password Configured' : 'No Password Set'}
+              </span>
+            </div>
+          </div>
+        </SettingsCard>
+      )}
 
       {user?.passwordChangeRequired && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
@@ -107,7 +138,7 @@ export default function Profile() {
       )}
 
       <SettingsCard
-        title="Change Password"
+        title={hasPassword ? 'Change Password' : 'Set Local Password'}
         description={hasPassword
           ? 'Use a unique password that meets the current security policy.'
           : 'This account has no local password yet. You can set one without replacing Google sign-in.'}
@@ -174,7 +205,7 @@ export default function Profile() {
                 className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-primary/90 disabled:opacity-50"
               >
                 {saving ? <RefreshCw size={18} className="animate-spin" /> : <Key size={18} />}
-                {saving ? 'Updating...' : 'Change Password'}
+                {saving ? 'Updating...' : hasPassword ? 'Change Password' : 'Set Password'}
               </button>
             </div>
           </form>

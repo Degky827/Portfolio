@@ -1,5 +1,12 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react'
-import api, { getStoredRefreshToken, storeRefreshToken, clearStoredRefreshToken } from '../../shared/services/api'
+import api, {
+  getStoredAccessToken,
+  storeAccessToken,
+  clearStoredAccessToken,
+  getStoredRefreshToken,
+  storeRefreshToken,
+  clearStoredRefreshToken,
+} from '../../shared/services/api'
 
 const AUTH_FLAG = 'opencode_auth'
 
@@ -23,6 +30,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     localStorage.removeItem(AUTH_FLAG)
+    clearStoredAccessToken()
     clearStoredRefreshToken()
     setToken(null)
     setUser(null)
@@ -54,15 +62,16 @@ export function AuthProvider({ children }) {
     let cancelled = false
 
     async function checkAuthUser() {
-      if (!(token || cookieAuth)) {
+      if (!(token || cookieAuth || getStoredAccessToken() || getStoredRefreshToken())) {
         if (!cancelled) setLoading(false)
         return
       }
 
       try {
-        const res = await api.get('/auth/me', { timeout: 5000 })
+        const res = await api.get('/auth/me', { timeout: 15000 })
         if (cancelled) return
         if (res.data.success && res.data.user) {
+          localStorage.setItem('user', JSON.stringify(res.data.user))
           setUser(res.data.user)
           setCookieAuth(true)
         } else {
@@ -85,10 +94,11 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const setAuth = useCallback(({ user: newUser, refreshToken, rememberMe = true }) => {
+  const setAuth = useCallback(({ user: newUser, accessToken, refreshToken, rememberMe = true }) => {
     localStorage.setItem('token', 'cookie')
     localStorage.setItem('user', JSON.stringify(newUser))
     localStorage.setItem(AUTH_FLAG, 'true')
+    storeAccessToken(accessToken, rememberMe)
     storeRefreshToken(refreshToken, rememberMe)
     setToken('cookie')
     setUser(newUser)
@@ -107,12 +117,13 @@ export function AuthProvider({ children }) {
     } catch {
       // Local sign-out still completes if the server is unavailable.
     } finally {
+      clearStoredAccessToken()
       clearStoredRefreshToken()
       clearAuth()
     }
   }, [clearAuth])
 
-  const isAuthenticated = useMemo(() => !!(token || cookieAuth), [token, cookieAuth])
+  const isAuthenticated = useMemo(() => !!(token || cookieAuth || getStoredAccessToken()), [token, cookieAuth])
 
   const value = useMemo(
     () => ({

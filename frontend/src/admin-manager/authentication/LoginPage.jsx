@@ -70,7 +70,12 @@ export default function Login() {
         setStep('totp')
       } else if (data?.success) {
         navigatingRef.current = true
-        setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe: rememberMeRef.current })
+        setAuth({
+          user: data.user,
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+          rememberMe: rememberMeRef.current,
+        })
         await new Promise((resolve) => setTimeout(resolve, 150))
         navigate(from, { replace: true })
       } else {
@@ -83,7 +88,7 @@ export default function Login() {
         setError(serverMsg)
       } else if (status === 429) {
         setError('Too many Google sign-in attempts. Try again in 15 minutes.')
-      } else if (status === 0 || err.code === 'ERR_NETWORK') {
+      } else if (status === 0 || err.code === 'ERR_NETWORK' || err.code === 'ECONNABORTED') {
         setError('Cannot reach authentication server. Check your connection or the server may be down.')
       } else {
         setError('Google sign-in failed. Please try again.')
@@ -109,16 +114,18 @@ export default function Login() {
 
     function initGSI() {
       const element = googleButtonRef.current
-      if (cancelled || !element || googleRenderedElement.current === element) return
+      if (cancelled || !element || !window.google?.accounts?.id || googleRenderedElement.current === element) return
       try {
         window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           callback: handleGoogleCredentialResponse,
+          use_fedcm_for_prompt: true,
         })
+        const buttonWidth = Math.min(400, Math.max(220, Math.round(element.offsetWidth || 320)))
         window.google.accounts.id.renderButton(element, {
           theme: 'outline',
           size: 'large',
-          width: element.offsetWidth || 320,
+          width: buttonWidth,
           shape: 'rectangular',
           text: 'continue_with',
           logo_alignment: 'left',
@@ -150,7 +157,7 @@ export default function Login() {
           setGsiError('Failed to load Google sign-in library. Check your network connection or disable ad-blocker for this site.')
         }
       }
-      script.onload = initGSI
+      script.addEventListener('load', initGSI)
       document.head.appendChild(script)
     } else {
       script.addEventListener('load', initGSI)
@@ -158,6 +165,7 @@ export default function Login() {
 
     return () => {
       cancelled = true
+      script?.removeEventListener('load', initGSI)
     }
   }, [step, handleGoogleCredentialResponse])
 
@@ -185,23 +193,31 @@ export default function Login() {
     setLoading(true)
 
     try {
-      const data = await loginApi(email, password, rememberMe)
+      const data = await loginApi(email.trim(), password, rememberMe)
       if (data.require2FA) {
         setVerifiedEmail(data.tempToken)
         setStep('totp')
       } else {
         navigatingRef.current = true
-        setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe })
+        setAuth({
+          user: data.user,
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+          rememberMe,
+        })
         await new Promise((r) => setTimeout(r, 150))
         navigate(from, { replace: true })
       }
     } catch (err) {
+      const status = err.response?.status
       if (err.response?.data?.message) {
         setError(err.response.data.message)
-      } else if (err.response?.status === 423) {
-        setError(err.response.data.message || 'Account is locked. Try again later.')
-      } else if (err.response?.status === 429) {
+      } else if (status === 423) {
+        setError(err.response?.data?.message || 'Account is locked. Try again later.')
+      } else if (status === 429) {
         setError('Too many login attempts. Try again in 15 minutes.')
+      } else if (!err.response || status === 0 || err.code === 'ERR_NETWORK' || err.code === 'ECONNABORTED') {
+        setError('Cannot reach authentication server. Check your connection or try again in a moment.')
       } else {
         setError('Login failed. Check your credentials and try again.')
       }
@@ -221,7 +237,12 @@ export default function Login() {
     try {
       const data = await verify2FAApi(verifiedEmail, code, rememberMe)
       navigatingRef.current = true
-      setAuth({ user: data.user, refreshToken: data.refreshToken, rememberMe })
+      setAuth({
+        user: data.user,
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        rememberMe,
+      })
       await new Promise((r) => setTimeout(r, 150))
       navigate(from, { replace: true })
     } catch (err) {
@@ -399,6 +420,11 @@ export default function Login() {
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">Email</label>
                   <input
                     type="email"
+                    name="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={email}
                     onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors((prev) => ({ ...prev, email: '' })) }}
                     placeholder="Enter your administrator email"
@@ -412,6 +438,8 @@ export default function Login() {
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
+                      name="password"
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => { setPassword(e.target.value); if (errors.password) setErrors((prev) => ({ ...prev, password: '' })) }}
                       placeholder="••••••••"
@@ -478,6 +506,7 @@ export default function Login() {
                       )}
                       {gsiError && !googleLoading && (
                         <button
+                          type="button"
                           onClick={() => {
                             setGsiError('')
                             googleRenderedElement.current = null
