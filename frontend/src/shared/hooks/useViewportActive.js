@@ -6,9 +6,7 @@ import { useEffect, useRef, useState } from 'react'
  */
 export function useViewportActive(rootMargin = '220px 0px') {
   const ref = useRef(null)
-  const [isActive, setIsActive] = useState(
-    () => typeof IntersectionObserver === 'undefined',
-  )
+  const [isActive, setIsActive] = useState(true)
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') {

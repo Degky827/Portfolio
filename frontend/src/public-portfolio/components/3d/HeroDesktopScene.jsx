@@ -460,9 +460,11 @@ export default function HeroDesktopScene({ className = '', profileData, scene3D,
               >
                 <SceneContent
                   darkMode={darkMode}
+                  isMobile={isMobile}
                   profileData={profileData}
                   s3={s3}
                   controlsRef={controlsRef}
+                  monitorScreen={monitorScreen}
                 />
               </Canvas>
             </div>

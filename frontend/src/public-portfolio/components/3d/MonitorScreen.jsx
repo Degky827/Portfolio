@@ -4,53 +4,107 @@ import * as THREE from 'three'
 import CodeScreenCanvas from './CodeScreenCanvas'
 import PortfolioDashboardScreen from './PortfolioDashboardScreen'
 import PortfolioPreviewScreen from './PortfolioPreviewScreen'
+import { getMediaUrl } from '../../../shared/services/api'
 
 const W = 1920
 const H = 1080
+
+function createScreenCanvas() {
+  const isSmallScreen = typeof window !== 'undefined' && window.innerWidth < 768
+  const scale = isSmallScreen ? 2 / 3 : 1
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(W * scale)
+  canvas.height = Math.round(H * scale)
+  const ctx = canvas.getContext('2d')
+  ctx.setTransform(scale, 0, 0, scale, 0, 0)
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.minFilter = THREE.LinearFilter
+  tex.magFilter = THREE.LinearFilter
+  tex.generateMipmaps = false
+  tex.colorSpace = THREE.SRGBColorSpace
+  return { canvas, ctx, tex, scale }
+}
+
+function stripRichText(raw) {
+  return String(raw || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6])>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function wrapParagraphs(ctx, text, maxWidth) {
+  const paragraphs = text.split('\n')
+  const wrapped = []
+  for (const para of paragraphs) {
+    const words = para.split(/\s+/).filter(Boolean)
+    if (words.length === 0) {
+      wrapped.push('')
+      continue
+    }
+    let line = words[0]
+    for (let i = 1; i < words.length; i++) {
+      const test = `${line} ${words[i]}`
+      if (ctx.measureText(test).width > maxWidth) {
+        wrapped.push(line)
+        line = words[i]
+      } else {
+        line = test
+      }
+    }
+    wrapped.push(line)
+  }
+  return wrapped
+}
 
 /**
  * TextScreenCanvas
  * High-definition futuristic terminal canvas texture
  */
 function TextScreenCanvas({ screenW = 1.72, screenH = 0.95, textTitle, textContent }) {
-  const { gl } = useThree()
+  const invalidate = useThree((s) => s.invalidate)
   const canvasRef = useRef(null)
+  const scaleRef = useRef(1)
   const [texture, setTexture] = useState(null)
   const blinkRef = useRef(0)
   const cursorVisRef = useRef(true)
 
-  const title = (textTitle || 'DESALEGN_DEV_TERMINAL // v2.4').replace(/<[^>]*>/g, '')
+  const title = stripRichText(textTitle || 'DESALEGN_DEV_TERMINAL // v2.4')
   const rawBody = textContent || 'Welcome to my digital interactive workspace.\nCrafting ultra-modern web architectures, 3D interactive graphics, and enterprise Flutter applications.\n\nStatus: Available for high-impact software engineering roles & selected freelance contracts.'
-  const body = rawBody.replace(/<br\s*[\/]?>/gi, '\n').replace(/<[^>]*>/g, '')
+  const body = stripRichText(rawBody)
 
   useEffect(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = W
-    canvas.height = H
+    const { canvas, ctx, tex, scale } = createScreenCanvas()
     canvasRef.current = canvas
+    scaleRef.current = scale
 
-    const tex = new THREE.CanvasTexture(canvas)
-    tex.minFilter = THREE.LinearMipmapLinearFilter
-    tex.magFilter = THREE.LinearFilter
-    tex.generateMipmaps = true
-    tex.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
-
-    drawTextScreen(canvas.getContext('2d'), title, body, true)
+    drawTextScreen(ctx, title, body, true)
     tex.needsUpdate = true
     setTexture(tex)
+    invalidate()
     return () => {
       tex.dispose()
     }
-  }, [gl, title, body])
+  }, [invalidate, title, body])
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     blinkRef.current += delta
     if (blinkRef.current >= 0.5) {
       blinkRef.current = 0
       cursorVisRef.current = !cursorVisRef.current
       if (canvasRef.current && texture) {
-        drawTextScreen(canvasRef.current.getContext('2d'), title, body, cursorVisRef.current)
+        const ctx = canvasRef.current.getContext('2d')
+        ctx.setTransform(scaleRef.current, 0, 0, scaleRef.current, 0, 0)
+        drawTextScreen(ctx, title, body, cursorVisRef.current)
         texture.needsUpdate = true
+        state.invalidate()
       }
     }
   })
@@ -107,20 +161,20 @@ function drawTextScreen(ctx, title, body, cursorVisible) {
   ctx.fillStyle = 'rgba(56, 189, 248, 0.3)'
   ctx.fillRect(80, 168, W - 160, 2)
 
-  // Body paragraphs
+  // Body paragraphs (wrapped cleanly within terminal bounds)
   ctx.font = '500 32px "Segoe UI", system-ui, sans-serif'
   ctx.fillStyle = '#f8fafc'
-  const lines = body.split('\n')
+  const lines = wrapParagraphs(ctx, body, W - 160).slice(0, 12)
   let curY = 240
   lines.forEach((l) => {
     ctx.fillText(l, 80, curY)
-    curY += 56
+    curY += 54
   })
 
   // Blinking block cursor
-  if (cursorVisible) {
+  if (cursorVisible && curY < H - 100) {
     ctx.fillStyle = '#38bdf8'
-    ctx.fillRect(80, curY + 20, 22, 38)
+    ctx.fillRect(80, curY + 14, 22, 36)
   }
 
   // Footer status bar
@@ -136,51 +190,58 @@ function drawTextScreen(ctx, title, body, cursorVisible) {
  * Clean textured image renderer
  */
 function ImageScreenCanvas({ screenW = 1.72, screenH = 0.95, imageUrl }) {
-  const { gl } = useThree()
+  const invalidate = useThree((s) => s.invalidate)
   const [texture, setTexture] = useState(null)
+  const resolvedUrl = getMediaUrl(imageUrl)
 
   useEffect(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = W
-    canvas.height = H
+    let cancelled = false
+    const { ctx, tex, scale } = createScreenCanvas()
+    drawFallbackImage(ctx, resolvedUrl ? 'Loading display...' : 'No image URL specified in Admin', '🖼️ Image Display Mode')
+    tex.needsUpdate = true
+    setTexture(tex)
+    invalidate()
 
-    const tex = new THREE.CanvasTexture(canvas)
-    tex.minFilter = THREE.LinearMipmapLinearFilter
-    tex.magFilter = THREE.LinearFilter
-    tex.generateMipmaps = true
-    tex.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
-
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = '#0a0e17'
-    ctx.fillRect(0, 0, W, H)
-
-    if (imageUrl) {
-      const img = new Image()
-      img.crossOrigin = 'anonymous'
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, W, H)
-        const grad = ctx.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, W * 0.7)
-        grad.addColorStop(0, 'rgba(0,0,0,0)')
-        grad.addColorStop(1, 'rgba(0,0,0,0.65)')
-        ctx.fillStyle = grad
-        ctx.fillRect(0, 0, W, H)
-        tex.needsUpdate = true
+    if (resolvedUrl) {
+      const loadImage = (src, allowCorsRetry) => {
+        const img = new Image()
+        if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+          img.crossOrigin = 'anonymous'
+        }
+        img.onload = () => {
+          if (cancelled) return
+          ctx.setTransform(scale, 0, 0, scale, 0, 0)
+          ctx.drawImage(img, 0, 0, W, H)
+          const grad = ctx.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, W * 0.7)
+          grad.addColorStop(0, 'rgba(0,0,0,0)')
+          grad.addColorStop(1, 'rgba(0,0,0,0.55)')
+          ctx.fillStyle = grad
+          ctx.fillRect(0, 0, W, H)
+          tex.needsUpdate = true
+          invalidate()
+        }
+        img.onerror = () => {
+          if (cancelled) return
+          if (allowCorsRetry && /^https?:\/\//i.test(src)) {
+            const sep = src.includes('?') ? '&' : '?'
+            loadImage(`${src}${sep}_cb=${Date.now()}`, false)
+            return
+          }
+          ctx.setTransform(scale, 0, 0, scale, 0, 0)
+          drawFallbackImage(ctx, 'Image failed to load', '🖼️ Image Display Mode')
+          tex.needsUpdate = true
+          invalidate()
+        }
+        img.src = src
       }
-      img.onerror = () => {
-        drawFallbackImage(ctx, 'Image failed to load')
-        tex.needsUpdate = true
-      }
-      img.src = imageUrl
-    } else {
-      drawFallbackImage(ctx, 'No image URL specified in Admin')
-      tex.needsUpdate = true
+      loadImage(resolvedUrl, true)
     }
 
-    setTexture(tex)
     return () => {
+      cancelled = true
       tex.dispose()
     }
-  }, [gl, imageUrl])
+  }, [invalidate, resolvedUrl])
 
   if (!texture) return null
 
@@ -192,13 +253,13 @@ function ImageScreenCanvas({ screenW = 1.72, screenH = 0.95, imageUrl }) {
   )
 }
 
-function drawFallbackImage(ctx, msg) {
+function drawFallbackImage(ctx, msg, heading = '🖼️ Image Display Mode') {
   ctx.fillStyle = '#0f172a'
   ctx.fillRect(0, 0, W, H)
   ctx.fillStyle = '#0284c7'
   ctx.font = 'bold 48px system-ui'
   ctx.textAlign = 'center'
-  ctx.fillText('🖼️ Image Display Mode', W / 2, H / 2 - 30)
+  ctx.fillText(heading, W / 2, H / 2 - 30)
   ctx.fillStyle = '#94a3b8'
   ctx.font = '28px system-ui'
   ctx.fillText(msg, W / 2, H / 2 + 30)
@@ -206,41 +267,118 @@ function drawFallbackImage(ctx, msg) {
 
 /**
  * VideoScreenCanvas
- * High-performance VideoTexture renderer
+ * High-performance VideoTexture renderer with mobile-safe fallback
  */
 function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
+  const invalidate = useThree((s) => s.invalidate)
   const [videoTexture, setVideoTexture] = useState(null)
+  const [videoReady, setVideoReady] = useState(false)
+  const [videoStatus, setVideoStatus] = useState('Loading video...')
   const videoRef = useRef(null)
+  const resolvedUrl = getMediaUrl(videoUrl)
+
+  const fallbackTexture = useMemo(() => {
+    const { ctx, tex } = createScreenCanvas()
+    drawFallbackImage(ctx, resolvedUrl ? videoStatus : 'No video URL specified in Admin', '🎬 Video Display Mode')
+    tex.needsUpdate = true
+    return tex
+  }, [resolvedUrl, videoStatus])
+
+  useEffect(() => () => fallbackTexture.dispose(), [fallbackTexture])
 
   useEffect(() => {
-    if (!videoUrl) return
+    setVideoReady(false)
+    if (!resolvedUrl) {
+      setVideoTexture(null)
+      return
+    }
+    setVideoStatus('Loading video...')
 
+    let cancelled = false
     const video = document.createElement('video')
-    video.src = videoUrl
     video.crossOrigin = 'anonymous'
+    video.setAttribute('playsinline', '')
+    video.setAttribute('webkit-playsinline', '')
+    video.setAttribute('muted', '')
     video.loop = true
     video.muted = true
     video.playsInline = true
     video.autoplay = true
+    video.preload = 'auto'
+    video.src = resolvedUrl
     videoRef.current = video
-
-    video.play().catch((e) => console.log('3D monitor video autoplay:', e.message))
 
     const texture = new THREE.VideoTexture(video)
     texture.minFilter = THREE.LinearFilter
     texture.magFilter = THREE.LinearFilter
+    texture.generateMipmaps = false
+    texture.colorSpace = THREE.SRGBColorSpace
     setVideoTexture(texture)
 
+    const markReady = () => {
+      if (cancelled) return
+      if (video.readyState >= 2) {
+        setVideoReady(true)
+        invalidate()
+      }
+    }
+
+    const attemptPlay = () => {
+      video.play().then(markReady).catch(() => {
+        if (!cancelled) setVideoStatus('Tap screen to play video')
+      })
+    }
+
+    const onError = () => {
+      if (!cancelled) {
+        setVideoReady(false)
+        setVideoStatus('Video failed to load')
+      }
+    }
+
+    video.addEventListener('loadeddata', markReady)
+    video.addEventListener('canplay', markReady)
+    video.addEventListener('playing', markReady)
+    video.addEventListener('error', onError)
+
+    attemptPlay()
+
+    const resumeOnGesture = () => {
+      if (video.paused) attemptPlay()
+    }
+    window.addEventListener('pointerdown', resumeOnGesture, { passive: true })
+    window.addEventListener('touchstart', resumeOnGesture, { passive: true })
+
     return () => {
+      cancelled = true
+      window.removeEventListener('pointerdown', resumeOnGesture)
+      window.removeEventListener('touchstart', resumeOnGesture)
+      video.removeEventListener('loadeddata', markReady)
+      video.removeEventListener('canplay', markReady)
+      video.removeEventListener('playing', markReady)
+      video.removeEventListener('error', onError)
       video.pause()
       video.removeAttribute('src')
       video.load()
       texture.dispose()
     }
-  }, [videoUrl])
+  }, [resolvedUrl, invalidate])
 
-  if (!videoUrl || !videoTexture) {
-    return <ImageScreenCanvas screenW={screenW} screenH={screenH} imageUrl="" />
+  useFrame((state) => {
+    const video = videoRef.current
+    if (videoReady && videoTexture && video && video.readyState >= 2 && !video.paused) {
+      videoTexture.needsUpdate = true
+      state.invalidate()
+    }
+  })
+
+  if (!resolvedUrl || !videoTexture || !videoReady) {
+    return (
+      <mesh position={[0, 0, 0.008]}>
+        <planeGeometry args={[screenW, screenH]} />
+        <meshBasicMaterial map={fallbackTexture} toneMapped={false} />
+      </mesh>
+    )
   }
 
   return (
@@ -256,8 +394,9 @@ function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
  * Animated Coming Soon radar & countdown interface
  */
 function SoonScreenCanvas({ screenW = 1.72, screenH = 0.95, soonTitle, soonMessage }) {
-  const { gl } = useThree()
+  const invalidate = useThree((s) => s.invalidate)
   const canvasRef = useRef(null)
+  const scaleRef = useRef(1)
   const [texture, setTexture] = useState(null)
   const rotRef = useRef(0)
 
@@ -265,29 +404,26 @@ function SoonScreenCanvas({ screenW = 1.72, screenH = 0.95, soonTitle, soonMessa
   const subtitle = soonMessage || 'Exciting new project showcase & interactive modules launching soon.'
 
   useEffect(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = W
-    canvas.height = H
+    const { canvas, ctx, tex, scale } = createScreenCanvas()
     canvasRef.current = canvas
-
-    const tex = new THREE.CanvasTexture(canvas)
-    tex.minFilter = THREE.LinearMipmapLinearFilter
-    tex.magFilter = THREE.LinearFilter
-    tex.generateMipmaps = true
-    tex.anisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
-    drawSoonScreen(canvas.getContext('2d'), title, subtitle, 0)
+    scaleRef.current = scale
+    drawSoonScreen(ctx, title, subtitle, 0)
     tex.needsUpdate = true
     setTexture(tex)
+    invalidate()
     return () => {
       tex.dispose()
     }
-  }, [gl, title, subtitle])
+  }, [invalidate, title, subtitle])
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     rotRef.current += delta * 1.2
     if (canvasRef.current && texture) {
-      drawSoonScreen(canvasRef.current.getContext('2d'), title, subtitle, rotRef.current)
+      const ctx = canvasRef.current.getContext('2d')
+      ctx.setTransform(scaleRef.current, 0, 0, scaleRef.current, 0, 0)
+      drawSoonScreen(ctx, title, subtitle, rotRef.current)
       texture.needsUpdate = true
+      state.invalidate()
     }
   })
 

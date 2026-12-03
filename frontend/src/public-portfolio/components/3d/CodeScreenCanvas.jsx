@@ -54,19 +54,21 @@ export default function CodeScreenCanvas({
   })
 
   useEffect(() => {
+    const isSmallScreen = typeof window !== 'undefined' && window.innerWidth < 768
+    const scale = isSmallScreen ? 2 / 3 : 1
     const canvas = document.createElement('canvas')
-    canvas.width = W
-    canvas.height = H
+    canvas.width = Math.round(W * scale)
+    canvas.height = Math.round(H * scale)
     canvasRef.current = canvas
 
     const tex = new THREE.CanvasTexture(canvas)
-    tex.minFilter = THREE.LinearMipmapLinearFilter
+    tex.minFilter = THREE.LinearFilter
     tex.magFilter = THREE.LinearFilter
-    tex.generateMipmaps = true
-    const maxAnisotropy = gl?.capabilities?.getMaxAnisotropy?.() || 16
-    tex.anisotropy = maxAnisotropy
+    tex.generateMipmaps = false
+    tex.colorSpace = THREE.SRGBColorSpace
 
     const ctx = canvas.getContext('2d')
+    ctx.setTransform(scale, 0, 0, scale, 0, 0)
     renderVSCode(ctx, true, customCode, codeLanguage)
     tex.needsUpdate = true
     setTexture(tex)
@@ -88,9 +90,12 @@ export default function CodeScreenCanvas({
     }
 
     if (needRedraw && canvasRef.current && texture) {
+      const scale = canvasRef.current.width / W
       const ctx = canvasRef.current.getContext('2d')
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
       renderVSCode(ctx, s.cursorVisible, customCode, codeLanguage)
       texture.needsUpdate = true
+      state.invalidate()
     }
   })
 

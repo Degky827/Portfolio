@@ -467,7 +467,7 @@ function drawVignette(ctx) {
 
 export default function PortfolioDashboardScreen({ screenW = 2.48, screenH = 1.38, profileData }) {
   const canvasRef = useRef(null)
-  const textureRef = useRef(null)
+  const [texture, setTexture] = useState(null)
   const animRef = useRef({ skillProgress: 0, started: false, startTime: 0 })
 
   const name = profileData?.name || 'Desalegn Abreha'
@@ -479,61 +479,9 @@ export default function PortfolioDashboardScreen({ screenW = 2.48, screenH = 1.3
   const introduction = profileData?.introduction
   const profilePhotoUrl = profileData?.profilePhotoUrl
 
-  useEffect(() => {
-    const cvs = document.createElement('canvas')
-    cvs.width = W
-    cvs.height = H
-    canvasRef.current = cvs
-
-    const texture = new THREE.CanvasTexture(cvs)
-    texture.minFilter = THREE.LinearFilter
-    texture.magFilter = THREE.LinearFilter
-    textureRef.current = texture
-
-    const ctx = cvs.getContext('2d')
-    fullDraw(ctx)
-    texNeedsUpdateRef.current = true
-    animRef.current = { skillProgress: 0, started: true, startTime: performance.now() }
-
-    return () => {
-      texture.dispose()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
   const texNeedsUpdateRef = useRef(false)
   const propsRef = useRef({ name, badge, stats, skills, socialLinks, ctaButtons, introduction, profilePhotoUrl })
   propsRef.current = { name, badge, stats, skills, socialLinks, ctaButtons, introduction, profilePhotoUrl }
-
-  useEffect(() => {
-    const cvs = canvasRef.current
-    if (!cvs) return
-    const ctx = cvs.getContext('2d')
-    fullDraw(ctx)
-    texNeedsUpdateRef.current = true
-  }, [name, badge, stats, skills, socialLinks, ctaButtons, introduction, profilePhotoUrl])
-
-  useFrame(() => {
-    const tex = textureRef.current
-    const cvs = canvasRef.current
-    if (!tex || !cvs) return
-
-    const p = propsRef.current
-    const elapsed = (performance.now() - animRef.current.startTime) / 1000
-    const newProgress = Math.min(1, elapsed / 1.5)
-    const progressChanged = Math.abs(newProgress - animRef.current.skillProgress) > 0.005
-
-    if (!progressChanged && !texNeedsUpdateRef.current) return
-
-    animRef.current.skillProgress = newProgress
-
-    if (progressChanged || texNeedsUpdateRef.current) {
-      const ctx = cvs.getContext('2d')
-      drawFrame(ctx, newProgress, p)
-      tex.needsUpdate = true
-      texNeedsUpdateRef.current = false
-    }
-  })
 
   const drawFrame = useCallback((ctx, skillProgress, p) => {
     ctx.clearRect(0, 0, W, H)
@@ -560,33 +508,67 @@ export default function PortfolioDashboardScreen({ screenW = 2.48, screenH = 1.3
     drawVignette(ctx)
   }, [])
 
-  const fullDraw = useCallback((ctx) => {
-    drawFrame(ctx, 0, propsRef.current)
-  }, [drawFrame])
+  useEffect(() => {
+    const cvs = document.createElement('canvas')
+    cvs.width = W
+    cvs.height = H
+    canvasRef.current = cvs
 
-  const material = useMemo(() => {
-    const tex = textureRef.current
-    if (!tex) return null
-    return new THREE.MeshBasicMaterial({
-      map: tex,
-      toneMapped: false,
-    })
+    const tex = new THREE.CanvasTexture(cvs)
+    tex.minFilter = THREE.LinearFilter
+    tex.magFilter = THREE.LinearFilter
+    tex.generateMipmaps = false
+    tex.colorSpace = THREE.SRGBColorSpace
+    setTexture(tex)
+
+    const ctx = cvs.getContext('2d')
+    drawFrame(ctx, 1, propsRef.current)
+    tex.needsUpdate = true
+    animRef.current = { skillProgress: 0, started: true, startTime: performance.now() }
+
+    return () => {
+      tex.dispose()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    return () => {
-      if (material && material.map) material.map.dispose()
-      if (material) material.dispose()
-    }
-  }, [material])
+    const cvs = canvasRef.current
+    if (!cvs || !texture) return
+    const ctx = cvs.getContext('2d')
+    drawFrame(ctx, animRef.current.skillProgress || 1, propsRef.current)
+    texture.needsUpdate = true
+  }, [name, badge, stats, skills, socialLinks, ctaButtons, introduction, profilePhotoUrl, drawFrame, texture])
 
-  if (!textureRef.current || !material) return null
+  useFrame(({ invalidate }) => {
+    const cvs = canvasRef.current
+    if (!texture || !cvs) return
+
+    const p = propsRef.current
+    const elapsed = (performance.now() - animRef.current.startTime) / 1000
+    const newProgress = Math.min(1, elapsed / 1.5)
+    const progressChanged = Math.abs(newProgress - animRef.current.skillProgress) > 0.005
+
+    if (!progressChanged && !texNeedsUpdateRef.current) return
+
+    animRef.current.skillProgress = newProgress
+
+    if (progressChanged || texNeedsUpdateRef.current) {
+      const ctx = cvs.getContext('2d')
+      drawFrame(ctx, newProgress, p)
+      texture.needsUpdate = true
+      texNeedsUpdateRef.current = false
+      invalidate()
+    }
+  })
+
+  if (!texture) return null
 
   return (
     <mesh position={[0, 0, 0.025]}>
       <planeGeometry args={[screenW, screenH]} />
       <meshBasicMaterial
-        map={textureRef.current}
+        map={texture}
         toneMapped={false}
       />
     </mesh>
