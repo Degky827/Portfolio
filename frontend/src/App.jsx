@@ -129,8 +129,7 @@ function App() {
   usePageTracking()
 
   useEffect(() => {
-    // Preload Home hero 3D scene and below-the-fold sections while splash is showing
-    void import('./public-portfolio/components/3d/HeroDesktopScene')
+    // Preload below-the-fold sections while splash is showing
     void import('./public-portfolio/pages/sections/Projects')
     void import('./public-portfolio/pages/sections/Contact')
   }, [])

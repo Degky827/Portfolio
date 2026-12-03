@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, memo } from 'react'
+import { useCallback, memo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -7,10 +7,7 @@ import {
 } from 'lucide-react'
 import { useSiteSettings } from '../../../shared/context/SiteSettingsContext'
 import WebGLErrorBoundary from '../../../shared/components/WebGLErrorBoundary'
-
-const HeroDesktopScene = lazy(() =>
-  import('../../components/3d/HeroDesktopScene')
-)
+import HeroDesktopScene from '../../components/3d/HeroDesktopScene'
 
 const ICON_MAP = {
   Briefcase, Send, ArrowRight, ArrowLeft, Code, Eye,
@@ -106,18 +103,12 @@ function Hero({ content }) {
             </p>
           </div>
         }>
-          <Suspense fallback={
-            <div className="w-full h-full flex items-center justify-center">
-              <div className="w-8 h-8 border-2 border-[#0084FF]/30 border-t-[#0084FF] rounded-full animate-spin" />
-            </div>
-          }>
-            <HeroDesktopScene
-              className="w-full h-full"
-              profileData={profileData}
-              scene3D={content?.scene3D}
-              monitorScreen={heroData.monitorScreen}
-            />
-          </Suspense>
+          <HeroDesktopScene
+            className="w-full h-full"
+            profileData={profileData}
+            scene3D={content?.scene3D}
+            monitorScreen={heroData.monitorScreen}
+          />
         </WebGLErrorBoundary>
       </div>
 

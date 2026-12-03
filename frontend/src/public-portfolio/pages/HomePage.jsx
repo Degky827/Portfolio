@@ -4,6 +4,7 @@ import About from './sections/About'
 import Experience from './sections/Experience'
 import Skills from './sections/Skills'
 import SectionDepth from '../shared/SectionDepth'
+import { useOptionalIntro } from '../intro/IntroContext'
 import { getHomeContent } from '../../shared/services/homeContentService'
 import { getAboutContent } from '../../shared/services/aboutService'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
@@ -19,8 +20,22 @@ const spinner = (
 )
 
 function HomePage() {
+  const intro = useOptionalIntro()
+  const introComplete = intro ? intro.introComplete : true
+  const [sectionsReady, setSectionsReady] = useState(() => Boolean(introComplete))
   const [content, setContent] = useState(null)
   const [aboutContent, setAboutContent] = useState(null)
+
+  useEffect(() => {
+    if (!introComplete) {
+      setSectionsReady(false)
+      return undefined
+    }
+    const timer = setTimeout(() => {
+      setSectionsReady(true)
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [introComplete])
 
   const fetchHomeContent = useCallback(() => {
     getHomeContent()
@@ -66,6 +81,16 @@ function HomePage() {
     }
   }, [content?.appearance])
 
+  if (!introComplete) {
+    return (
+      <div
+        className="min-h-screen w-full"
+        style={{ background: 'radial-gradient(circle at 50% 42%, #0d1d3a 0%, #071024 58%, #030712 100%)' }}
+        aria-hidden="true"
+      />
+    )
+  }
+
   return (
     <>
       <SectionDepth sectionId="hero">
@@ -75,27 +100,31 @@ function HomePage() {
           contactButtonLink={content?.contactButtonLink}
         />
       </SectionDepth>
-      {aboutContent?.status !== 'inactive' && (
-        <SectionDepth sectionId="about">
-          <About content={content?.about} hero={content?.hero} aboutContent={aboutContent} />
-        </SectionDepth>
+      {sectionsReady && (
+        <>
+          {aboutContent?.status !== 'inactive' && (
+            <SectionDepth sectionId="about">
+              <About content={content?.about} hero={content?.hero} aboutContent={aboutContent} />
+            </SectionDepth>
+          )}
+          <SectionDepth sectionId="experience">
+            <Experience />
+          </SectionDepth>
+          <SectionDepth sectionId="skills">
+            <Skills />
+          </SectionDepth>
+          <Suspense fallback={spinner}>
+            <SectionDepth sectionId="projects">
+              <Projects />
+            </SectionDepth>
+          </Suspense>
+          <Suspense fallback={spinner}>
+            <SectionDepth sectionId="contact">
+              <Contact />
+            </SectionDepth>
+          </Suspense>
+        </>
       )}
-      <SectionDepth sectionId="experience">
-        <Experience />
-      </SectionDepth>
-      <SectionDepth sectionId="skills">
-        <Skills />
-      </SectionDepth>
-      <Suspense fallback={spinner}>
-        <SectionDepth sectionId="projects">
-          <Projects />
-        </SectionDepth>
-      </Suspense>
-      <Suspense fallback={spinner}>
-        <SectionDepth sectionId="contact">
-          <Contact />
-        </SectionDepth>
-      </Suspense>
     </>
   )
 }
