@@ -1,7 +1,10 @@
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react'
 
+const WATER_PHASE_MS = 6500
+const BRAND_PHASE_MS = 3500
+
 const SCENES = [
-  { id: 0, name: 'SPLASH', duration: 1500 },
+  { id: 0, name: 'SPLASH', duration: WATER_PHASE_MS + BRAND_PHASE_MS },
 ]
 
 const SESSION_KEY = 'desalegn-cinematic-intro-v3'
@@ -14,6 +17,7 @@ export function IntroProvider({ children }) {
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(true)
   const [sceneProgress, setSceneProgress] = useState(0)
+  const [startedAtMs, setStartedAtMs] = useState(0)
   const timerRef = useRef(null)
   const rafRef = useRef(null)
   const startTimeRef = useRef(0)
@@ -48,11 +52,13 @@ export function IntroProvider({ children }) {
       window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     const duration = prefersReducedMotion ? 350 : SCENES[0].duration
 
+    const now = performance.now()
     setIntroComplete(false)
     setCurrentScene(0)
     setSceneProgress(0)
     setIsPlaying(true)
-    startTimeRef.current = performance.now()
+    setStartedAtMs(now)
+    startTimeRef.current = now
 
     const tick = (now) => {
       const elapsed = now - startTimeRef.current
@@ -89,6 +95,7 @@ export function IntroProvider({ children }) {
     isPlaying,
     isMuted,
     sceneProgress,
+    startedAtMs,
     scenes: SCENES,
     playIntro,
     nextScene,
@@ -107,4 +114,8 @@ export function useIntro() {
   return ctx
 }
 
-export { SCENES, SESSION_KEY }
+export function useOptionalIntro() {
+  return useContext(IntroContext)
+}
+
+export { SCENES, SESSION_KEY, WATER_PHASE_MS, BRAND_PHASE_MS }
