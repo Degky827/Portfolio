@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { io } from 'socket.io-client'
 import { useAuth } from '../../admin-manager/authentication/AuthContext'
+import { getStoredAccessToken } from '../services/api'
 
 const SocketContext = createContext(null)
 
@@ -42,6 +43,7 @@ export function SocketProvider({ children }) {
 
     const socket = io(SOCKET_URL, {
       withCredentials: true,
+      auth: (cb) => cb({ token: getStoredAccessToken() }),
       reconnection: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,

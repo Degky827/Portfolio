@@ -26,6 +26,23 @@ axios.defaults.withCredentials = true
 let csrfToken = null
 let csrfPromise = null
 const REFRESH_TOKEN_KEY = 'refreshToken'
+const ACCESS_TOKEN_KEY = 'accessToken'
+
+export function getStoredAccessToken() {
+  return localStorage.getItem(ACCESS_TOKEN_KEY) || sessionStorage.getItem(ACCESS_TOKEN_KEY)
+}
+
+export function storeAccessToken(token, rememberMe = true) {
+  clearStoredAccessToken()
+  if (!token) return
+  const storage = rememberMe ? localStorage : sessionStorage
+  storage.setItem(ACCESS_TOKEN_KEY, token)
+}
+
+export function clearStoredAccessToken() {
+  localStorage.removeItem(ACCESS_TOKEN_KEY)
+  sessionStorage.removeItem(ACCESS_TOKEN_KEY)
+}
 
 export function getStoredRefreshToken() {
   return localStorage.getItem(REFRESH_TOKEN_KEY) || sessionStorage.getItem(REFRESH_TOKEN_KEY)
@@ -57,7 +74,9 @@ async function refreshSession() {
     refreshPromise = refreshClient.post('/auth/refresh', { refreshToken })
       .then(({ data }) => {
         if (!data.success || !data.refreshToken) throw new Error('Session refresh failed.')
-        storeRefreshToken(data.refreshToken, data.rememberMe !== false)
+        const remember = data.rememberMe !== false
+        if (data.token) storeAccessToken(data.token, remember)
+        storeRefreshToken(data.refreshToken, remember)
         return data
       })
       .finally(() => { refreshPromise = null })
@@ -91,9 +110,18 @@ const PUBLIC_CSRF_SKIP_PATHS = [
   '/auth/logout',
 ]
 
+const AUTH_CREDENTIAL_PATHS = ['/auth/login', '/auth/google', '/auth/refresh']
+
 api.interceptors.request.use(async (config) => {
   const unsafeMethods = ['post', 'put', 'patch', 'delete']
   const url = config.url || ''
+  const isCredentialEndpoint = AUTH_CREDENTIAL_PATHS.some((path) => url === path || url.endsWith(path))
+  if (!isCredentialEndpoint && !config.headers.Authorization && !config.headers.authorization) {
+    const accessToken = getStoredAccessToken()
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`
+    }
+  }
   const isSkipped = PUBLIC_CSRF_SKIP_PATHS.some((path) => url === path || url.endsWith(path))
   if (unsafeMethods.includes(config.method?.toLowerCase()) && !isSkipped) {
     if (!csrfToken) await loadCsrfToken()
@@ -127,10 +155,21 @@ api.interceptors.response.use(
       }
     }
 
-    if (status === 401 && data?.code === 'TOKEN_EXPIRED' && config && !config._authRetried && getStoredRefreshToken()) {
+    const canRefreshOn401 = status === 401 && (
+      data?.code === 'TOKEN_EXPIRED' ||
+      (!data?.code && !getStoredAccessToken() && !AUTH_CREDENTIAL_PATHS.some((p) => (config?.url || '').endsWith(p)))
+    )
+    if (canRefreshOn401 && config && !config._authRetried && getStoredRefreshToken()) {
       try {
-        await refreshSession()
-        return api.request({ ...config, _authRetried: true })
+        const refreshed = await refreshSession()
+        const nextHeaders = { ...config.headers }
+        if (refreshed?.token) {
+          nextHeaders.Authorization = `Bearer ${refreshed.token}`
+        } else {
+          delete nextHeaders.Authorization
+          delete nextHeaders.authorization
+        }
+        return api.request({ ...config, headers: nextHeaders, _authRetried: true })
       } catch (refreshError) {
         const refreshData = refreshError.response?.data
         if (refreshError.response?.status === 403 && ['PASSWORD_EXPIRED', '2FA_SETUP_REQUIRED'].includes(refreshData?.code)) {
@@ -161,10 +200,24 @@ api.interceptors.response.use(
 export default api
 
 export function getMediaUrl(url) {
-  if (!url) return ''
-  if (url.startsWith('http')) return url
+  if (!url || typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed) return ''
+  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return trimmed
   const base = api.defaults.baseURL.replace(/\/api$/, '')
-  return `${base}${url}`
+  const isLocalBrowser = typeof window !== 'undefined' && localHosts.includes(window.location.hostname)
+  if (!isLocalBrowser) {
+    const localBackendMatch = trimmed.match(/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(\/(?:uploads|minio)\/.*)$/i)
+    if (localBackendMatch) {
+      return `${base}${localBackendMatch[1]}`
+    }
+  }
+  if (/^https?:\/\//i.test(trimmed)) return trimmed
+  if (/^\/?(uploads|minio)\//i.test(trimmed)) {
+    const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
+    return `${base}${normalizedPath}`
+  }
+  return trimmed
 }
 
 export async function logPortfolioVisit({ viewerName = 'Anonymous', page = '/', referrer = '', visitorId = '', src } = {}) {
