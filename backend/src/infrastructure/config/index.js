@@ -23,6 +23,7 @@ const config = {
   googleClientId: process.env.GOOGLE_CLIENT_ID,
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
   adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
+  twoFactorEnabled: process.env.ENABLE_2FA === 'true',
 }
 
 const missing = REQUIRED_VARS.filter((name) => !process.env[name])

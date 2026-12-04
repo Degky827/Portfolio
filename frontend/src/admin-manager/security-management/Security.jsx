@@ -119,6 +119,7 @@ export default function Security() {
   const [audit, setAudit] = useState(null)
   const [auditLoading, setAuditLoading] = useState(false)
   const [twoFaState, setTwoFaState] = useState(emptyTwoFaState)
+  const [twoFactorGloballyDisabled, setTwoFactorGloballyDisabled] = useState(false)
   const [showDisableConfirm, setShowDisableConfirm] = useState(false)
   const [disablePassword, setDisablePassword] = useState('')
   const [disableCode, setDisableCode] = useState('')
@@ -138,6 +139,7 @@ export default function Security() {
           twoFactorConfig: { ...initialSettings.twoFactorConfig, ...response.settings.twoFactorConfig },
           loginSecurity: { ...initialSettings.loginSecurity, ...response.settings.loginSecurity },
         })
+        setTwoFactorGloballyDisabled(Boolean(response.twoFactorGloballyDisabled))
       }
     } catch (error) {
       setToast({ message: error.response?.data?.message || 'Failed to load security settings.', type: 'error' })
@@ -179,6 +181,7 @@ export default function Security() {
           twoFactorConfig: { ...initialSettings.twoFactorConfig, ...response.settings.twoFactorConfig },
           loginSecurity: { ...initialSettings.loginSecurity, ...response.settings.loginSecurity },
         })
+        setTwoFactorGloballyDisabled(Boolean(response.twoFactorGloballyDisabled))
       })
       .catch((error) => {
         if (!cancelled) setToast({ message: error.response?.data?.message || 'Failed to load security settings.', type: 'error' })
@@ -491,7 +494,14 @@ export default function Security() {
           {activeTab === '2fa' && (
             <>
               <SettingsCard title="Two-Factor Authentication" description="Protect your account with a time-based authenticator code." icon={Smartphone}>
-                {user?.twoFactorSetupRequired && (
+                {twoFactorGloballyDisabled && (
+                  <div className="mb-6 flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-300">
+                    <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+                    <p>Two-factor authentication is currently disabled globally. Sign-in via email/password and Google will proceed directly without a 2FA prompt.</p>
+                  </div>
+                )}
+
+                {user?.twoFactorSetupRequired && !twoFactorGloballyDisabled && (
                   <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
                     <AlertTriangle size={18} className="mt-0.5 shrink-0" />
                     <p>Your security policy requires 2FA. Complete setup to regain access to the rest of the admin area.</p>
@@ -516,8 +526,16 @@ export default function Security() {
                 {!user?.twoFactorEnabled && twoFaState.step === 'idle' && (
                   <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-6 text-center dark:border-slate-700 dark:bg-slate-800">
                     <Smartphone size={36} className="mx-auto mb-3 text-gray-400" />
-                    <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">Use Google Authenticator, Authy, 1Password, or another TOTP app.</p>
-                    <button onClick={handleSetup2FA} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-90">
+                    <p className="mb-4 text-sm text-gray-600 dark:text-gray-300">
+                      {twoFactorGloballyDisabled
+                        ? '2FA setup is paused while two-factor authentication is disabled.'
+                        : 'Use Google Authenticator, Authy, 1Password, or another TOTP app.'}
+                    </p>
+                    <button
+                      onClick={handleSetup2FA}
+                      disabled={twoFactorGloballyDisabled}
+                      className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
                       <Smartphone size={16} /> Start 2FA Setup
                     </button>
                   </div>
@@ -580,9 +598,9 @@ export default function Security() {
                 <ToggleRow
                   title="Require 2FA for all admin users"
                   description="Accounts without 2FA are restricted to setup until verification is complete."
-                  checked={settings.twoFactorConfig.enforceForAll}
+                  checked={twoFactorGloballyDisabled ? false : settings.twoFactorConfig.enforceForAll}
                   onChange={handleTwoFactorPolicy}
-                  disabled={saving}
+                  disabled={saving || twoFactorGloballyDisabled}
                 />
                 <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-800">
                   <p className="text-sm font-medium text-gray-900 dark:text-white">Allowed method: Authenticator app (TOTP)</p>

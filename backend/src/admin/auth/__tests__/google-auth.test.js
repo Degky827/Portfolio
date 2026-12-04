@@ -28,6 +28,7 @@ jest.mock('../../../infrastructure/config', () => ({
   googleClientId: 'google-client-id',
   googleClientSecret: 'google-client-secret',
   adminEmail: 'configured-admin@example.com',
+  twoFactorEnabled: false,
 }))
 
 const { OAuth2Client } = require('google-auth-library')
@@ -191,5 +192,17 @@ describe('Google administrator authorization', () => {
     expect(res.statusCode).toBe(403)
     expect(res.body.message).toBe('A verified Google email address is required.')
     expect(User.findOne).not.toHaveBeenCalled()
+  })
+
+  it('bypasses 2FA challenge during Google login when twoFactorEnabled is disabled globally', async () => {
+    mockUser(adminUser({ twoFactorEnabled: true }))
+    const res = response()
+
+    await googleLogin(request(), res)
+
+    expect(res.statusCode).toBe(200)
+    expect(res.body.success).toBe(true)
+    expect(res.body.require2FA).toBeUndefined()
+    expect(res.body.accessToken).toEqual(expect.any(String))
   })
 })

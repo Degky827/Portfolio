@@ -1,4 +1,5 @@
 const User = require('../../shared/models/User')
+const config = require('../../infrastructure/config')
 const SecuritySettings = require('../../shared/models/SecuritySettings')
 const AuditLog = require('../../shared/models/AuditLog')
 const { auditLog } = require('../../shared/utilities/auditLogger')
@@ -29,7 +30,11 @@ async function getSecuritySettings(_req, res) {
       settings.twoFactorConfig.allowedMethods = ['authenticator']
       await settings.save()
     }
-    res.json({ success: true, settings })
+    res.json({
+      success: true,
+      settings,
+      twoFactorGloballyDisabled: config.twoFactorEnabled === false,
+    })
   } catch (error) {
     console.error('[security] getSecuritySettings error:', error)
     res.status(500).json({ success: false, message: 'Failed to load security settings.' })
@@ -49,8 +54,16 @@ async function updateSecuritySettings(req, res) {
     for (const [section, fields] of Object.entries(SETTING_SECTIONS)) {
       if (!req.body[section] || typeof req.body[section] !== 'object') continue
       const updates = pickDefined(req.body[section], fields)
-      if (section === 'twoFactorConfig' && updates.allowedMethods !== undefined) {
-        updates.allowedMethods = ['authenticator']
+      if (section === 'twoFactorConfig') {
+        if (updates.allowedMethods !== undefined) {
+          updates.allowedMethods = ['authenticator']
+        }
+        if (config.twoFactorEnabled === false && updates.enforceForAll === true) {
+          return res.status(400).json({
+            success: false,
+            message: 'Two-factor authentication is currently disabled on the server.',
+          })
+        }
       }
       const currentSection = settings[section]
       const currentValues = typeof currentSection?.toObject === 'function'
