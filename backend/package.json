@@ -11,6 +11,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed": "node scripts/seed.js",
+    "telegram:webhook": "node scripts/registerTelegramWebhook.js",
+    "telegram:webhook:info": "node scripts/registerTelegramWebhook.js --info",
     "test": "jest --forceExit --detectOpenHandles",
     "test:coverage": "jest --coverage --forceExit --detectOpenHandles"
   },
