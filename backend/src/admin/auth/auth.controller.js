@@ -9,6 +9,7 @@ const { parseUserAgent } = require('../../shared/utilities/parseUserAgent')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
 const { sendPasswordResetEmail } = require('../../infrastructure/email/emailService')
+const { notifyAdminLogin, notifyBackendError } = require('../../infrastructure/telegram/telegramBot.service')
 const {
   getPolicySettings,
   isPasswordExpired,
@@ -186,6 +187,7 @@ async function completeLogin(req, res, user, settings, method) {
   const requirements = { ...getRequirements(user, settings), authMethod }
 
   res.cookie('token', accessToken, buildAuthCookieOptions(rememberMe))
+  res.cookie('refreshToken', refreshToken, buildAuthCookieOptions(rememberMe))
 
   await createAuditLog({
     user,
@@ -193,6 +195,15 @@ async function completeLogin(req, res, user, settings, method) {
     resource: 'AdminAuthentication',
     details: { method },
     req,
+  })
+
+  void notifyAdminLogin({
+    method: authMethod,
+    displayName: user.displayName || user.name || '',
+    telegramUsername: user.telegramUsername || '',
+    ipAddress: req.ip || req.headers?.['x-forwarded-for'] || '',
+  }).catch((telegramErr) => {
+    console.error('[auth] Telegram login notification failed:', telegramErr.message)
   })
 
   return res.status(200).json({
@@ -323,6 +334,12 @@ async function loginStep1(req, res) {
     })
   } catch (error) {
     console.error('CRITICAL LOGIN ERROR:', error)
+    void notifyBackendError({
+      source: 'auth.loginStep1',
+      message: error.message || 'Unhandled login error',
+      statusCode: 500,
+      path: '/api/auth/login',
+    }).catch(() => {})
     return res.status(500).json({
       success: false,
       message: 'Server error during login',
@@ -459,15 +476,16 @@ async function verify2FA(req, res) {
 
 async function logout(req, res) {
   try {
+    const rawRefreshToken = req.body?.refreshToken || req.cookies?.refreshToken
     const currentSessionId = req.tokenPayload?.sessionId
     if (currentSessionId) {
       req.user.refreshTokens = (req.user.refreshTokens || []).filter((session) => {
         return String(session._id) !== String(currentSessionId)
       })
-    } else if (req.body.refreshToken) {
-      const hashed = hashToken(req.body.refreshToken)
+    } else if (rawRefreshToken) {
+      const hashed = hashToken(rawRefreshToken)
       req.user.refreshTokens = (req.user.refreshTokens || []).filter((session) => {
-        return session.token !== hashed && session.token !== req.body.refreshToken
+        return session.token !== hashed && session.token !== rawRefreshToken
       })
     }
     await req.user.save()
@@ -475,13 +493,15 @@ async function logout(req, res) {
     await createAuditLog({ user: req.user, action: 'LOGOUT', resource: 'AdminAuthentication', details: {}, req })
 
     const isProduction = config.nodeEnv === 'production'
-    res.cookie('token', '', {
+    const clearCookieOptions = {
       httpOnly: true,
       secure: isProduction,
       sameSite: isProduction ? 'none' : 'lax',
       path: '/',
       expires: new Date(0),
-    })
+    }
+    res.cookie('token', '', clearCookieOptions)
+    res.cookie('refreshToken', '', clearCookieOptions)
 
     res.json({ success: true, message: 'Logged out successfully. Cookie cleared.' })
   } catch (error) {
@@ -492,7 +512,7 @@ async function logout(req, res) {
 
 async function refresh(req, res) {
   try {
-    const { refreshToken } = req.body
+    const refreshToken = req.body?.refreshToken || req.cookies?.refreshToken
     if (!refreshToken) {
       return res.status(400).json({ success: false, message: 'Refresh token is required.' })
     }
@@ -571,6 +591,7 @@ async function refresh(req, res) {
 
     const accessToken = generateAccessToken(user, storedToken._id, storedToken.authMethod || undefined)
     res.cookie('token', accessToken, buildAuthCookieOptions(rememberMe))
+    res.cookie('refreshToken', newRefreshToken, buildAuthCookieOptions(rememberMe))
 
     await createAuditLog({ user, action: 'TOKEN_REFRESH', details: {}, req })
 
@@ -770,7 +791,7 @@ async function forgotPassword(req, res) {
     )
 
     const baseUrl = resolveResetBaseUrl(req)
-    const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(rawToken)}`
+    const resetUrl = `${baseUrl}/#/reset-password?token=${encodeURIComponent(rawToken)}`
 
     let emailResult
     try {

@@ -6,6 +6,7 @@ const { generateAccessToken, generateRefreshToken } = require('../../shared/util
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { getPolicySettings, isPasswordExpired, buildUserPayload } = require('../../shared/services/securityPolicyService')
 const { createRefreshSession } = require('../../shared/services/sessionService')
+const { notifyAdminLogin, notifyBackendError } = require('../../infrastructure/telegram/telegramBot.service')
 
 const googleClient = new OAuth2Client(
   config.googleClientId,
@@ -219,13 +220,15 @@ async function googleLogin(req, res) {
     const isProduction = config.nodeEnv === 'production'
     const rememberSession = rememberMe !== false
 
-    res.cookie('token', accessToken, {
+    const cookieOpts = {
       httpOnly: true,
       secure: isProduction,
       sameSite: isProduction ? 'none' : 'lax',
       ...(rememberSession ? { maxAge: 7 * 24 * 60 * 60 * 1000 } : {}),
       path: '/',
-    })
+    }
+    res.cookie('token', accessToken, cookieOpts)
+    res.cookie('refreshToken', refreshToken, cookieOpts)
 
     const userPayload = buildUserPayload(user, requirements)
 
@@ -236,6 +239,15 @@ async function googleLogin(req, res) {
       details: { provider: 'google', email: incomingGoogleEmail },
       req,
       success: true,
+    })
+
+    void notifyAdminLogin({
+      method: 'google',
+      displayName: user.displayName || user.name || '',
+      telegramUsername: user.telegramUsername || '',
+      ipAddress: req.ip || req.headers?.['x-forwarded-for'] || '',
+    }).catch((telegramErr) => {
+      console.error('[google-auth] Telegram login notification failed:', telegramErr.message)
     })
 
     return res.status(200).json({
@@ -250,6 +262,12 @@ async function googleLogin(req, res) {
       message: error.message,
       stack: config.nodeEnv !== 'production' ? error.stack : undefined,
     })
+    void notifyBackendError({
+      source: 'auth.googleLogin',
+      message: error.message || 'Google auth unhandled error',
+      statusCode: 500,
+      path: '/api/auth/google',
+    }).catch(() => {})
     return res.status(500).json({
       success: false,
       message: 'Server error during Google authentication.',

@@ -7,10 +7,12 @@ const CSRF_SKIP_PATHS = [
   '/api/auth/login',
   '/api/auth/verify-2fa',
   '/api/auth/google',
+  '/api/auth/telegram/callback',
   '/api/auth/refresh',
   '/api/auth/logout',
   '/api/auth/forgot-password',
   '/api/auth/reset-password',
+  '/api/telegram/webhook',
   '/api/analytics/log-visit',
   '/api/analytics/log-engagement',
   '/api/chat',
@@ -20,10 +22,12 @@ const CSRF_SKIP_PATHS = [
   '/auth/login',
   '/auth/verify-2fa',
   '/auth/google',
+  '/auth/telegram/callback',
   '/auth/refresh',
   '/auth/logout',
   '/auth/forgot-password',
   '/auth/reset-password',
+  '/telegram/webhook',
 ]
 
 function getSecret() {

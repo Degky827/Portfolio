@@ -8,6 +8,7 @@ const {
   forgotPassword, resetPassword,
 } = require('./auth.controller')
 const { googleLogin } = require('./google-auth.controller')
+const { telegramLoginStart, telegramCallback } = require('./telegram-auth.controller')
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -33,6 +34,14 @@ const googleLimiter = rateLimit({
   legacyHeaders: false,
 })
 
+const telegramLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: { success: false, message: 'Too many Telegram sign-in attempts. Try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+})
+
 const forgotPasswordLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
@@ -52,6 +61,8 @@ const resetPasswordLimiter = rateLimit({
 router.post('/login', loginLimiter, loginStep1)
 router.post('/verify-2fa', totpLimiter, verify2FA)
 router.post('/google', googleLimiter, googleLogin)
+router.get('/telegram/login', telegramLimiter, telegramLoginStart)
+router.get('/telegram/callback', telegramLimiter, telegramCallback)
 router.post('/forgot-password', forgotPasswordLimiter, forgotPassword)
 router.post('/reset-password', resetPasswordLimiter, resetPassword)
 router.post('/logout', authenticateToken, logout)

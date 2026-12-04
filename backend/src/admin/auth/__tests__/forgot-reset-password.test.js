@@ -125,7 +125,7 @@ describe('forgotPassword, resetPassword, and rememberMe cookie behavior', () => 
     expect(sendPasswordResetEmail).toHaveBeenCalledTimes(1)
 
     const { resetUrl } = sendPasswordResetEmail.mock.calls[0][0]
-    expect(resetUrl).toMatch(/^http:\/\/localhost:5173\/reset-password\?token=/)
+    expect(resetUrl).toMatch(/^http:\/\/localhost:5173\/#\/reset-password\?token=/)
     const rawToken = decodeURIComponent(resetUrl.split('token=')[1])
     expect(userDoc.resetPasswordTokenHash).toBe(hashToken(rawToken))
 
