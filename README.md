@@ -49,7 +49,7 @@ See `.env.docker` for all variables. Required:
 | `JWT_SECRET` | Random 64-char hex string (`openssl rand -hex 32`) |
 | `FRONTEND_URL` | Frontend origin for CORS |
 
-Optional: `GOOGLE_CLIENT_ID`, `CLOUDINARY_*`, `GEMINI_API_KEY`.
+Optional: `GOOGLE_CLIENT_ID`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CLIENT_ID`, `TELEGRAM_CLIENT_SECRET`, `ADMIN_TELEGRAM_ID`, `TELEGRAM_REDIRECT_URI`, `TELEGRAM_WEBHOOK_SECRET`, `CLOUDINARY_*`, `GEMINI_API_KEY`.
 
 ## Architecture
 
@@ -80,6 +80,18 @@ frontend/
 | Backend | Render | Root: `backend`, Start: `node src/server.js` |
 | Frontend | Vercel | Root: `frontend`, Framework: Vite |
 | Docker | Any | `docker compose --profile prod up -d --build` |
+
+### Telegram Login & Bot Deployment Notes (Render + Vercel)
+
+- **Backend OIDC Callback (Render):** `https://portfolio-backend-lgvk.onrender.com/api/auth/telegram/callback`
+  - Express handles the OIDC authorization redirect, PKCE + `state` + `nonce` verification, JWKS `id_token` validation, and sets `httpOnly` `token` + `refreshToken` cookies (`SameSite=None; Secure` in production), then redirects to `https://modernize-portifo.vercel.app/#/login?telegram=success`.
+- **BotFather Configuration (`/setdomain` & Web Login):**
+  - Allowed Redirect URI: `https://portfolio-backend-lgvk.onrender.com/api/auth/telegram/callback` (plus `http://localhost:5000/api/auth/telegram/callback` for local testing).
+  - Allowed Origin: `https://modernize-portifo.vercel.app` and `https://portfolio-backend-lgvk.onrender.com`.
+- **Telegram Webhook Registration & Inspection (`backend`):**
+  - Register webhook without exposing secrets: `npm --prefix backend run telegram:webhook` (uses `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, and `https://portfolio-backend-lgvk.onrender.com/api/telegram/webhook`).
+  - Inspect webhook status (`getWebhookInfo`): `npm --prefix backend run telegram:webhook:info`
+  - Open your bot in Telegram as `ADMIN_TELEGRAM_ID` and send `/start` so private admin alerts (`CONTACT_SUBMISSION`, `PROJECT_INQUIRY`, `ADMIN_LOGIN_SUCCESS`, `UNAUTHORIZED_TELEGRAM_LOGIN`, `BACKEND_ERROR`) can be delivered.
 
 ## Scripts
 
