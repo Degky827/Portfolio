@@ -58,7 +58,9 @@ export function AuthProvider({ children }) {
           ? 'passwordChangeRequired'
           : 'twoFactorSetupRequired'
         const updated = { ...previous, [field]: true }
-        getActiveAuthStorage().setItem('user', JSON.stringify(updated))
+        if (readStoredAuthItem(AUTH_FLAG) === 'true') {
+          getActiveAuthStorage().setItem('user', JSON.stringify(updated))
+        }
         return updated
       })
     }
@@ -74,7 +76,11 @@ export function AuthProvider({ children }) {
     let cancelled = false
 
     async function checkAuthUser() {
-      if (!(token || cookieAuth || getStoredAccessToken() || getStoredRefreshToken())) {
+      const hash = typeof window !== 'undefined' ? window.location.hash : ''
+      const search = typeof window !== 'undefined' ? window.location.search : ''
+      const isAuthOrAdminRoute = hash.startsWith('#/admin') || hash.startsWith('#/login')
+      const hasStoredSession = !!(token || cookieAuth || getStoredAccessToken() || getStoredRefreshToken())
+      if (!hasStoredSession && !(isAuthOrAdminRoute && !search.includes('telegram_error') && !search.includes('telegram=success'))) {
         if (!cancelled) setLoading(false)
         return
       }
@@ -83,7 +89,10 @@ export function AuthProvider({ children }) {
         const res = await api.get('/auth/me', { timeout: 15000 })
         if (cancelled) return
         if (res.data.success && res.data.user) {
-          getActiveAuthStorage().setItem('user', JSON.stringify(res.data.user))
+          if (readStoredAuthItem(AUTH_FLAG) === 'true') {
+            getActiveAuthStorage().setItem('user', JSON.stringify(res.data.user))
+          }
+          setToken('cookie')
           setUser(res.data.user)
           setCookieAuth(true)
         } else {
@@ -125,8 +134,29 @@ export function AuthProvider({ children }) {
   }, [])
 
   const setUserData = useCallback((newUser) => {
-    getActiveAuthStorage().setItem('user', JSON.stringify(newUser))
+    if (readStoredAuthItem(AUTH_FLAG) === 'true') {
+      getActiveAuthStorage().setItem('user', JSON.stringify(newUser))
+    }
     setUser(newUser)
+  }, [])
+
+  const completeCookieAuth = useCallback(async () => {
+    const res = await api.get('/auth/me', { timeout: 15000 })
+    if (res.data?.success && res.data?.user) {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      localStorage.removeItem(AUTH_FLAG)
+      sessionStorage.removeItem('token')
+      sessionStorage.removeItem('user')
+      sessionStorage.removeItem(AUTH_FLAG)
+      clearStoredAccessToken()
+      clearStoredRefreshToken()
+      setToken('cookie')
+      setUser(res.data.user)
+      setCookieAuth(true)
+      return res.data.user
+    }
+    throw new Error('Unable to verify authenticated session.')
   }, [])
 
   const logout = useCallback(async () => {
@@ -151,11 +181,12 @@ export function AuthProvider({ children }) {
       isAuthenticated,
       loading,
       setAuth,
+      completeCookieAuth,
       setUserData,
       logout,
       cookieAuth,
     }),
-    [user, token, isAuthenticated, loading, setAuth, setUserData, logout, cookieAuth],
+    [user, token, isAuthenticated, loading, setAuth, completeCookieAuth, setUserData, logout, cookieAuth],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

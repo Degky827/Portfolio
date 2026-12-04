@@ -89,14 +89,16 @@ let refreshPromise = null
 
 async function refreshSession() {
   if (!refreshPromise) {
-    const refreshToken = getStoredRefreshToken()
-    if (!refreshToken) throw new Error('No refresh token is available.')
-    refreshPromise = refreshClient.post('/auth/refresh', { refreshToken })
+    const storedRefreshToken = getStoredRefreshToken()
+    const hasAuthFlag = !!(localStorage.getItem('isAuthenticated') || sessionStorage.getItem('isAuthenticated') || localStorage.getItem('opencode_auth') || sessionStorage.getItem('opencode_auth'))
+    refreshPromise = refreshClient.post('/auth/refresh', storedRefreshToken ? { refreshToken: storedRefreshToken } : {})
       .then(({ data }) => {
-        if (!data.success || !data.refreshToken) throw new Error('Session refresh failed.')
-        const remember = data.rememberMe !== false
-        if (data.token) storeAccessToken(data.token, remember)
-        storeRefreshToken(data.refreshToken, remember)
+        if (!data.success) throw new Error('Session refresh failed.')
+        if (storedRefreshToken || hasAuthFlag) {
+          const remember = data.rememberMe !== false
+          if (data.token) storeAccessToken(data.token, remember)
+          if (data.refreshToken) storeRefreshToken(data.refreshToken, remember)
+        }
         return data
       })
       .finally(() => { refreshPromise = null })
@@ -126,6 +128,7 @@ const PUBLIC_CSRF_SKIP_PATHS = [
   '/auth/login',
   '/auth/verify-2fa',
   '/auth/google',
+  '/auth/telegram/callback',
   '/auth/refresh',
   '/auth/logout',
   '/auth/forgot-password',
@@ -135,6 +138,7 @@ const PUBLIC_CSRF_SKIP_PATHS = [
 const AUTH_CREDENTIAL_PATHS = [
   '/auth/login',
   '/auth/google',
+  '/auth/telegram/callback',
   '/auth/refresh',
   '/auth/forgot-password',
   '/auth/reset-password',
@@ -187,7 +191,9 @@ api.interceptors.response.use(
       data?.code === 'TOKEN_EXPIRED' ||
       (!data?.code && !getStoredAccessToken() && !AUTH_CREDENTIAL_PATHS.some((p) => (config?.url || '').endsWith(p)))
     )
-    if (canRefreshOn401 && config && !config._authRetried && getStoredRefreshToken()) {
+    const isRefreshEndpoint = (config?.url || '').endsWith('/auth/refresh')
+    const canAttemptCookieRefresh = Boolean(getStoredRefreshToken() || data?.code === 'TOKEN_EXPIRED')
+    if (canRefreshOn401 && config && !config._authRetried && !isRefreshEndpoint && canAttemptCookieRefresh) {
       try {
         const refreshed = await refreshSession()
         const nextHeaders = { ...config.headers }

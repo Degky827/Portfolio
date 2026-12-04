@@ -13,7 +13,7 @@ import {
   forgotPassword as forgotPasswordApi,
   resetPassword as resetPasswordApi,
 } from '../../shared/services/authService'
-import {
+import api, {
   getRememberedEmail,
   getRememberMePreference,
   saveRememberMePreference,
@@ -21,6 +21,21 @@ import {
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 const TOTP_LENGTH = 6
+
+const TELEGRAM_ERROR_MESSAGES = {
+  unauthorized: 'Unauthorized Telegram account. Only the portfolio owner Telegram account is permitted.',
+  expired_token: 'Your Telegram login session expired. Please sign in with Telegram again.',
+  invalid_state: 'Security state validation failed or expired. Please try signing in with Telegram again.',
+  invalid_nonce: 'Security nonce validation failed. Please try signing in with Telegram again.',
+  invalid_token: 'Telegram identity verification failed. Please try again.',
+  invalid_audience: 'Telegram application configuration mismatch. Please contact the administrator.',
+  cancelled: 'Telegram sign-in was cancelled.',
+  disabled: 'This administrator account is currently disabled.',
+  locked: 'This administrator account is temporarily locked. Please try again later.',
+  not_configured: 'Telegram authentication is not configured on the backend server.',
+  provider_error: 'Telegram could not complete authorization. Please try again.',
+  auth_failed: 'Telegram authentication failed. Please try again.',
+}
 
 function getInitialDarkState() {
   try {
@@ -186,6 +201,8 @@ export default function Login() {
   const location = useLocation()
   const urlParams = new URLSearchParams(location.search)
   const urlResetToken = urlParams.get('token') || urlParams.get('resetToken') || ''
+  const urlTelegramStatus = urlParams.get('telegram') || ''
+  const urlTelegramError = urlParams.get('telegram_error') || ''
 
   const [isDark, setIsDark] = useState(getInitialDarkState)
   const [email, setEmail] = useState(() => getRememberedEmail())
@@ -207,15 +224,17 @@ export default function Login() {
   const [showResetPassword, setShowResetPassword] = useState(false)
   const [showResetConfirmPassword, setShowResetConfirmPassword] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
+  const [telegramLoading, setTelegramLoading] = useState(false)
   const [gsiError, setGsiError] = useState('')
   const [showDiagnostics, setShowDiagnostics] = useState(false)
   const inputRefs = useRef([])
   const navigatingRef = useRef(false)
+  const telegramHandledRef = useRef(false)
   const googleButtonRef = useRef(null)
   const googleRenderedElement = useRef(null)
   const rememberMeRef = useRef(rememberMe)
 
-  const { setAuth, isAuthenticated, loading: authLoading } = useAuth()
+  const { setAuth, completeCookieAuth, isAuthenticated, loading: authLoading } = useAuth()
   const navigate = useNavigate()
   const from = location.state?.from || '/admin/dashboard'
 
@@ -243,12 +262,42 @@ export default function Login() {
   }, [urlResetToken])
 
   useEffect(() => {
-    if (authLoading || urlResetToken) return
+    if (urlTelegramError) {
+      setTelegramLoading(false)
+      setStatusSuccess('')
+      setError(TELEGRAM_ERROR_MESSAGES[urlTelegramError] || TELEGRAM_ERROR_MESSAGES.auth_failed)
+      navigate('/login', { replace: true })
+      return
+    }
+    if (urlTelegramStatus === 'success' && !telegramHandledRef.current) {
+      telegramHandledRef.current = true
+      setError('')
+      setTelegramLoading(true)
+      completeCookieAuth()
+        .then((authenticatedUser) => {
+          if (authenticatedUser?.email) {
+            saveRememberMePreference(authenticatedUser.email, rememberMeRef.current)
+          }
+          navigatingRef.current = true
+          navigate(from, { replace: true })
+        })
+        .catch(() => {
+          setError('Telegram login succeeded, but your secure session could not be verified. Check cookie settings and try again.')
+          navigate('/login', { replace: true })
+        })
+        .finally(() => {
+          setTelegramLoading(false)
+        })
+    }
+  }, [urlTelegramError, urlTelegramStatus, completeCookieAuth, navigate, from])
+
+  useEffect(() => {
+    if (authLoading || urlResetToken || urlTelegramStatus === 'success' || urlTelegramError) return
     if (isAuthenticated && !navigatingRef.current) {
       navigatingRef.current = true
       navigate(from, { replace: true })
     }
-  }, [isAuthenticated, navigate, from, authLoading, urlResetToken])
+  }, [isAuthenticated, navigate, from, authLoading, urlResetToken, urlTelegramStatus, urlTelegramError])
 
   useEffect(() => {
     rememberMeRef.current = rememberMe
@@ -330,7 +379,7 @@ export default function Login() {
           callback: handleGoogleCredentialResponse,
           use_fedcm_for_prompt: true,
         })
-        const buttonWidth = Math.min(380, Math.max(220, Math.round(element.offsetWidth || 340)))
+        const buttonWidth = Math.min(380, Math.max(165, Math.round(element.offsetWidth || 180)))
         window.google.accounts.id.renderButton(element, {
           theme: 'outline',
           size: 'large',
@@ -633,6 +682,15 @@ export default function Login() {
   function handleRememberMeChange(checked) {
     setRememberMe(checked)
     saveRememberMePreference(email, checked)
+  }
+
+  function handleTelegramLogin() {
+    setError('')
+    setStatusSuccess('')
+    setTelegramLoading(true)
+    const base = (api.defaults.baseURL || '/api').replace(/\/+$/, '')
+    const rememberParam = rememberMeRef.current ? 'true' : 'false'
+    window.location.assign(`${base}/auth/telegram/login?rememberMe=${rememberParam}`)
   }
 
   const inputBaseClass = isDark
@@ -949,14 +1007,14 @@ export default function Login() {
                     )}
                   </motion.button>
 
-                  {GOOGLE_CLIENT_ID && (
-                    <>
-                      <div className="flex items-center gap-3 my-3.5">
-                        <div className={`flex-1 h-px ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
-                        <span className={`text-[11px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>or continue with</span>
-                        <div className={`flex-1 h-px ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
-                      </div>
+                  <div className="flex items-center gap-3 my-3.5">
+                    <div className={`flex-1 h-px ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
+                    <span className={`text-[11px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>or continue with</span>
+                    <div className={`flex-1 h-px ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
+                  </div>
 
+                  <div className={`grid gap-2.5 ${GOOGLE_CLIENT_ID ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
+                    {GOOGLE_CLIENT_ID && (
                       <div className="relative w-full min-h-[40px] rounded-xl overflow-hidden">
                         {!gsiError && (
                           <div
@@ -986,6 +1044,36 @@ export default function Login() {
                           </button>
                         )}
                       </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleTelegramLogin}
+                      disabled={telegramLoading || loading || googleLoading}
+                      className={`w-full min-h-[40px] px-3.5 py-2 rounded-xl border text-xs sm:text-[13px] font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-60 ${
+                        isDark
+                          ? 'bg-[#1c93e3] hover:bg-[#229ED9] border-sky-400/30 text-white shadow-[0_6px_18px_-6px_rgba(34,158,217,0.65)]'
+                          : 'bg-[#229ED9] hover:bg-[#1b8cc4] border-sky-600/20 text-white shadow-sm'
+                      }`}
+                    >
+                      {telegramLoading ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                          <span>Connecting to Telegram...</span>
+                        </>
+                      ) : (
+                        <>
+                          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z" />
+                          </svg>
+                          <span>Continue with Telegram</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {GOOGLE_CLIENT_ID && (
+                    <>
 
                       <div className="mt-3">
                         <button

@@ -25,6 +25,7 @@ const actionStyles = {
   ACCOUNT_DISABLED: 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400',
   ACCOUNT_ENABLED: 'bg-teal-50 dark:bg-teal-900/20 text-teal-700 dark:text-teal-400',
   GOOGLE_LOGIN: 'bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400',
+  TELEGRAM_LOGIN: 'bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-400',
   PUBLISH: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400',
   UNPUBLISH: 'bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400',
   ARCHIVE: 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
