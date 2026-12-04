@@ -1212,3 +1212,48 @@ html.theme-transitioning * {
   }
 }
 
+/* ── Admin Login 3D Auto-Rotating Brand Cube ───────────────── */
+@keyframes loginCubeRotate {
+  0% {
+    transform: rotateX(-8deg) rotateY(0deg);
+  }
+  25% {
+    transform: rotateX(8deg) rotateY(90deg);
+  }
+  50% {
+    transform: rotateX(-8deg) rotateY(180deg);
+  }
+  75% {
+    transform: rotateX(8deg) rotateY(270deg);
+  }
+  100% {
+    transform: rotateX(-8deg) rotateY(360deg);
+  }
+}
+
+.login-cube-scene {
+  perspective: 1100px;
+}
+
+.login-cube {
+  transform-style: preserve-3d;
+  animation: loginCubeRotate 18s linear infinite;
+  will-change: transform;
+}
+
+.login-cube-scene:hover .login-cube {
+  animation-play-state: paused;
+}
+
+.login-cube-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-cube {
+    animation: none;
+    transform: rotateX(-6deg) rotateY(-14deg);
+  }
+}
+
