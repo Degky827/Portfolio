@@ -1,0 +1,176 @@
+const axios = require('axios')
+const config = require('../../infrastructure/config')
+
+const TELEGRAM_API_BASE = 'https://api.telegram.org'
+const DEFAULT_TIMEOUT_MS = 5000
+const MAX_RETRIES = 2
+
+function escapeTelegramHtml(value) {
+  return String(value ?? '').replace(/[&<>]/g, (ch) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+  })[ch])
+}
+
+function formatTimestamp(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date)
+  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString()
+}
+
+function getBotCredentials(chatIdOverride) {
+  const token = config.telegramBotToken
+  const chatId = String(chatIdOverride || config.adminTelegramId || '').trim()
+  const missing = []
+  if (!token) missing.push('TELEGRAM_BOT_TOKEN')
+  if (!chatId) missing.push('ADMIN_TELEGRAM_ID')
+  return { token, chatId, missing }
+}
+
+function isRetryableError(err) {
+  const status = err?.response?.status
+  if (status === 429 || (status >= 500 && status < 600)) return true
+  const code = err?.code
+  return ['ECONNABORTED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN'].includes(code)
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function sendTelegramMessage(text, { chatId, parseMode = 'HTML', disableWebPagePreview = true } = {}) {
+  const { token, chatId: resolvedChatId, missing } = getBotCredentials(chatId)
+  if (missing.length > 0) {
+    console.warn(`[telegram-bot] Notification skipped. Missing env: ${missing.join(', ')}`)
+    return { sent: false, reason: 'missing_configuration', missing }
+  }
+
+  const endpoint = `${TELEGRAM_API_BASE}/bot${token}/sendMessage`
+  const payload = {
+    chat_id: resolvedChatId,
+    text: String(text || '').slice(0, 4096),
+    parse_mode: parseMode,
+    disable_web_page_preview: disableWebPagePreview,
+  }
+
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+    try {
+      const response = await axios.post(endpoint, payload, { timeout: DEFAULT_TIMEOUT_MS })
+      if (response?.data?.ok) {
+        return { sent: true, messageId: response.data.result?.message_id || null }
+      }
+      return { sent: false, reason: response?.data?.description || 'telegram_api_rejected' }
+    } catch (err) {
+      const status = err?.response?.status
+      const description = err?.response?.data?.description || err?.message || 'request_failed'
+      const retryable = attempt < MAX_RETRIES && isRetryableError(err)
+
+      if (retryable) {
+        const retryAfterSec = Number(err?.response?.data?.parameters?.retry_after || 0)
+        const delayMs = retryAfterSec > 0 ? Math.min(retryAfterSec * 1000, 1500) : 250 * (attempt + 1)
+        await sleep(delayMs)
+        continue
+      }
+
+      // Note: never log endpoint URL containing bot token
+      if (status === 403 || /chat not found|bot was blocked/i.test(description)) {
+        console.warn('[telegram-bot] Cannot message admin yet — administrator must start the bot with /start.')
+      } else {
+        console.error('[telegram-bot] Failed to send Telegram message:', { status: status || null, reason: description })
+      }
+      return { sent: false, status: status || null, reason: description }
+    }
+  }
+
+  return { sent: false, reason: 'max_retries_exceeded' }
+}
+
+function isProjectInquirySubmission({ subject = '', message = '' } = {}) {
+  return /\b(project|hire|hiring|freelance|proposal|quote|build|website|web app|mobile app|collaboration|partnership|inquiry|budget|timeline)\b/i.test(
+    `${subject} ${message}`,
+  )
+}
+
+async function notifyContactSubmission({ name = 'Visitor', subject = '', message = '', createdAt, isProjectInquiry } = {}) {
+  const projectInquiry = typeof isProjectInquiry === 'boolean'
+    ? isProjectInquiry
+    : isProjectInquirySubmission({ subject, message })
+  const eventType = projectInquiry ? 'PROJECT_INQUIRY' : 'CONTACT_SUBMISSION'
+  const header = projectInquiry ? 'New Project Inquiry' : 'New Contact Form Submission'
+  const preview = String(message || '').trim().slice(0, 350)
+  const lines = [
+    `<b>${header}</b>`,
+    `<b>Event:</b> <code>${eventType}</code>`,
+    `<b>From:</b> ${escapeTelegramHtml(name)}`,
+    subject ? `<b>Subject:</b> ${escapeTelegramHtml(subject)}` : null,
+    preview ? `<b>Message:</b> ${escapeTelegramHtml(preview)}${String(message || '').length > 350 ? '...' : ''}` : null,
+    `<b>Time:</b> ${escapeTelegramHtml(formatTimestamp(createdAt))}`,
+  ].filter(Boolean)
+
+  return sendTelegramMessage(lines.join('\n'))
+}
+
+async function notifyProjectInquiry(details) {
+  return notifyContactSubmission({ ...details, isProjectInquiry: true })
+}
+
+async function notifyAdminLogin({ method = 'unknown', displayName = '', telegramUsername = '', ipAddress = '', timestamp } = {}) {
+  const lines = [
+    '<b>Admin Sign-In</b>',
+    '<b>Event:</b> <code>ADMIN_LOGIN_SUCCESS</code>',
+    `<b>Method:</b> ${escapeTelegramHtml(String(method).toUpperCase())}`,
+    displayName ? `<b>Admin:</b> ${escapeTelegramHtml(displayName)}` : null,
+    telegramUsername ? `<b>Telegram:</b> @${escapeTelegramHtml(String(telegramUsername).replace(/^@/, ''))}` : null,
+    ipAddress ? `<b>IP:</b> <code>${escapeTelegramHtml(ipAddress)}</code>` : null,
+    `<b>Time:</b> ${escapeTelegramHtml(formatTimestamp(timestamp))}`,
+  ].filter(Boolean)
+
+  return sendTelegramMessage(lines.join('\n'))
+}
+
+async function notifyUnauthorizedTelegramAttempt({ telegramId = '', username = '', name = '', reason = 'unauthorized_telegram_id', ipAddress = '', timestamp } = {}) {
+  const lines = [
+    '<b>Security Alert: Unauthorized Telegram Login</b>',
+    '<b>Event:</b> <code>UNAUTHORIZED_TELEGRAM_LOGIN</code>',
+    `<b>Reason:</b> ${escapeTelegramHtml(reason)}`,
+    telegramId ? `<b>Telegram ID:</b> <code>${escapeTelegramHtml(telegramId)}</code>` : null,
+    username ? `<b>Username:</b> @${escapeTelegramHtml(String(username).replace(/^@/, ''))}` : null,
+    name ? `<b>Name:</b> ${escapeTelegramHtml(name)}` : null,
+    ipAddress ? `<b>IP:</b> <code>${escapeTelegramHtml(ipAddress)}</code>` : null,
+    `<b>Time:</b> ${escapeTelegramHtml(formatTimestamp(timestamp))}`,
+  ].filter(Boolean)
+
+  return sendTelegramMessage(lines.join('\n'))
+}
+
+function sanitizeErrorSummary(raw) {
+  return String(raw || 'Unexpected backend error')
+    .replace(/bot[0-9]+:[A-Za-z0-9_-]+/gi, '[REDACTED_BOT_TOKEN]')
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
+    .slice(0, 300)
+}
+
+async function notifyBackendError({ source = 'backend', message = '', statusCode, path = '', timestamp } = {}) {
+  const lines = [
+    '<b>Backend Error Alert</b>',
+    '<b>Event:</b> <code>BACKEND_ERROR</code>',
+    `<b>Source:</b> ${escapeTelegramHtml(source)}`,
+    statusCode ? `<b>Status:</b> ${escapeTelegramHtml(statusCode)}` : null,
+    path ? `<b>Path:</b> <code>${escapeTelegramHtml(path)}</code>` : null,
+    message ? `<b>Detail:</b> ${escapeTelegramHtml(sanitizeErrorSummary(message))}` : null,
+    `<b>Time:</b> ${escapeTelegramHtml(formatTimestamp(timestamp))}`,
+  ].filter(Boolean)
+
+  return sendTelegramMessage(lines.join('\n'))
+}
+
+module.exports = {
+  sendTelegramMessage,
+  notifyContactSubmission,
+  notifyProjectInquiry,
+  notifyAdminLogin,
+  notifyUnauthorizedTelegramAttempt,
+  notifyBackendError,
+  isProjectInquirySubmission,
+  escapeTelegramHtml,
+}
