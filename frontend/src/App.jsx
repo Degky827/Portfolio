@@ -142,6 +142,7 @@ function App() {
         <Suspense fallback={layoutSpinner}>
           <Routes>
             <Route path="/login" element={pageElement('Login', <LoginPage />)} />
+            <Route path="/reset-password" element={pageElement('Reset Password', <LoginPage />)} />
             <Route path="/admin/*" element={pageElement('Administration', <AdminRoutes />)} />
             <Route element={<PublicLayout />}>
               <Route path="/" element={pageElement('Home', <HomePage />)} />

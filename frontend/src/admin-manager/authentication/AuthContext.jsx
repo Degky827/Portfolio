@@ -12,24 +12,36 @@ const AUTH_FLAG = 'opencode_auth'
 
 const AuthContext = createContext(null)
 
+function readStoredAuthItem(key) {
+  return localStorage.getItem(key) ?? sessionStorage.getItem(key)
+}
+
+function getActiveAuthStorage() {
+  if (sessionStorage.getItem(AUTH_FLAG) === 'true') return sessionStorage
+  return localStorage
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      const saved = localStorage.getItem('user')
+      const saved = readStoredAuthItem('user')
       return saved ? JSON.parse(saved) : null
     } catch {
       return null
     }
   })
 
-  const [token, setToken] = useState(() => localStorage.getItem('token'))
-  const [cookieAuth, setCookieAuth] = useState(() => localStorage.getItem(AUTH_FLAG) === 'true')
+  const [token, setToken] = useState(() => readStoredAuthItem('token'))
+  const [cookieAuth, setCookieAuth] = useState(() => readStoredAuthItem(AUTH_FLAG) === 'true')
   const [loading, setLoading] = useState(true)
 
   const clearAuth = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('user')
     localStorage.removeItem(AUTH_FLAG)
+    sessionStorage.removeItem('token')
+    sessionStorage.removeItem('user')
+    sessionStorage.removeItem(AUTH_FLAG)
     clearStoredAccessToken()
     clearStoredRefreshToken()
     setToken(null)
@@ -46,7 +58,7 @@ export function AuthProvider({ children }) {
           ? 'passwordChangeRequired'
           : 'twoFactorSetupRequired'
         const updated = { ...previous, [field]: true }
-        localStorage.setItem('user', JSON.stringify(updated))
+        getActiveAuthStorage().setItem('user', JSON.stringify(updated))
         return updated
       })
     }
@@ -71,7 +83,7 @@ export function AuthProvider({ children }) {
         const res = await api.get('/auth/me', { timeout: 15000 })
         if (cancelled) return
         if (res.data.success && res.data.user) {
-          localStorage.setItem('user', JSON.stringify(res.data.user))
+          getActiveAuthStorage().setItem('user', JSON.stringify(res.data.user))
           setUser(res.data.user)
           setCookieAuth(true)
         } else {
@@ -95,9 +107,16 @@ export function AuthProvider({ children }) {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const setAuth = useCallback(({ user: newUser, accessToken, refreshToken, rememberMe = true }) => {
-    localStorage.setItem('token', 'cookie')
-    localStorage.setItem('user', JSON.stringify(newUser))
-    localStorage.setItem(AUTH_FLAG, 'true')
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    localStorage.removeItem(AUTH_FLAG)
+    sessionStorage.removeItem('token')
+    sessionStorage.removeItem('user')
+    sessionStorage.removeItem(AUTH_FLAG)
+    const storage = rememberMe ? localStorage : sessionStorage
+    storage.setItem('token', 'cookie')
+    storage.setItem('user', JSON.stringify(newUser))
+    storage.setItem(AUTH_FLAG, 'true')
     storeAccessToken(accessToken, rememberMe)
     storeRefreshToken(refreshToken, rememberMe)
     setToken('cookie')
@@ -106,7 +125,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const setUserData = useCallback((newUser) => {
-    localStorage.setItem('user', JSON.stringify(newUser))
+    getActiveAuthStorage().setItem('user', JSON.stringify(newUser))
     setUser(newUser)
   }, [])
 

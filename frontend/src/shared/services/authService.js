@@ -44,6 +44,16 @@ export async function disable2FA({ currentPassword, totpCode }) {
   return data
 }
 
+export async function forgotPassword(email) {
+  const { data } = await api.post('/auth/forgot-password', { email })
+  return data
+}
+
+export async function resetPassword(token, password) {
+  const { data } = await api.post('/auth/reset-password', { token, password })
+  return data
+}
+
 export async function googleAuth(idToken, rememberMe = true) {
   const rid = ++requestId
   console.log(`[authService:${rid}] Sending Google auth request (token length: ${idToken.length})`)

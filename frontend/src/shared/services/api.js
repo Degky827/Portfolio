@@ -27,6 +27,26 @@ let csrfToken = null
 let csrfPromise = null
 const REFRESH_TOKEN_KEY = 'refreshToken'
 const ACCESS_TOKEN_KEY = 'accessToken'
+const REMEMBERED_EMAIL_KEY = 'rememberedAdminEmail'
+const REMEMBER_ME_PREF_KEY = 'rememberMePref'
+
+export function getRememberedEmail() {
+  return localStorage.getItem(REMEMBERED_EMAIL_KEY) || ''
+}
+
+export function getRememberMePreference() {
+  const saved = localStorage.getItem(REMEMBER_ME_PREF_KEY)
+  return saved === null ? true : saved === 'true'
+}
+
+export function saveRememberMePreference(email, rememberMe) {
+  localStorage.setItem(REMEMBER_ME_PREF_KEY, String(Boolean(rememberMe)))
+  if (rememberMe && typeof email === 'string' && email.trim()) {
+    localStorage.setItem(REMEMBERED_EMAIL_KEY, email.trim())
+  } else if (!rememberMe) {
+    localStorage.removeItem(REMEMBERED_EMAIL_KEY)
+  }
+}
 
 export function getStoredAccessToken() {
   return localStorage.getItem(ACCESS_TOKEN_KEY) || sessionStorage.getItem(ACCESS_TOKEN_KEY)
@@ -108,9 +128,17 @@ const PUBLIC_CSRF_SKIP_PATHS = [
   '/auth/google',
   '/auth/refresh',
   '/auth/logout',
+  '/auth/forgot-password',
+  '/auth/reset-password',
 ]
 
-const AUTH_CREDENTIAL_PATHS = ['/auth/login', '/auth/google', '/auth/refresh']
+const AUTH_CREDENTIAL_PATHS = [
+  '/auth/login',
+  '/auth/google',
+  '/auth/refresh',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+]
 
 api.interceptors.request.use(async (config) => {
   const unsafeMethods = ['post', 'put', 'patch', 'delete']
