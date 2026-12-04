@@ -254,6 +254,45 @@ export function getMediaUrl(url) {
   return trimmed
 }
 
+export function getDocumentUrl(url, { download = false, filename = '' } = {}) {
+  if (!url || typeof url !== 'string') return ''
+  const trimmed = url.trim()
+  if (!trimmed) return ''
+  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return trimmed
+
+  const apiBase = api.defaults.baseURL.replace(/\/+$/, '')
+  let normalizedUrl = trimmed
+  const localBackendMatch = trimmed.match(/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(\/(?:uploads|minio)\/.*)$/i)
+  if (localBackendMatch) {
+    normalizedUrl = localBackendMatch[1]
+  } else if (/^\/?(uploads|minio)\//i.test(trimmed)) {
+    normalizedUrl = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
+  }
+
+  const isOwnedCloud = normalizedUrl.includes('cloudinary.com')
+  const isLocalOrMinio = normalizedUrl.startsWith('/uploads/') || normalizedUrl.startsWith('/minio/')
+
+  if (isOwnedCloud || isLocalOrMinio) {
+    const params = new URLSearchParams({ url: normalizedUrl })
+    if (download) params.set('download', '1')
+    if (filename) params.set('filename', filename)
+    return `${apiBase}/media/proxy?${params.toString()}`
+  }
+
+  return getMediaUrl(trimmed)
+}
+
+export function getCertificateFileUrl(cert, { download = false } = {}) {
+  if (!cert) return ''
+  const target = cert.fileUrl || cert.imageUrl || ''
+  if (!target) return ''
+  if (cert._id) {
+    const apiBase = api.defaults.baseURL.replace(/\/+$/, '')
+    return `${apiBase}/certificates/${cert._id}/file${download ? '?download=1' : ''}`
+  }
+  return getDocumentUrl(target, { download, filename: cert.fileName || '' })
+}
+
 export async function logPortfolioVisit({ viewerName = 'Anonymous', page = '/', referrer = '', visitorId = '', src } = {}) {
   try {
     await api.post('/analytics/log-visit', 

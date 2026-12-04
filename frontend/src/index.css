@@ -168,14 +168,26 @@
   --accent-cv: #38bdf8;
 }
 
-body {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  transition: background-color 300ms ease, color 300ms ease;
-  overflow-x: hidden;
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer base {
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    transition: background-color 300ms ease, color 300ms ease;
+    overflow-x: hidden;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  p, span, li, label, td, th, dt, dd, figcaption, blockquote {
+    color: inherit;
+  }
 }
 
 /* GPU-accelerated transforms for scroll effects */
@@ -218,15 +230,7 @@ html {
   }
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
-p, span, li, label, td, th, dt, dd, figcaption, blockquote {
-  color: inherit;
-}
+/* Base typography moved inside @layer base above so Tailwind v4 utility colors override properly */
 
 /* ── Card Hover System ───────────────────────────── */
 .card-hover {

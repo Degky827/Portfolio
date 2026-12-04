@@ -21,6 +21,7 @@ import {
 import Certificate3DBrain from './Certificate3DBrain'
 import GuillocheWaves from '../ui/GuillocheWaves'
 import { getCertificates, getCertificateSettings } from '../../../shared/services/certificateService'
+import { getMediaUrl, getCertificateFileUrl } from '../../../shared/services/api'
 import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 import FormattedText from '../../../shared/components/FormattedText'
 
@@ -193,7 +194,7 @@ const CredentialIcon = ({ type, imageUrl, color }) => {
   if (imageUrl) {
     return (
       <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden shadow-md border border-slate-300 dark:border-slate-700 shrink-0 bg-slate-900">
-        <img src={imageUrl} alt="" className="w-full h-full object-cover" />
+        <img src={getMediaUrl(imageUrl)} alt="" className="w-full h-full object-cover" />
       </div>
     )
   }
@@ -856,7 +857,7 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
               {/* Space is the Uploaded Image (or Solid Slate Canvas) */}
               {currentAutoCert.imageUrl ? (
                 <img
-                  src={currentAutoCert.imageUrl}
+                  src={getMediaUrl(currentAutoCert.imageUrl)}
                   alt={currentAutoCert.title}
                   className="w-full h-full object-cover select-none transition-transform duration-700 group-hover:scale-105"
                 />
@@ -866,10 +867,13 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
                 </div>
               )}
 
-              {/* Center Certificate Name Overriding the Image (Solid Dark Glass Badge) */}
+              {/* Center Certificate Name Overriding the Image (High-Contrast Dark Glass Badge) */}
               <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center z-10 pointer-events-none">
-                <div className="bg-black/75 px-3 py-1.5 rounded-xl border border-white/20 shadow-xl max-w-[92%] transition-transform duration-300 group-hover:scale-105">
-                  <h3 className="text-xs sm:text-sm font-black text-white tracking-tight leading-tight line-clamp-2">
+                <div className="bg-slate-950/90 px-3.5 py-2 rounded-xl border border-white/25 shadow-xl max-w-[92%] transition-transform duration-300 group-hover:scale-105">
+                  <h3
+                    className="text-xs sm:text-sm font-black !text-white tracking-tight leading-tight line-clamp-2"
+                    style={{ color: '#ffffff' }}
+                  >
                     {currentAutoCert.title}
                   </h3>
                 </div>
@@ -877,7 +881,10 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
 
               {/* Hover Overlay: Darkens and shows solid "View Details" button */}
               <div className="absolute inset-0 bg-slate-950/85 opacity-0 group-hover:opacity-100 transition-all duration-300 flex flex-col items-center justify-center z-20 p-2">
-                <h4 className="text-xs font-black text-white text-center mb-1 line-clamp-1">
+                <h4
+                  className="text-xs font-black !text-white text-center mb-1 line-clamp-1"
+                  style={{ color: '#ffffff' }}
+                >
                   {currentAutoCert.title}
                 </h4>
                 <button
@@ -977,13 +984,13 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
               {selectedCert.imageUrl && (
                 <div className="mb-4 rounded-2xl overflow-hidden border-2 border-slate-300 dark:border-slate-700 bg-slate-950 flex flex-col items-center justify-center shadow-lg relative group">
                   <img
-                    src={selectedCert.imageUrl}
+                    src={getMediaUrl(selectedCert.imageUrl)}
                     alt={selectedCert.title}
                     className="max-h-64 w-full object-contain select-none"
                   />
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                     <a
-                      href={selectedCert.imageUrl}
+                      href={getMediaUrl(selectedCert.imageUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="px-3 py-1.5 rounded-lg bg-white text-slate-900 text-xs font-bold flex items-center gap-1.5 shadow-md"
@@ -997,13 +1004,13 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
 
               {/* Prominent Uploaded Certificate Document (PDF or Files) */}
               {selectedCert.fileUrl && (
-                <div className="mb-4 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex items-center justify-between gap-3 shadow-sm">
-                  <div className="flex items-center gap-3">
+                <div className="mb-4 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
                       <FileText size={20} />
                     </div>
-                    <div>
-                      <h5 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                    <div className="min-w-0">
+                      <h5 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight truncate">
                         {selectedCert.fileName || 'Official Certificate Document (PDF)'}
                       </h5>
                       <p className="text-[10px] text-slate-600 dark:text-slate-300">
@@ -1011,15 +1018,25 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
                       </p>
                     </div>
                   </div>
-                  <a
-                    href={selectedCert.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 shadow-sm shrink-0 transition-colors"
-                  >
-                    <Download size={13} />
-                    <span>View / Download</span>
-                  </a>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href={getCertificateFileUrl(selectedCert, { download: false })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-1.5 shadow-xs transition-colors"
+                    >
+                      <Eye size={13} />
+                      <span>View</span>
+                    </a>
+                    <a
+                      href={getCertificateFileUrl(selectedCert, { download: true })}
+                      download={selectedCert.fileName || `${selectedCert.title || 'certificate'}.pdf`}
+                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 shadow-sm transition-colors"
+                    >
+                      <Download size={13} />
+                      <span>Download</span>
+                    </a>
+                  </div>
                 </div>
               )}
 

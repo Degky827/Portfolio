@@ -5,6 +5,7 @@ import { Menu, X, ChevronRight, Sun, Moon, FileText } from 'lucide-react'
 import { useSiteSettings } from '../../shared/context/SiteSettingsContext'
 import Logo from '../../shared/components/Logo'
 import { getNavigation, getNavbarSettings } from '../../shared/services/navigationService'
+import { getDocumentUrl } from '../../shared/services/api'
 import { useSocketRefresh } from '../../shared/hooks/useSocketRefresh'
 import { resolveNavPath, isNavPathActive } from '../shared/navUtils'
 
@@ -576,9 +577,10 @@ export default function Navbar({ darkMode, onToggleDark }) {
           {ns?.resumeEnabled !== false && (
             ns?.resumeFileUrl ? (
               <a
-                href={ns.resumeFileUrl}
+                href={getDocumentUrl(ns.resumeFileUrl, { download: true, filename: 'CV_Resume.pdf' })}
                 target="_blank"
                 rel="noopener noreferrer"
+                download="CV_Resume.pdf"
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-semibold transition-all duration-200 cursor-pointer shadow-sm text-white"
                 style={{
                   backgroundColor: ns?.resumeBgColor || '#0284c7',
@@ -642,9 +644,10 @@ export default function Navbar({ darkMode, onToggleDark }) {
           {ns?.resumeEnabled !== false && (
             ns?.resumeFileUrl ? (
               <a
-                href={ns.resumeFileUrl}
+                href={getDocumentUrl(ns.resumeFileUrl, { download: true, filename: 'CV_Resume.pdf' })}
                 target="_blank"
                 rel="noopener noreferrer"
+                download="CV_Resume.pdf"
                 className="h-9 px-2.5 flex items-center gap-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-white"
                 style={{ backgroundColor: ns?.resumeBgColor || '#0284c7' }}
                 aria-label={ns?.resumeText || 'Download CV'}
@@ -778,9 +781,10 @@ export default function Navbar({ darkMode, onToggleDark }) {
                 {ns?.resumeEnabled !== false && (
                   ns?.resumeFileUrl ? (
                     <a
-                      href={ns.resumeFileUrl}
+                      href={getDocumentUrl(ns.resumeFileUrl, { download: true, filename: 'CV_Resume.pdf' })}
                       target="_blank"
                       rel="noopener noreferrer"
+                      download="CV_Resume.pdf"
                       className="text-xl font-bold transition-all flex items-center justify-between group font-sans tracking-tight mt-2 cursor-pointer"
                       style={{ color: linkTextColor }}
                       onClick={() => setIsOpen(false)}

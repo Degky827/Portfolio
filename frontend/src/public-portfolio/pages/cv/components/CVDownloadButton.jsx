@@ -20,7 +20,7 @@ export default function CVDownloadButton({ targetRef, name, showDownload = true,
 
     const printWindow = window.open('', '_blank', 'width=1024,height=768')
     if (!printWindow) {
-      alert('Pop-up blocked. Please allow pop-ups for this site.')
+      window.print()
       return
     }
 
