@@ -45,6 +45,8 @@ const testimonialRoutes = require('./public/testimonials/testimonials.routes')
 const experienceRoutes = require('./public/experience/experience.routes')
 const cvRoutes = require('./public/cv/cv.routes')
 const certificateRoutes = require('./public/certificates/certificate.routes')
+const telegramBotRoutes = require('./infrastructure/telegram/telegramBot.routes')
+const { notifyBackendError } = require('./infrastructure/telegram/telegramBot.service')
 
 const app = express()
 
@@ -83,6 +85,7 @@ app.use(helmet({
 const allowedOrigins = [...new Set([
   ...config.corsOrigins,
   config.frontendUrl,
+  config.renderExternalUrl,
   ...(config.nodeEnv !== 'production'
     ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://[::1]:5173', 'http://localhost:3000']
     : []),
@@ -164,6 +167,7 @@ app.use('/api/testimonials', testimonialRoutes)
 app.use('/api/experiences', experienceRoutes)
 app.use('/api/cv', cvRoutes)
 app.use('/api/certificates', certificateRoutes)
+app.use('/api/telegram', telegramBotRoutes)
 
 app.use('/uploads', express.static('uploads'))
 
@@ -216,7 +220,7 @@ app.use((_req, res) => {
   res.status(404).json({ error: 'Route not found' })
 })
 
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   console.error('[server] Unhandled error:', err)
   if (err.type === 'entity.too.large') {
     return res.status(413).json({ success: false, message: 'Request body too large. Max 10MB allowed.' })
@@ -227,7 +231,16 @@ app.use((err, _req, res, _next) => {
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({ success: false, message: 'File exceeds size limit.' })
   }
-  res.status(err.status || 500).json({ success: false, message: 'Internal server error', error: process.env.NODE_ENV === 'development' ? err.message : undefined })
+  const statusCode = err.status || 500
+  if (statusCode >= 500) {
+    notifyBackendError({
+      source: 'server.errorHandler',
+      message: err.message || 'Unhandled server error',
+      statusCode,
+      path: req?.originalUrl || '',
+    }).catch(() => {})
+  }
+  res.status(statusCode).json({ success: false, message: 'Internal server error', error: process.env.NODE_ENV === 'development' ? err.message : undefined })
 })
 
 async function start() {

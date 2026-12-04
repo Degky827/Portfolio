@@ -1,7 +1,10 @@
-jest.mock('../../../shared/models/Message', () => ({ findById: jest.fn() }))
+jest.mock('../../../shared/models/Message', () => ({ findById: jest.fn(), create: jest.fn() }))
 jest.mock('../../../infrastructure/socket', () => ({ emitToAdmin: jest.fn() }))
 jest.mock('../../../shared/utilities/auditLogger', () => ({ auditLog: jest.fn(async () => {}) }))
-jest.mock('../../../admin/notifications/notifications.controller', () => ({ createNotification: jest.fn() }))
+jest.mock('../../../admin/notifications/notifications.controller', () => ({ createNotification: jest.fn(async () => {}) }))
+jest.mock('../../../infrastructure/telegram/telegramBot.service', () => ({
+  notifyContactSubmission: jest.fn(async () => ({ sent: true })),
+}))
 jest.mock('../../../infrastructure/email/emailService', () => ({
   sendReplyEmail: jest.fn(),
   sendContactNotification: jest.fn(),
@@ -16,8 +19,9 @@ jest.mock('../../../infrastructure/email/emailService', () => ({
 
 const Message = require('../../../shared/models/Message')
 const { auditLog } = require('../../../shared/utilities/auditLogger')
-const { sendReplyEmail } = require('../../../infrastructure/email/emailService')
-const { replyToMessage } = require('../contact-messages.controller')
+const { sendReplyEmail, sendContactNotification } = require('../../../infrastructure/email/emailService')
+const { notifyContactSubmission } = require('../../../infrastructure/telegram/telegramBot.service')
+const { createMessage, replyToMessage } = require('../contact-messages.controller')
 
 function response() {
   return {
@@ -134,5 +138,34 @@ describe('admin contact replies', () => {
     expect(auditLog).toHaveBeenCalledWith(expect.objectContaining({
       details: { action: 'reply', emailSent: true },
     }))
+  })
+
+  it('completes contact form submission (HTTP 201) even when Telegram Bot API fails', async () => {
+    const savedMsg = {
+      _id: 'message-2',
+      name: 'Client',
+      email: 'client@example.com',
+      subject: 'New web app project inquiry',
+      message: 'We would like to hire you for a React + Node project.',
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      toJSON() { return { ...this } },
+    }
+    Message.create.mockResolvedValue(savedMsg)
+    sendContactNotification.mockResolvedValue({ sent: true })
+    notifyContactSubmission.mockRejectedValueOnce(new Error('Telegram timeout'))
+
+    const res = response()
+    await createMessage({
+      body: {
+        name: savedMsg.name,
+        email: savedMsg.email,
+        subject: savedMsg.subject,
+        message: savedMsg.message,
+      },
+    }, res)
+
+    expect(res.statusCode).toBe(201)
+    expect(res.body.success).toBe(true)
+    expect(notifyContactSubmission).toHaveBeenCalledTimes(1)
   })
 })

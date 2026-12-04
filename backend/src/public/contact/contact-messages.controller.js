@@ -3,6 +3,7 @@ const { emitToAdmin } = require('../../infrastructure/socket')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { createNotification } = require('../../admin/notifications/notifications.controller')
 const { sendReplyEmail, sendContactNotification, escapeHtml } = require('../../infrastructure/email/emailService')
+const { notifyContactSubmission } = require('../../infrastructure/telegram/telegramBot.service')
 
 function getReplyEmailErrorMessage(error, reason) {
   const response = String(error?.response || '')
@@ -116,6 +117,13 @@ async function createMessage(req, res) {
       emailResult = await sendContactNotification(newMessage.toJSON())
     } catch (emailErr) {
       console.error('[contact-messages] notification email error:', emailErr.message)
+    }
+
+    try {
+      const payload = typeof newMessage.toJSON === 'function' ? newMessage.toJSON() : newMessage
+      await notifyContactSubmission(payload)
+    } catch (telegramErr) {
+      console.error('[contact-messages] Telegram notification error:', telegramErr.message)
     }
 
     res.status(201).json({ success: true, message: newMessage, emailSent: emailResult.sent })
