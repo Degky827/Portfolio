@@ -6,11 +6,12 @@ import {
   Server, Smartphone, Network, Database, Cpu, Globe,
   Terminal, Zap, Sparkles, FolderPlus, Eye, EyeOff,
   ExternalLink, Upload, AlertCircle, ArrowUpRight,
-  TrendingUp, Award, Box, Scale,
+  TrendingUp, Award, Box, Scale, Image as ImageIcon,
 } from 'lucide-react'
 import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
+import MediaPicker from '../shared/MediaPicker'
 import RichTextarea from '../shared/RichTextarea'
 import AdminAIFillBar from '../shared/AdminAIFillBar'
 import { useAdminAIForm } from '../context/AdminContext'
@@ -138,6 +139,7 @@ export default function SkillsList() {
   // Uploading Icon
   const fileInputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false)
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type })
@@ -1148,6 +1150,15 @@ export default function SkillsList() {
                       )}
                       <span>Upload</span>
                     </button>
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => setMediaPickerOpen(true)}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <ImageIcon size={12} />
+                      <span>Media Library</span>
+                    </button>
                   </div>
                 </div>
 
@@ -1400,6 +1411,19 @@ export default function SkillsList() {
         loading={deleting}
         onConfirm={handleDeleteCategoryConfirm}
         onCancel={() => setDeleteCategoryTarget(null)}
+      />
+
+      {/* Media Library Picker */}
+      <MediaPicker
+        open={mediaPickerOpen}
+        fileType="image"
+        folder="skills-icons"
+        title="Select Skill Icon Image"
+        onClose={() => setMediaPickerOpen(false)}
+        onSelect={(url) => {
+          setSkillFormData((prev) => ({ ...prev, icon: url }))
+          setMediaPickerOpen(false)
+        }}
       />
 
       {/* ── Toast Notifications ── */}

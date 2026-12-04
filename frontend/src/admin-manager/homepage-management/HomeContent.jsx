@@ -9,6 +9,7 @@ import {
   CheckCircle2, AlertCircle, X, Check,
 } from 'lucide-react'
 import Toast from '../shared/Toast'
+import MediaPicker from '../shared/MediaPicker'
 import RichTextarea from '../shared/RichTextarea'
 import AdminAIFillBar from '../shared/AdminAIFillBar'
 import { useAdminAIForm } from '../context/AdminContext'
@@ -96,6 +97,7 @@ export default function HomeContent() {
   const [imageProgress, setImageProgress] = useState(0)
   const [videoUploading, setVideoUploading] = useState(false)
   const [videoProgress, setVideoProgress] = useState(0)
+  const [mediaPickerMode, setMediaPickerMode] = useState(null)
 
   const imageInputRef = useRef(null)
   const videoInputRef = useRef(null)
@@ -987,6 +989,15 @@ export default function HomeContent() {
                   </div>
                 </div>
 
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerMode('image')}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <ImageIcon size={15} />
+                  Choose Image From Media Library
+                </button>
+
                 {hero.monitorScreen?.imageUrl && (
                   <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -1076,6 +1087,15 @@ export default function HomeContent() {
                   </div>
                 </div>
 
+                <button
+                  type="button"
+                  onClick={() => setMediaPickerMode('video')}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <Video size={15} />
+                  Choose Video From Media Library
+                </button>
+
                 {hero.monitorScreen?.videoUrl && (
                   <div className="p-3 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -1146,6 +1166,19 @@ export default function HomeContent() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Media Library Picker */}
+      <MediaPicker
+        open={Boolean(mediaPickerMode)}
+        fileType={mediaPickerMode || 'image'}
+        folder="homepage"
+        title={mediaPickerMode === 'video' ? 'Select Monitor Video' : 'Select Monitor Image'}
+        onClose={() => setMediaPickerMode(null)}
+        onSelect={(url) => {
+          updateMonitorField(mediaPickerMode === 'video' ? 'videoUrl' : 'imageUrl', url)
+          setMediaPickerMode(null)
+        }}
+      />
 
       {/* Toast Notification */}
       {toast && (

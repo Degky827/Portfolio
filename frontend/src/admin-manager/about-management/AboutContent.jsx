@@ -8,6 +8,7 @@ import {
   Check, X, Plus, Trash2, CheckCircle2,
 } from 'lucide-react'
 import Toast from '../shared/Toast'
+import MediaPicker from '../shared/MediaPicker'
 import RichTextarea from '../shared/RichTextarea'
 import AdminAIFillBar from '../shared/AdminAIFillBar'
 import { useAdminAIForm } from '../context/AdminContext'
@@ -133,6 +134,7 @@ export default function AboutContent() {
   // Photo upload states
   const [photoUploading, setPhotoUploading] = useState(false)
   const [photoProgress, setPhotoProgress] = useState(0)
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false)
   const photoInputRef = useRef(null)
 
   const showToast = (message, type = 'success') => {
@@ -829,6 +831,15 @@ export default function AboutContent() {
                     )}
                   </div>
 
+                  <button
+                    type="button"
+                    onClick={() => setMediaPickerOpen(true)}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  >
+                    <ImageIcon size={15} />
+                    Choose From Media Library
+                  </button>
+
                   {/* Direct Image URL input */}
                   <div>
                     <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">
@@ -999,6 +1010,16 @@ export default function AboutContent() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Media Library Picker */}
+      <MediaPicker
+        open={mediaPickerOpen}
+        fileType="image"
+        folder="about"
+        title="Select Portrait Image"
+        onClose={() => setMediaPickerOpen(false)}
+        onSelect={(url) => updateField('profileImage', url)}
+      />
 
       {/* Toast Notification */}
       {toast && (

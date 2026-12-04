@@ -468,6 +468,9 @@ export default function NavigationManagement() {
       />
       <MediaPicker
         open={showResumePicker}
+        fileType=""
+        folder="cv"
+        title="Select Resume or Document"
         onClose={() => setShowResumePicker(false)}
         onSelect={(url) => {
           handleUpdateSetting('resumeFileUrl', url)

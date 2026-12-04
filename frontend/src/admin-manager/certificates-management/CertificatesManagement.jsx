@@ -11,6 +11,7 @@ import {
 import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
+import MediaPicker from '../shared/MediaPicker'
 import RichTextarea from '../shared/RichTextarea'
 import AdminAIFillBar from '../shared/AdminAIFillBar'
 import { useAdminAIForm } from '../context/AdminContext'
@@ -24,7 +25,7 @@ import {
   updateCertificateSettings,
 } from '../../shared/services/certificateService'
 import { uploadMedia } from '../../shared/services/mediaService'
-import { getMediaUrl } from '../../shared/services/api'
+import { getMediaUrl, getDocumentUrl, getCertificateFileUrl } from '../../shared/services/api'
 
 const COLOR_PRESETS = [
   { label: 'Cyan / Sky', value: '#0284c7' },
@@ -154,6 +155,7 @@ export default function CertificatesManagement() {
   // Upload State
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false)
   const fileInputRef = useRef(null)
 
   // Delete State
@@ -774,14 +776,33 @@ export default function CertificatesManagement() {
                           {/* Image Preview / File indicator */}
                           {cert.imageUrl ? (
                             <div className="w-full h-24 rounded-xl overflow-hidden bg-slate-900 mb-3 border border-slate-200 dark:border-slate-700">
-                              <img src={cert.imageUrl} alt="" className="w-full h-full object-cover" />
+                              <img src={getMediaUrl(cert.imageUrl)} alt="" className="w-full h-full object-cover" />
                             </div>
                           ) : cert.fileUrl ? (
-                            <div className="w-full h-16 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-center gap-2 px-3 mb-3">
-                              <FileText size={18} className="text-red-500 shrink-0" />
-                              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
-                                {cert.fileName || 'PDF Document Attached'}
-                              </span>
+                            <div className="w-full h-16 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-center justify-between gap-2 px-3 mb-3">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <FileText size={18} className="text-red-500 shrink-0" />
+                                <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
+                                  {cert.fileName || 'PDF Document Attached'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <a
+                                  href={getCertificateFileUrl(cert, { download: false })}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-blue-200 dark:border-slate-700 text-[10px] font-bold text-blue-600 dark:text-cyan-400 hover:bg-blue-100/50"
+                                >
+                                  View
+                                </a>
+                                <a
+                                  href={getCertificateFileUrl(cert, { download: true })}
+                                  download={cert.fileName || `${cert.title || 'certificate'}.pdf`}
+                                  className="px-2 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-bold hover:bg-blue-700"
+                                >
+                                  Download
+                                </a>
+                              </div>
                             </div>
                           ) : null}
 
@@ -1251,23 +1272,42 @@ export default function CertificatesManagement() {
 
                   {formData.imageUrl && (
                     <div className="w-full max-h-48 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-950 flex items-center justify-center">
-                      <img src={formData.imageUrl} alt="Uploaded" className="max-h-48 w-auto object-contain" />
+                      <img src={getMediaUrl(formData.imageUrl)} alt="Uploaded" className="max-h-48 w-auto object-contain" />
                     </div>
                   )}
 
                   {formData.fileUrl && !formData.imageUrl && (
-                    <div className="flex items-center gap-2 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800">
-                      <FileText size={20} className="text-red-500" />
-                      <div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white">
-                          {formData.fileName || 'Attached PDF Document'}
-                        </p>
-                        <p className="text-[10px] text-slate-500">PDF Document</p>
+                    <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FileText size={20} className="text-red-500 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {formData.fileName || 'Attached PDF Document'}
+                          </p>
+                          <p className="text-[10px] text-slate-500">PDF Document</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <a
+                          href={editingCert?._id ? getCertificateFileUrl({ ...editingCert, ...formData }, { download: false }) : getDocumentUrl(formData.fileUrl, { download: false, filename: formData.fileName })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-blue-200 dark:border-slate-700 text-[11px] font-bold text-blue-600 dark:text-cyan-400"
+                        >
+                          View
+                        </a>
+                        <a
+                          href={editingCert?._id ? getCertificateFileUrl({ ...editingCert, ...formData }, { download: true }) : getDocumentUrl(formData.fileUrl, { download: true, filename: formData.fileName })}
+                          download={formData.fileName || 'certificate.pdf'}
+                          className="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[11px] font-bold"
+                        >
+                          Download
+                        </a>
                       </div>
                     </div>
                   )}
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -1292,6 +1332,15 @@ export default function CertificatesManagement() {
                           <span>Choose Certificate File (Image / PDF)</span>
                         </>
                       )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => setMediaPickerOpen(true)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600 flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
+                    >
+                      <ImageIcon size={13} />
+                      <span>Choose From Media Library</span>
                     </button>
                   </div>
                 </div>
@@ -1361,6 +1410,30 @@ export default function CertificatesManagement() {
         loading={deleting}
         onConfirm={() => handleDeleteCategory(deleteCategoryTarget)}
         onCancel={() => setDeleteCategoryTarget(null)}
+      />
+
+      {/* Media Library Picker */}
+      <MediaPicker
+        open={mediaPickerOpen}
+        fileType=""
+        folder="certificates"
+        title="Select Certificate File"
+        onClose={() => setMediaPickerOpen(false)}
+        onSelect={(url, item) => {
+          const fullUrl = getMediaUrl(url)
+          const fileName = item?.originalName || url.split('/').pop() || 'Certificate File'
+          const isPdf = item?.mimeType === 'application/pdf' || /\.pdf($|\?)/i.test(fileName) || /\.pdf($|\?)/i.test(url)
+          const isImage = item?.fileType === 'image' || /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i.test(fileName)
+          setFormData((prev) => ({
+            ...prev,
+            fileUrl: !isImage ? fullUrl : prev.fileUrl,
+            imageUrl: isImage ? fullUrl : prev.imageUrl,
+            fileName,
+            fileType: isPdf ? 'pdf' : (isImage ? 'image' : 'document'),
+          }))
+          setMediaPickerOpen(false)
+          showToast(`${isImage ? 'Certificate image' : 'Certificate document'} selected from Media Library!`)
+        }}
       />
 
       {/* Toast */}

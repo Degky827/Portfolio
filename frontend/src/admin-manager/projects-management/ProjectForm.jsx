@@ -848,16 +848,26 @@ export default function ProjectForm() {
               transition={{ delay: 0.25 }}
               className="bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 p-6 space-y-4"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-lg font-bold text-gray-900 dark:text-white">Gallery</h2>
-                <button
-                  type="button"
-                  onClick={() => { setPickerFor('gallery'); fileInputRef.current?.click() }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                >
-                  <Plus size={14} />
-                  Add Images
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPickerFor('gallery')}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-gray-300 dark:border-slate-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <ImageIcon size={14} />
+                    Media Library
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setPickerFor('gallery'); fileInputRef.current?.click() }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  >
+                    <Plus size={14} />
+                    Add Images
+                  </button>
+                </div>
               </div>
 
               {galleryImages.length > 0 ? (
