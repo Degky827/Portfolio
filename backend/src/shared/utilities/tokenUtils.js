@@ -7,7 +7,7 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(String(token)).digest('hex')
 }
 
-function generateAccessToken(user, sessionId) {
+function generateAccessToken(user, sessionId, authMethod) {
   return jwt.sign(
     {
       id: user._id,
@@ -15,6 +15,7 @@ function generateAccessToken(user, sessionId) {
       role: user.role,
       type: 'access',
       ...(sessionId ? { sessionId: String(sessionId) } : {}),
+      ...(authMethod ? { authMethod } : {}),
     },
     config.jwtSecret,
     { expiresIn: '24h' },

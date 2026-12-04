@@ -165,7 +165,7 @@ async function googleLogin(req, res) {
     }
     Object.assign(user, profileUpdates)
 
-    if (user.twoFactorEnabled) {
+    if (config.twoFactorEnabled === true && user.twoFactorEnabled) {
       await User.updateOne({ _id: user._id }, { $set: profileUpdates })
       const tempToken = jwt.sign(
         { id: user._id, email: user.email, purpose: '2fa-verify', method: 'google', rememberMe: rememberMe !== false },
@@ -182,7 +182,7 @@ async function googleLogin(req, res) {
 
     const settings = await getPolicySettings()
     const refreshToken = generateRefreshToken(user, rememberMe !== false)
-    const session = createRefreshSession(req, user._id, refreshToken)
+    const session = createRefreshSession(req, user._id, refreshToken, 'google')
     const maxSessions = settings.sessionConfig.maxConcurrentSessions
 
     user.lastLogin = new Date()
@@ -209,19 +209,21 @@ async function googleLogin(req, res) {
       },
     )
 
-    const accessToken = generateAccessToken(user, session._id)
+    const accessToken = generateAccessToken(user, session._id, 'google')
     const requirements = {
       passwordChangeRequired: isPasswordExpired(user, settings.passwordPolicy),
-      twoFactorSetupRequired: Boolean(settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled),
+      twoFactorSetupRequired: Boolean(config.twoFactorEnabled === true && settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled),
+      authMethod: 'google',
     }
 
     const isProduction = config.nodeEnv === 'production'
+    const rememberSession = rememberMe !== false
 
     res.cookie('token', accessToken, {
       httpOnly: true,
       secure: isProduction,
       sameSite: isProduction ? 'none' : 'lax',
-      maxAge: (rememberMe !== false ? 7 : 1) * 24 * 60 * 60 * 1000,
+      ...(rememberSession ? { maxAge: 7 * 24 * 60 * 60 * 1000 } : {}),
       path: '/',
     })
 

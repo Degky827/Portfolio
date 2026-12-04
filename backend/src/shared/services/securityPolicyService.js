@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs')
+const config = require('../../infrastructure/config')
 const SecuritySettings = require('../models/SecuritySettings')
 
 async function getPolicySettings() {
@@ -69,14 +70,16 @@ function isPasswordExpired(user, policy) {
 
 async function getAccessRequirements(user) {
   const settings = await getPolicySettings()
+  const is2FAEnforced = config.twoFactorEnabled === true && settings.twoFactorConfig.enforceForAll
   return {
     settings,
     passwordChangeRequired: isPasswordExpired(user, settings.passwordPolicy),
-    twoFactorSetupRequired: Boolean(settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled),
+    twoFactorSetupRequired: Boolean(is2FAEnforced && !user.twoFactorEnabled),
   }
 }
 
 function buildUserPayload(user, requirements = {}) {
+  const is2FADisabled = config.twoFactorEnabled === false
   return {
     _id: user._id,
     name: user.name,
@@ -85,12 +88,13 @@ function buildUserPayload(user, requirements = {}) {
     role: user.role,
     avatar: user.avatar,
     provider: user.provider,
+    ...(requirements.authMethod ? { authMethod: requirements.authMethod } : {}),
     hasPassword: Boolean(user.password),
     isActive: user.isActive,
-    twoFactorEnabled: Boolean(user.twoFactorEnabled),
+    twoFactorEnabled: is2FADisabled ? false : Boolean(user.twoFactorEnabled),
     passwordChangedAt: user.passwordChangedAt,
     passwordChangeRequired: Boolean(requirements.passwordChangeRequired),
-    twoFactorSetupRequired: Boolean(requirements.twoFactorSetupRequired),
+    twoFactorSetupRequired: is2FADisabled ? false : Boolean(requirements.twoFactorSetupRequired),
     lastLogin: user.lastLogin,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,

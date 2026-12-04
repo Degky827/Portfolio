@@ -2,12 +2,13 @@ const mongoose = require('mongoose')
 const { generateRefreshToken, hashToken } = require('../utilities/tokenUtils')
 const { parseUserAgent } = require('../utilities/parseUserAgent')
 
-function createRefreshSession(req, userId, refreshToken = generateRefreshToken({ _id: userId })) {
+function createRefreshSession(req, userId, refreshToken = generateRefreshToken({ _id: userId }), authMethod = 'password') {
   const parsed = parseUserAgent(req.headers?.['user-agent'] || '')
   const now = new Date()
   return {
     _id: new mongoose.Types.ObjectId(),
     token: hashToken(refreshToken),
+    authMethod,
     device: parsed.device,
     browser: parsed.browser,
     os: parsed.os,
