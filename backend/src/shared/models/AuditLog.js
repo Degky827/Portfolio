@@ -38,6 +38,7 @@ const auditLogSchema = new mongoose.Schema(
         'ACCOUNT_DISABLED',
         'ACCOUNT_ENABLED',
         'GOOGLE_LOGIN',
+        'TELEGRAM_LOGIN',
         'PUBLISH',
         'UNPUBLISH',
         'ARCHIVE',

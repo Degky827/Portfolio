@@ -24,9 +24,17 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    telegramId: {
+      type: String,
+      default: '',
+    },
+    telegramUsername: {
+      type: String,
+      default: '',
+    },
     provider: {
       type: String,
-      enum: ['local', 'google'],
+      enum: ['local', 'google', 'telegram'],
       default: 'local',
     },
     role: {
@@ -161,6 +169,7 @@ userSchema.methods.toJSON = function () {
   delete obj.resetPasswordExpiresAt
   delete obj.twoFactorSecret
   delete obj.googleId
+  delete obj.telegramId
   return obj
 }
 

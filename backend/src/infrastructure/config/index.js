@@ -6,6 +6,9 @@ if (process.env.NODE_ENV !== 'production') {
 
 const REQUIRED_VARS = ['JWT_SECRET']
 const GOOGLE_REQUIRED_VARS = ['GOOGLE_CLIENT_ID']
+const TELEGRAM_AUTH_VARS = ['TELEGRAM_CLIENT_ID', 'TELEGRAM_CLIENT_SECRET', 'ADMIN_TELEGRAM_ID']
+const TELEGRAM_BOT_VARS = ['TELEGRAM_BOT_TOKEN', 'ADMIN_TELEGRAM_ID']
+const TELEGRAM_PROD_VARS = ['TELEGRAM_REDIRECT_URI', 'TELEGRAM_WEBHOOK_SECRET']
 
 const config = {
   port: parseInt(process.env.PORT, 10) || 5000,
@@ -24,6 +27,13 @@ const config = {
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
   adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
   twoFactorEnabled: process.env.ENABLE_2FA === 'true',
+  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+  telegramClientId: (process.env.TELEGRAM_CLIENT_ID || '').trim(),
+  telegramClientSecret: process.env.TELEGRAM_CLIENT_SECRET || '',
+  adminTelegramId: (process.env.ADMIN_TELEGRAM_ID || '').trim(),
+  telegramRedirectUri: (process.env.TELEGRAM_REDIRECT_URI || '').trim(),
+  telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET || '',
+  renderExternalUrl: (process.env.RENDER_EXTERNAL_URL || '').trim(),
 }
 
 const missing = REQUIRED_VARS.filter((name) => !process.env[name])
@@ -44,6 +54,23 @@ if (googleMissing.length > 0) {
     `[config] Google OAuth will be DISABLED. Missing: ${googleMissing.join(', ')}` +
       '\n  Set them in backend/.env or in your deployment environment to enable Google sign-in.',
   )
+}
+
+const telegramMissing = [...new Set([...TELEGRAM_AUTH_VARS, ...TELEGRAM_BOT_VARS])]
+  .filter((name) => !process.env[name])
+if (telegramMissing.length > 0) {
+  console.warn(
+    `[config] Telegram features partially disabled. Missing: ${telegramMissing.join(', ')}`,
+  )
+}
+
+if (process.env.NODE_ENV === 'production') {
+  const telegramProdMissing = TELEGRAM_PROD_VARS.filter((name) => !process.env[name])
+  if (telegramProdMissing.length > 0) {
+    console.warn(
+      `[config] Recommended Telegram production variables missing: ${telegramProdMissing.join(', ')}`,
+    )
+  }
 }
 
 function parseCorsOrigins(raw) {
