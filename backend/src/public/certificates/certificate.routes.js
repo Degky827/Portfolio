@@ -10,11 +10,13 @@ const {
   reorderCertificates,
   getCertificateSettings,
   updateCertificateSettings,
+  serveCertificateFile,
 } = require('./certificate.controller')
 
 // Public routes
 router.get('/', getCertificates)
 router.get('/settings', getCertificateSettings)
+router.get('/:id/file', serveCertificateFile)
 router.get('/:id', getCertificateById)
 
 // Authenticated admin routes

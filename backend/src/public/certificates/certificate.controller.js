@@ -4,6 +4,7 @@ const { auditLog } = require('../../shared/utilities/auditLogger')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
 const { emitToAll } = require('../../infrastructure/socket')
 const { syncCVContent } = require('../../shared/services/cvSyncService')
+const { resolveStoredFileBuffer } = require('../../infrastructure/storage/storage.service')
 
 const DEFAULT_CREDENTIALS = [
   {
@@ -437,6 +438,39 @@ async function updateCertificateSettings(req, res) {
   }
 }
 
+// ── SERVE / DOWNLOAD CERTIFICATE ATTACHMENT SAFELY ──
+async function serveCertificateFile(req, res) {
+  try {
+    const certificate = await Certificate.findById(req.params.id).lean()
+    if (!certificate) {
+      return res.status(404).json({ success: false, message: 'Certificate not found' })
+    }
+
+    const targetUrl = (certificate.fileUrl || certificate.imageUrl || '').trim()
+    if (!targetUrl) {
+      return res.status(404).json({ success: false, message: 'No certificate file attached.' })
+    }
+
+    const { buffer, contentType } = await resolveStoredFileBuffer(targetUrl)
+    const isPdf = certificate.fileType === 'pdf' || /\.pdf($|\?)/i.test(targetUrl) || /\.pdf$/i.test(certificate.fileName || '')
+    const resolvedType = isPdf ? 'application/pdf' : contentType
+    const rawName = certificate.fileName || `${(certificate.title || 'certificate').replace(/[^\w.-]+/g, '_')}${isPdf ? '.pdf' : ''}`
+    const safeFilename = rawName.replace(/["\\\r\n]/g, '_')
+    const disposition = req.query.download === '1' || req.query.download === 'true' ? 'attachment' : 'inline'
+
+    res.setHeader('Content-Type', resolvedType)
+    res.setHeader('Content-Disposition', `${disposition}; filename="${safeFilename}"`)
+    res.setHeader('Cache-Control', 'public, max-age=3600')
+    return res.send(buffer)
+  } catch (error) {
+    console.error('[certificates] serveCertificateFile error:', error.message)
+    return res.status(error.status || 502).json({
+      success: false,
+      message: 'Failed to load certificate file.',
+    })
+  }
+}
+
 module.exports = {
   getCertificates,
   getCertificateById,
@@ -446,4 +480,5 @@ module.exports = {
   reorderCertificates,
   getCertificateSettings,
   updateCertificateSettings,
+  serveCertificateFile,
 }

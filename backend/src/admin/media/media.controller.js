@@ -1,5 +1,6 @@
+const mongoose = require('mongoose')
 const Media = require('../../shared/models/Media')
-const { deleteFile } = require('../../infrastructure/storage/storage.service')
+const { deleteFile, isOwnedStorageUrl, resolveStoredFileBuffer } = require('../../infrastructure/storage/storage.service')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
 
@@ -133,6 +134,81 @@ async function deleteMedia(req, res) {
   }
 }
 
+async function bulkDeleteMedia(req, res) {
+  try {
+    const rawIds = req.body?.ids
+    if (!Array.isArray(rawIds) || rawIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Please select at least one file to delete.' })
+    }
+
+    const uniqueIds = [...new Set(rawIds.map((id) => String(id || '').trim()).filter(Boolean))]
+    if (uniqueIds.length > 100) {
+      return res.status(400).json({ success: false, message: 'Cannot delete more than 100 files at once.' })
+    }
+
+    const validIds = uniqueIds.filter((id) => mongoose.Types.ObjectId.isValid(id))
+    if (validIds.length !== uniqueIds.length || validIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'One or more selected media IDs are invalid.' })
+    }
+
+    const items = await Media.find({ _id: { $in: validIds } })
+    if (!items || items.length === 0) {
+      return res.status(404).json({ success: false, message: 'No matching media files found.' })
+    }
+
+    const deletedIds = []
+    const failedIds = []
+    const deletedNames = []
+
+    const results = await Promise.allSettled(
+      items.map(async (item) => {
+        await deleteFile(item.url)
+        return item
+      }),
+    )
+
+    for (let i = 0; i < results.length; i += 1) {
+      if (results[i].status === 'fulfilled') {
+        const item = results[i].value
+        deletedIds.push(item._id)
+        deletedNames.push(item.originalName)
+      } else {
+        failedIds.push(String(items[i]._id))
+        console.error(`[media] bulk delete storage error for ${items[i]._id}:`, results[i].reason?.message || results[i].reason)
+      }
+    }
+
+    if (deletedIds.length > 0) {
+      await Media.deleteMany({ _id: { $in: deletedIds } })
+      await auditLog({
+        userId: req.user?._id,
+        action: 'DELETE',
+        resource: 'Media',
+        details: { bulk: true, count: deletedIds.length, filenames: deletedNames.slice(0, 20) },
+        req,
+      })
+    }
+
+    if (deletedIds.length === 0) {
+      return res.status(500).json({ success: false, message: 'Failed to delete selected media files from storage.' })
+    }
+
+    res.json({
+      success: true,
+      deletedCount: deletedIds.length,
+      deletedIds: deletedIds.map((id) => String(id)),
+      failedCount: failedIds.length,
+      failedIds,
+      message: failedIds.length > 0
+        ? `Deleted ${deletedIds.length} file(s); ${failedIds.length} failed.`
+        : `${deletedIds.length} file(s) deleted successfully.`,
+    })
+  } catch (error) {
+    console.error('[media] bulkDelete error:', error)
+    res.status(500).json({ success: false, message: 'Failed to delete selected media files' })
+  }
+}
+
 async function uploadDocument(req, res) {
   try {
     if (!req.file) {
@@ -150,4 +226,30 @@ async function uploadDocument(req, res) {
   }
 }
 
-module.exports = { uploadMedia, getMedia, getMediaItem, updateMedia, deleteMedia, uploadDocument }
+async function proxyMediaFile(req, res) {
+  try {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : ''
+    if (!rawUrl || !isOwnedStorageUrl(rawUrl)) {
+      return res.status(400).json({ success: false, message: 'Unsupported media proxy URL.' })
+    }
+
+    const { buffer, contentType } = await resolveStoredFileBuffer(rawUrl)
+    const isPdf = /\.pdf($|\?)/i.test(rawUrl) || contentType === 'application/pdf'
+    const fallbackName = rawUrl.split('?')[0].split('/').pop() || (isPdf ? 'document.pdf' : 'file')
+    const requestedName = typeof req.query.filename === 'string' && req.query.filename.trim()
+      ? req.query.filename.trim()
+      : fallbackName
+    const safeFilename = requestedName.replace(/["\\\r\n]/g, '_')
+    const disposition = req.query.download === '1' || req.query.download === 'true' ? 'attachment' : 'inline'
+
+    res.setHeader('Content-Type', isPdf ? 'application/pdf' : contentType)
+    res.setHeader('Content-Disposition', `${disposition}; filename="${safeFilename}"`)
+    res.setHeader('Cache-Control', 'public, max-age=3600')
+    return res.send(buffer)
+  } catch (error) {
+    console.error('[media] proxy error:', error.message)
+    return res.status(error.status || 502).json({ success: false, message: 'Failed to retrieve media file.' })
+  }
+}
+
+module.exports = { uploadMedia, getMedia, getMediaItem, updateMedia, deleteMedia, bulkDeleteMedia, uploadDocument, proxyMediaFile }

@@ -49,6 +49,12 @@ async function processUploadedFile(file, req) {
         resource_type: resourceType,
       }
 
+      if (resourceType === 'raw') {
+        uploadOptions.use_filename = true
+        uploadOptions.unique_filename = true
+        uploadOptions.access_mode = 'public'
+      }
+
       if (resourceType === 'image') {
         uploadOptions.transformation = [
           { width: 2560, height: 2560, crop: 'limit', quality: 'auto' },
@@ -56,6 +62,7 @@ async function processUploadedFile(file, req) {
       }
 
       const result = await cloudinary.uploader.upload(file.path, uploadOptions)
+      fs.promises.unlink(file.path).catch(() => {})
       file.path = result.secure_url
       file.filename = result.public_id
       return file
