@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import LoginPage from './LoginPage'
 import { AuthProvider } from './AuthContext'
 import { login, forgotPassword, resetPassword } from '../../shared/services/authService'
-import { getStoredAccessToken, getStoredRefreshToken } from '../../shared/services/api'
+import api, { getStoredAccessToken, getStoredRefreshToken } from '../../shared/services/api'
 
 vi.mock('../../shared/services/authService', () => ({
   login: vi.fn(),
@@ -158,5 +158,34 @@ describe('LoginPage forgot password, reset password, and remember me', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent(/Password reset successful/i)
     expect(screen.getByPlaceholderText(/Email Address/i)).toHaveValue('owner@example.com')
+  })
+
+  it('renders Continue with Telegram button, shows unauthorized message, and completes cookie login without storing tokens in localStorage/sessionStorage', async () => {
+    const firstRender = renderLogin('/login?telegram_error=unauthorized')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Unauthorized Telegram account/i)
+    const telegramBtn = screen.getByRole('button', { name: /Continue with Telegram/i })
+    expect(telegramBtn).toBeInTheDocument()
+    firstRender.unmount()
+
+    // Mock successful cookie verification on callback return (?telegram=success)
+    const getSpy = vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        success: true,
+        user: { id: 'admin-1', email: 'owner@example.com', role: 'super_admin' },
+      },
+    })
+
+    renderLogin('/login?telegram=success')
+
+    expect(await screen.findByText('Admin Dashboard')).toBeInTheDocument()
+    expect(getSpy).toHaveBeenCalledWith('/auth/me', expect.objectContaining({ timeout: 15000 }))
+    expect(localStorage.getItem('accessToken')).toBeNull()
+    expect(localStorage.getItem('refreshToken')).toBeNull()
+    expect(localStorage.getItem('token')).toBeNull()
+    expect(sessionStorage.getItem('accessToken')).toBeNull()
+    expect(sessionStorage.getItem('refreshToken')).toBeNull()
+    expect(sessionStorage.getItem('token')).toBeNull()
+    getSpy.mockRestore()
   })
 })
