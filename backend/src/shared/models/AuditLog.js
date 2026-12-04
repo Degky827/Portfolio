@@ -32,6 +32,8 @@ const auditLogSchema = new mongoose.Schema(
         'DELETE',
         'ACCOUNT_LOCKED',
         'PASSWORD_CHANGE',
+        'PASSWORD_RESET_REQUESTED',
+        'PASSWORD_RESET',
         'ROLE_CHANGE',
         'ACCOUNT_DISABLED',
         'ACCOUNT_ENABLED',

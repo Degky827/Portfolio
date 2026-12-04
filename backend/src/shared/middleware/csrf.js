@@ -9,6 +9,8 @@ const CSRF_SKIP_PATHS = [
   '/api/auth/google',
   '/api/auth/refresh',
   '/api/auth/logout',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
   '/api/analytics/log-visit',
   '/api/analytics/log-engagement',
   '/api/chat',
@@ -20,6 +22,8 @@ const CSRF_SKIP_PATHS = [
   '/auth/google',
   '/auth/refresh',
   '/auth/logout',
+  '/auth/forgot-password',
+  '/auth/reset-password',
 ]
 
 function getSecret() {

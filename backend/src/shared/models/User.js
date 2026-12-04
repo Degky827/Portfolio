@@ -99,8 +99,19 @@ const userSchema = new mongoose.Schema(
       default: [],
       select: false,
     },
+    resetPasswordTokenHash: {
+      type: String,
+      default: '',
+      select: false,
+    },
+    resetPasswordExpiresAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
     refreshTokens: [{
       token: String,
+      authMethod: { type: String, default: '' },
       device: { type: String, default: '' },
       browser: { type: String, default: '' },
       os: { type: String, default: '' },
@@ -146,6 +157,8 @@ userSchema.methods.toJSON = function () {
   delete obj.lockedUntil
   delete obj.lastFailedLoginAt
   delete obj.passwordHistory
+  delete obj.resetPasswordTokenHash
+  delete obj.resetPasswordExpiresAt
   delete obj.twoFactorSecret
   delete obj.googleId
   return obj

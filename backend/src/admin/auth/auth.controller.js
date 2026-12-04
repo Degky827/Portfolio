@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const jwt = require('jsonwebtoken')
 const speakeasy = require('speakeasy')
 const qrcode = require('qrcode')
@@ -7,9 +8,11 @@ const { generateAccessToken, generateRefreshToken, hashToken } = require('../../
 const { parseUserAgent } = require('../../shared/utilities/parseUserAgent')
 const { auditLog } = require('../../shared/utilities/auditLogger')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
+const { sendPasswordResetEmail } = require('../../infrastructure/email/emailService')
 const {
   getPolicySettings,
   isPasswordExpired,
+  getPasswordChangeErrors,
   buildUserPayload,
 } = require('../../shared/services/securityPolicyService')
 const {
@@ -109,7 +112,7 @@ async function registerFailedAttempt(req, { user, email, method, reason, loginSe
 function getRequirements(user, settings) {
   return {
     passwordChangeRequired: isPasswordExpired(user, settings.passwordPolicy),
-    twoFactorSetupRequired: Boolean(settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled),
+    twoFactorSetupRequired: Boolean(config.twoFactorEnabled === true && settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled),
   }
 }
 
@@ -123,10 +126,42 @@ async function findUserByEmail(normalizedEmail, selectFields) {
   return user
 }
 
+function buildAuthCookieOptions(rememberMe) {
+  const isProduction = config.nodeEnv === 'production'
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    path: '/',
+    ...(rememberMe ? { maxAge: 7 * 24 * 60 * 60 * 1000 } : {}),
+  }
+}
+
+function resolveResetBaseUrl(req) {
+  const allowed = [
+    ...(Array.isArray(config.corsOrigins) ? config.corsOrigins : []),
+    config.frontendUrl,
+    ...(config.nodeEnv !== 'production'
+      ? ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://[::1]:5173', 'http://localhost:3000']
+      : []),
+  ]
+    .filter(Boolean)
+    .map((origin) => origin.replace(/\/+$/, ''))
+
+  const requestOrigin = typeof req.headers?.origin === 'string'
+    ? req.headers.origin.trim().replace(/\/+$/, '')
+    : ''
+  if (requestOrigin && allowed.includes(requestOrigin)) {
+    return requestOrigin
+  }
+  return (config.frontendUrl || 'http://localhost:5173').replace(/\/+$/, '')
+}
+
 async function completeLogin(req, res, user, settings, method) {
   const rememberMe = req.body.rememberMe !== false
+  const authMethod = method === 'google' ? 'google' : 'password'
   const refreshToken = generateRefreshToken(user, rememberMe)
-  const session = createRefreshSession(req, user._id, refreshToken)
+  const session = createRefreshSession(req, user._id, refreshToken, authMethod)
   const maxSessions = settings.sessionConfig.maxConcurrentSessions
 
   user.failedLoginAttempts = 0
@@ -147,17 +182,10 @@ async function completeLogin(req, res, user, settings, method) {
     },
   )
 
-  const accessToken = generateAccessToken(user, session._id)
-  const requirements = getRequirements(user, settings)
-  const isProduction = config.nodeEnv === 'production'
+  const accessToken = generateAccessToken(user, session._id, authMethod)
+  const requirements = { ...getRequirements(user, settings), authMethod }
 
-  res.cookie('token', accessToken, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
-    maxAge: (rememberMe ? 7 : 1) * 24 * 60 * 60 * 1000,
-    path: '/',
-  })
+  res.cookie('token', accessToken, buildAuthCookieOptions(rememberMe))
 
   await createAuditLog({
     user,
@@ -277,12 +305,12 @@ async function loginStep1(req, res) {
       })
     }
 
-    if (!user.twoFactorEnabled) {
+    if (config.twoFactorEnabled !== true || !user.twoFactorEnabled) {
       return completeLogin(req, res, user, settings, 'password')
     }
 
     const tempToken = jwt.sign(
-      { id: user._id, email: user.email, purpose: '2fa-verify' },
+      { id: user._id, email: user.email, purpose: '2fa-verify', rememberMe: req.body.rememberMe !== false },
       config.jwtSecret,
       { expiresIn: '15m' },
     )
@@ -498,7 +526,7 @@ async function refresh(req, res) {
         message: 'Your password has expired. Login to change it.',
       })
     }
-    if (settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled) {
+    if (config.twoFactorEnabled === true && settings.twoFactorConfig.enforceForAll && !user.twoFactorEnabled) {
       return res.status(403).json({
         success: false,
         code: '2FA_SETUP_REQUIRED',
@@ -541,15 +569,8 @@ async function refresh(req, res) {
       return res.status(401).json({ success: false, message: 'Refresh token is no longer active.', code: 'SESSION_REVOKED' })
     }
 
-    const accessToken = generateAccessToken(user, storedToken._id)
-    const isProduction = config.nodeEnv === 'production'
-    res.cookie('token', accessToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      maxAge: (rememberMe ? 7 : 1) * 24 * 60 * 60 * 1000,
-      path: '/',
-    })
+    const accessToken = generateAccessToken(user, storedToken._id, storedToken.authMethod || undefined)
+    res.cookie('token', accessToken, buildAuthCookieOptions(rememberMe))
 
     await createAuditLog({ user, action: 'TOKEN_REFRESH', details: {}, req })
 
@@ -568,9 +589,10 @@ async function getMe(req, res) {
     }
     const json = user.toJSON()
     json.hasPassword = Boolean(user.password)
-    json.twoFactorEnabled = Boolean(user.twoFactorEnabled)
+    json.twoFactorEnabled = config.twoFactorEnabled === false ? false : Boolean(user.twoFactorEnabled)
+    json.authMethod = req.tokenPayload?.authMethod || (user.provider === 'google' && !user.password ? 'google' : 'password')
     json.passwordChangeRequired = req.accessRequirements?.passwordChangeRequired || false
-    json.twoFactorSetupRequired = req.accessRequirements?.twoFactorSetupRequired || false
+    json.twoFactorSetupRequired = config.twoFactorEnabled === false ? false : (req.accessRequirements?.twoFactorSetupRequired || false)
     res.json({ success: true, user: json })
   } catch (error) {
     console.error('[auth] getMe error:', error)
@@ -580,6 +602,9 @@ async function getMe(req, res) {
 
 async function setup2FA(req, res) {
   try {
+    if (config.twoFactorEnabled === false) {
+      return res.status(403).json({ success: false, message: 'Two-factor authentication is currently disabled.' })
+    }
     const user = await User.findById(req.user._id).select('+twoFactorSecret +twoFactorEnabled')
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found.' })
@@ -706,6 +731,183 @@ async function disable2FA(req, res) {
   }
 }
 
+const RESET_TOKEN_TTL_MINUTES = 15
+
+async function forgotPassword(req, res) {
+  try {
+    const rawEmail = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+    if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address.',
+      })
+    }
+
+    const user = await findUserByEmail(rawEmail, '+resetPasswordTokenHash +resetPasswordExpiresAt')
+    if (!user || !user.isActive) {
+      await createAuditLog({
+        user: user || null,
+        actorEmail: rawEmail,
+        action: 'PASSWORD_RESET_REQUESTED',
+        resource: 'AdminAuthentication',
+        details: { reason: !user ? 'account_not_found' : 'account_disabled' },
+        req,
+        success: false,
+      })
+      return res.status(200).json({
+        success: true,
+        message: 'If an administrator account exists for that email, a password reset link has been sent.',
+      })
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex')
+    const tokenHash = hashToken(rawToken)
+    const expiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000)
+
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { resetPasswordTokenHash: tokenHash, resetPasswordExpiresAt: expiresAt } },
+    )
+
+    const baseUrl = resolveResetBaseUrl(req)
+    const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(rawToken)}`
+
+    let emailResult
+    try {
+      emailResult = await sendPasswordResetEmail({
+        to: user.email,
+        name: user.displayName || user.name,
+        resetUrl,
+        expiresMinutes: RESET_TOKEN_TTL_MINUTES,
+      })
+    } catch (mailError) {
+      console.error('[auth] forgotPassword email error:', mailError)
+      emailResult = { sent: false, reason: mailError.message }
+    }
+
+    if (!emailResult?.sent) {
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { resetPasswordTokenHash: '', resetPasswordExpiresAt: null } },
+      )
+      await createAuditLog({
+        user,
+        actorEmail: user.email,
+        action: 'PASSWORD_RESET_REQUESTED',
+        resource: 'AdminAuthentication',
+        details: { reason: emailResult?.reason || 'email_send_failed' },
+        req,
+        success: false,
+      })
+      return res.status(503).json({
+        success: false,
+        message: 'Unable to send password reset email right now. Please try again later or sign in with Google.',
+      })
+    }
+
+    await createAuditLog({
+      user,
+      actorEmail: user.email,
+      action: 'PASSWORD_RESET_REQUESTED',
+      resource: 'AdminAuthentication',
+      details: { expiresMinutes: RESET_TOKEN_TTL_MINUTES },
+      req,
+      success: true,
+    })
+
+    return res.status(200).json({
+      success: true,
+      message: 'If an administrator account exists for that email, a password reset link has been sent.',
+    })
+  } catch (error) {
+    console.error('[auth] forgotPassword error:', error)
+    return res.status(500).json({
+      success: false,
+      message: 'Server error while processing password reset request.',
+    })
+  }
+}
+
+async function resetPassword(req, res) {
+  try {
+    const rawToken = typeof req.body?.token === 'string' ? req.body.token.trim() : ''
+    const password = req.body?.password
+
+    if (!rawToken) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid password reset token is required.',
+      })
+    }
+
+    const tokenHash = hashToken(rawToken)
+    const user = await User.findOne({
+      resetPasswordTokenHash: tokenHash,
+      resetPasswordExpiresAt: { $gt: new Date() },
+    }).select('+password +passwordHistory +refreshTokens +resetPasswordTokenHash +resetPasswordExpiresAt')
+
+    if (!user) {
+      await createAuditLog({
+        action: 'PASSWORD_RESET',
+        resource: 'AdminAuthentication',
+        details: { reason: 'invalid_or_expired_token' },
+        req,
+        success: false,
+      })
+      return res.status(400).json({
+        success: false,
+        message: 'This password reset link is invalid or has expired. Please request a new one.',
+      })
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been disabled. Contact an administrator.',
+      })
+    }
+
+    const passwordErrors = await getPasswordChangeErrors(user, password)
+    if (passwordErrors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: passwordErrors.join(' '),
+      })
+    }
+
+    user.password = password
+    user.resetPasswordTokenHash = ''
+    user.resetPasswordExpiresAt = null
+    user.failedLoginAttempts = 0
+    user.lockedUntil = null
+    user.lastFailedLoginAt = null
+    user.refreshTokens = []
+    await user.save()
+
+    await createAuditLog({
+      user,
+      actorEmail: user.email,
+      action: 'PASSWORD_RESET',
+      resource: 'AdminAuthentication',
+      details: { email: user.email },
+      req,
+      success: true,
+    })
+
+    return res.status(200).json({
+      success: true,
+      email: user.email,
+      message: 'Password reset successful! You can now sign in with your new password.',
+    })
+  } catch (error) {
+    console.error('[auth] resetPassword error:', error)
+    return res.status(500).json({
+      success: false,
+      message: 'Server error while resetting password.',
+    })
+  }
+}
+
 module.exports = {
   loginStep1,
   verify2FA,
@@ -715,6 +917,8 @@ module.exports = {
   setup2FA,
   verify2FASetup,
   disable2FA,
+  forgotPassword,
+  resetPassword,
   createAuditLog,
   generate2FASecret,
   generateQRCodeDataURL,

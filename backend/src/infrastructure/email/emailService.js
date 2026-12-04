@@ -138,12 +138,46 @@ async function sendNewsletterBroadcastEmail({ email, subject, message, brandName
   return sendEmail({ to: email, subject, html, text })
 }
 
+async function sendPasswordResetEmail({ to, name = 'Administrator', resetUrl, expiresMinutes = 15, brandName = 'Portfolio Admin' }) {
+  const safeName = escapeHtml(name || 'Administrator')
+  const safeBrand = escapeHtml(brandName)
+  const safeUrl = escapeHtml(resetUrl)
+  const subject = `Reset your ${brandName} password`
+  const text = [
+    `Hi ${name || 'Administrator'},`,
+    '',
+    `We received a request to reset your ${brandName} password.`,
+    `Open the link below within ${expiresMinutes} minutes to set a new password:`,
+    resetUrl,
+    '',
+    'If you did not request this, you can safely ignore this email.',
+  ].join('\n')
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b;">
+      <h2 style="color: #0284c7; margin-bottom: 8px;">Password Reset Request</h2>
+      <p>Hi ${safeName},</p>
+      <p>We received a request to reset your ${safeBrand} password. Click the button below within ${expiresMinutes} minutes to choose a new password:</p>
+      <p style="margin: 24px 0;">
+        <a href="${safeUrl}" style="display: inline-block; background: #0284c7; color: #ffffff; text-decoration: none; font-weight: bold; padding: 12px 24px; border-radius: 10px;">
+          Reset Password
+        </a>
+      </p>
+      <p style="font-size: 13px; color: #475569; word-break: break-all;">Or copy and paste this link into your browser:<br />${safeUrl}</p>
+      <p style="margin-top: 24px; font-size: 12px; color: #64748b;">If you did not request a password reset, you can safely ignore this email.</p>
+    </div>
+  `
+
+  return sendEmail({ to, subject, html, text })
+}
+
 module.exports = {
   sendEmail,
   sendReplyEmail,
   sendContactNotification,
   sendNewsletterWelcomeEmail,
   sendNewsletterBroadcastEmail,
+  sendPasswordResetEmail,
   getTransporter,
   escapeHtml,
 }

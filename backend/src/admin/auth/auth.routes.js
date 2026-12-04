@@ -5,6 +5,7 @@ const { authenticateToken } = require('../../shared/middleware/auth')
 const userController = require('../users/users.controller')
 const {
   loginStep1, verify2FA, logout, refresh, getMe, setup2FA, verify2FASetup, disable2FA,
+  forgotPassword, resetPassword,
 } = require('./auth.controller')
 const { googleLogin } = require('./google-auth.controller')
 
@@ -32,9 +33,27 @@ const googleLimiter = rateLimit({
   legacyHeaders: false,
 })
 
+const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { success: false, message: 'Too many password reset requests. Try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+})
+
+const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { success: false, message: 'Too many password reset attempts. Try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+})
+
 router.post('/login', loginLimiter, loginStep1)
 router.post('/verify-2fa', totpLimiter, verify2FA)
 router.post('/google', googleLimiter, googleLogin)
+router.post('/forgot-password', forgotPasswordLimiter, forgotPassword)
+router.post('/reset-password', resetPasswordLimiter, resetPassword)
 router.post('/logout', authenticateToken, logout)
 router.post('/refresh', refresh)
 router.get('/csrf', (_req, res) => res.json({ success: true }))
