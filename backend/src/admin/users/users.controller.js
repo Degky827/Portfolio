@@ -1,4 +1,5 @@
 const User = require('../../shared/models/User')
+const config = require('../../infrastructure/config')
 const HomeContent = require('../../shared/models/HomeContent')
 const AboutContent = require('../../shared/models/AboutContent')
 const { createAuditLog, generate2FASecret, generateQRCodeDataURL } = require('../auth/auth.controller')
@@ -298,15 +299,17 @@ async function updateMe(req, res) {
       if (passwordErrors.length > 0) {
         return res.status(400).json({ success: false, message: passwordErrors.join(' ') })
       }
+      const isGoogleSession = req.tokenPayload?.authMethod === 'google'
       if (user.password) {
-        if (!req.body.currentPassword) {
+        if (req.body.currentPassword) {
+          const isMatch = await user.comparePassword(req.body.currentPassword)
+          if (!isMatch) {
+            return res.status(400).json({ success: false, message: 'Current password is incorrect.' })
+          }
+        } else if (!isGoogleSession) {
           return res.status(400).json({ success: false, message: 'Current password is required to change your password.' })
         }
-        const isMatch = await user.comparePassword(req.body.currentPassword)
-        if (!isMatch) {
-          return res.status(400).json({ success: false, message: 'Current password is incorrect.' })
-        }
-      } else {
+      } else if (!isGoogleSession) {
         const lastLoginAt = user.lastLogin ? new Date(user.lastLogin).getTime() : 0
         if (!lastLoginAt || Date.now() - lastLoginAt > FIRST_PASSWORD_REAUTH_WINDOW_MS) {
           return res.status(403).json({
@@ -372,12 +375,19 @@ async function updateMe(req, res) {
 
     const json = user.toJSON()
     json.hasPassword = Boolean(user.password)
-    json.twoFactorEnabled = Boolean(user.twoFactorEnabled)
+    json.twoFactorEnabled = config.twoFactorEnabled === false ? false : Boolean(user.twoFactorEnabled)
+    json.authMethod = req.tokenPayload?.authMethod || (user.provider === 'google' && !user.password ? 'google' : 'password')
     json.passwordChangeRequired = changes.includes('password')
       ? false
       : req.accessRequirements?.passwordChangeRequired || false
-    json.twoFactorSetupRequired = req.accessRequirements?.twoFactorSetupRequired || false
-    res.json({ success: true, user: json, message: 'Profile updated successfully.' })
+    json.twoFactorSetupRequired = config.twoFactorEnabled === false ? false : (req.accessRequirements?.twoFactorSetupRequired || false)
+    res.json({
+      success: true,
+      user: json,
+      message: changes.includes('password')
+        ? `Password saved successfully. You can now sign in with ${user.email} and your new password.`
+        : 'Profile updated successfully.',
+    })
   } catch (error) {
     console.error('[users] updateMe error:', JSON.stringify(error, Object.getOwnPropertyNames(error)))
     if (error.code === 11000) {

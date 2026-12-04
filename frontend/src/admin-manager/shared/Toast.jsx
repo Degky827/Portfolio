@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { CheckCircle, XCircle, AlertCircle, X } from 'lucide-react'
 
@@ -17,10 +18,11 @@ export default function Toast({ message, type = 'success', onClose, duration = 4
     return () => clearTimeout(timer)
   }, [duration, onClose])
 
-  return (
+  const content = (
     <AnimatePresence>
       {message && (
         <motion.div
+          role={type === 'error' ? 'alert' : 'status'}
           initial={{ opacity: 0, y: -20, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.95 }}
@@ -28,11 +30,17 @@ export default function Toast({ message, type = 'success', onClose, duration = 4
         >
           <Icon size={20} />
           <span className="text-sm font-medium">{message}</span>
-          <button onClick={onClose} className="ml-2 p-0.5 hover:opacity-70">
+          <button type="button" onClick={onClose} className="ml-2 p-0.5 hover:opacity-70" aria-label="Dismiss notification">
             <X size={16} />
           </button>
         </motion.div>
       )}
     </AnimatePresence>
   )
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(content, document.body)
+  }
+
+  return content
 }
