@@ -9,7 +9,7 @@ import {
 import PageHeader from '../shared/PageHeader'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
-import { getMedia, uploadMedia, deleteMedia, updateMedia } from '../../shared/services/mediaService'
+import { getMedia, uploadMedia, deleteMedia, bulkDeleteMedia, updateMedia } from '../../shared/services/mediaService'
 import { getMediaUrl } from '../../shared/services/api'
 
 const FILE_SIZE_LIMIT = 10 * 1024 * 1024
@@ -60,6 +60,9 @@ export default function MediaLibrary() {
 
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState([])
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
 
   const [previewTarget, setPreviewTarget] = useState(null)
   const [renameTarget, setRenameTarget] = useState(null)
@@ -87,6 +90,24 @@ export default function MediaLibrary() {
   }, [page, limit, search, fileTypeFilter])
 
   useEffect(() => { fetchMedia() }, [fetchMedia])
+
+  useEffect(() => {
+    setSelectedIds([])
+  }, [page, search, fileTypeFilter])
+
+  const allVisibleSelected = media.length > 0 && media.every((item) => selectedIds.includes(item._id))
+
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((itemId) => itemId !== id) : [...prev, id]))
+  }
+
+  const toggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedIds([])
+    } else {
+      setSelectedIds(media.map((item) => item._id))
+    }
+  }
 
   const handleSearch = (e) => {
     e.preventDefault()
@@ -142,12 +163,46 @@ export default function MediaLibrary() {
     try {
       await deleteMedia(deleteTarget._id)
       setToast({ message: 'File deleted', type: 'success' })
+      setSelectedIds((prev) => prev.filter((id) => id !== deleteTarget._id))
       setDeleteTarget(null)
-      fetchMedia()
+      if (media.length === 1 && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      } else {
+        fetchMedia()
+      }
     } catch {
       setToast({ message: 'Failed to delete file', type: 'error' })
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return
+    setBulkDeleting(true)
+    try {
+      const result = await bulkDeleteMedia(selectedIds)
+      const deletedCount = result?.deletedCount ?? selectedIds.length
+      setToast({
+        message: result?.message || `${deletedCount} file(s) deleted`,
+        type: result?.failedCount > 0 ? 'error' : 'success',
+      })
+      setBulkDeleteOpen(false)
+      setSelectedIds((prev) =>
+        Array.isArray(result?.failedIds) ? prev.filter((id) => result.failedIds.includes(id)) : [],
+      )
+      if (media.length <= deletedCount && page > 1) {
+        setPage((p) => Math.max(1, p - 1))
+      } else {
+        fetchMedia()
+      }
+    } catch (err) {
+      setToast({
+        message: err?.response?.data?.message || 'Failed to delete selected files',
+        type: 'error',
+      })
+    } finally {
+      setBulkDeleting(false)
     }
   }
 
@@ -294,6 +349,47 @@ export default function MediaLibrary() {
             <button onClick={clearFilters} className="text-primary hover:underline font-medium">Clear all filters</button>
           </div>
         )}
+
+        {!loading && media.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-gray-100 dark:border-slate-800">
+            <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={toggleSelectAll}
+                aria-label="Select all files"
+                className="w-4 h-4 rounded border-gray-300 dark:border-slate-600 text-primary focus:ring-primary/50 cursor-pointer"
+              />
+              <span>
+                {allVisibleSelected ? 'Deselect all' : `Select all (${media.length})`}
+              </span>
+            </label>
+
+            {selectedIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-primary/10 text-primary">
+                  {selectedIds.length} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-slate-800 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors"
+                >
+                  Clear selection
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkDeleteOpen(true)}
+                  disabled={bulkDeleting}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-red-500 hover:bg-red-600 disabled:opacity-60 transition-colors"
+                >
+                  <Trash2 size={14} />
+                  Delete Selected ({selectedIds.length})
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {error && (
@@ -347,18 +443,38 @@ export default function MediaLibrary() {
       ) : viewMode === 'grid' ? (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {media.map((item) => (
+            {media.map((item) => {
+              const isSelected = selectedIds.includes(item._id)
+              return (
               <motion.div
                 key={item._id}
                 layout
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="group bg-white dark:bg-slate-900 rounded-xl border border-gray-200 dark:border-slate-800 overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all"
+                className={`group bg-white dark:bg-slate-900 rounded-xl border overflow-hidden hover:shadow-lg transition-all ${
+                  isSelected
+                    ? 'border-primary ring-2 ring-primary/40'
+                    : 'border-gray-200 dark:border-slate-800 hover:border-primary/30'
+                }`}
               >
                 <div
                   className="aspect-square relative bg-gray-50 dark:bg-slate-800 cursor-pointer overflow-hidden"
                   onClick={() => setPreviewTarget(item)}
                 >
+                  <label
+                    onClick={(e) => e.stopPropagation()}
+                    className={`absolute top-2 left-2 z-10 p-1.5 rounded-lg bg-white/90 dark:bg-slate-900/90 shadow-sm cursor-pointer transition-opacity ${
+                      isSelected ? 'opacity-100' : 'opacity-85 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelect(item._id)}
+                      aria-label={`Select ${item.originalName}`}
+                      className="block w-4 h-4 rounded border-gray-300 dark:border-slate-600 text-primary focus:ring-primary/50 cursor-pointer"
+                    />
+                  </label>
                   {item.fileType === 'image' ? (
                     <img
                       src={getMediaUrl(item.url)}
@@ -399,7 +515,8 @@ export default function MediaLibrary() {
                   <p className="text-[10px] text-gray-400 mt-0.5">{formatSize(item.fileSize)}</p>
                 </div>
               </motion.div>
-            ))}
+              )
+            })}
           </div>
         </>
       ) : (
@@ -408,6 +525,15 @@ export default function MediaLibrary() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50 dark:bg-slate-800/50 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                  <th className="w-10 px-4 py-3 text-center">
+                    <input
+                      type="checkbox"
+                      checked={allVisibleSelected}
+                      onChange={toggleSelectAll}
+                      aria-label="Select all rows"
+                      className="w-4 h-4 rounded border-gray-300 dark:border-slate-600 text-primary focus:ring-primary/50 cursor-pointer"
+                    />
+                  </th>
                   <th className="text-left px-4 sm:px-6 py-3">File</th>
                   <th className="text-left px-4 py-3 hidden md:table-cell">Type</th>
                   <th className="text-left px-4 py-3 hidden md:table-cell">Size</th>
@@ -416,8 +542,26 @@ export default function MediaLibrary() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-slate-800">
-                {media.map((item) => (
-                  <tr key={item._id} className="hover:bg-gray-50 dark:hover:bg-slate-800/30 transition-colors">
+                {media.map((item) => {
+                  const isSelected = selectedIds.includes(item._id)
+                  return (
+                  <tr
+                    key={item._id}
+                    className={`transition-colors ${
+                      isSelected
+                        ? 'bg-primary/5 dark:bg-primary/10'
+                        : 'hover:bg-gray-50 dark:hover:bg-slate-800/30'
+                    }`}
+                  >
+                    <td className="w-10 px-4 py-3 text-center">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelect(item._id)}
+                        aria-label={`Select ${item.originalName}`}
+                        className="w-4 h-4 rounded border-gray-300 dark:border-slate-600 text-primary focus:ring-primary/50 cursor-pointer"
+                      />
+                    </td>
                     <td className="px-4 sm:px-6 py-3">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-lg bg-gray-100 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
@@ -450,7 +594,8 @@ export default function MediaLibrary() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -608,6 +753,16 @@ export default function MediaLibrary() {
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
         loading={deleting}
+      />
+
+      <ConfirmModal
+        open={bulkDeleteOpen}
+        title="Delete Selected Files"
+        message={`Are you sure you want to delete ${selectedIds.length} selected file(s)? This action cannot be undone.`}
+        confirmText="Delete Selected Files"
+        onConfirm={handleBulkDelete}
+        onCancel={() => setBulkDeleteOpen(false)}
+        loading={bulkDeleting}
       />
 
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}

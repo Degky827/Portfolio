@@ -72,3 +72,8 @@ export async function deleteMedia(id) {
   const { data } = await api.delete(`/media/${id}`)
   return data
 }
+
+export async function bulkDeleteMedia(ids) {
+  const { data } = await api.post('/media/bulk-delete', { ids })
+  return data
+}
