@@ -6,38 +6,9 @@ import {
 } from 'lucide-react'
 import { useDarkMode } from '../../../shared/hooks/useDarkMode'
 import GuillocheWaves from '../ui/GuillocheWaves'
+import { Floating3DCube } from '../ui/Floating3DCubes'
 import FormattedText from '../../../shared/components/FormattedText'
 import ProjectTechPill from '../../../components/projects3d/ProjectTechPill'
-
-// Isometric Translucent Floating 3D Cube Component
-const Floating3DCube = ({ className, size = 38, delay = 0 }) => (
-  <motion.div
-    initial={{ y: 0, rotate: 0 }}
-    animate={{ y: [-6, 6, -6], rotate: [0, 4, -4, 0] }}
-    transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay }}
-    className={`absolute pointer-events-none select-none z-10 ${className}`}
-  >
-    <svg width={size} height={size * 1.15} viewBox="0 0 100 115" fill="none">
-      <defs>
-        <linearGradient id={`cubeTop-${size}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#CBD5E1" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.65" />
-        </linearGradient>
-        <linearGradient id={`cubeLeft-${size}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#475569" stopOpacity="0.75" />
-          <stop offset="100%" stopColor="#1E252B" stopOpacity="0.85" />
-        </linearGradient>
-        <linearGradient id={`cubeRight-${size}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#64748B" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#334155" stopOpacity="0.75" />
-        </linearGradient>
-      </defs>
-      <polygon points="50,5 95,30 50,55 5,30" fill={`url(#cubeTop-${size})`} stroke="#4A5568" strokeWidth="1.5" />
-      <polygon points="5,30 50,55 50,110 5,85" fill={`url(#cubeLeft-${size})`} stroke="#36454F" strokeWidth="1.5" />
-      <polygon points="50,55 95,30 95,85 50,110" fill={`url(#cubeRight-${size})`} stroke="#1E252B" strokeWidth="1.5" />
-    </svg>
-  </motion.div>
-)
 
 const BASE_ROADMAP_COORDS = [
   {

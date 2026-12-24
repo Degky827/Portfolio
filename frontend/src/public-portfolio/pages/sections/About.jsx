@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useDarkMode } from '../../../shared/hooks/useDarkMode'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
+import FloatingCubesBackdrop from '../../components/ui/Floating3DCubes'
 import AboutCenterpiece from '../../components/about/AboutCenterpiece'
 import AboutPillarCard from '../../components/about/AboutPillarCard'
 import AboutPillarModal from '../../components/about/AboutPillarModal'
@@ -171,6 +172,7 @@ export default function About({ content, hero, aboutContent }) {
     >
       {/* ── Monochromatic Purple Guilloche Ribbon Wave Background (Preserved as requested) ── */}
       <GuillocheWaves className="absolute inset-0 z-0 opacity-45 dark:opacity-35 pointer-events-none" />
+      <FloatingCubesBackdrop />
 
       {/* ── Ambient Background Lighting ── */}
       <div className="dark:block hidden pointer-events-none">
