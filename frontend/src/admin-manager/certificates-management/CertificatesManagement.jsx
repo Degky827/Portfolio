@@ -154,9 +154,12 @@ export default function CertificatesManagement() {
 
   // Upload State
   const [uploading, setUploading] = useState(false)
+  const [uploadingCover, setUploadingCover] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false)
+  const [mediaPickerMode, setMediaPickerMode] = useState('file')
   const fileInputRef = useRef(null)
+  const coverInputRef = useRef(null)
 
   // Delete State
   const [deleteTarget, setDeleteTarget] = useState(null)
@@ -442,6 +445,35 @@ export default function CertificatesManagement() {
       showToast(err.response?.data?.message || 'Failed to upload certificate file', 'error')
     } finally {
       setUploading(false)
+    }
+  }
+
+  // ── Upload Optional Display / Cover Image for PDF Certificates ──
+  const handleCoverImageUpload = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    try {
+      setUploadingCover(true)
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('folder', 'certificates')
+
+      const res = await uploadMedia(fd)
+      if (res?.media?.url) {
+        const fullUrl = getMediaUrl(res.media.url)
+        setFormData((prev) => ({
+          ...prev,
+          imageUrl: fullUrl,
+        }))
+        showToast('Card display image uploaded successfully!')
+      }
+    } catch (err) {
+      console.error('Cover image upload failed:', err)
+      showToast(err.response?.data?.message || 'Failed to upload display image', 'error')
+    } finally {
+      setUploadingCover(false)
+      e.target.value = ''
     }
   }
 
@@ -1276,7 +1308,7 @@ export default function CertificatesManagement() {
                     </div>
                   )}
 
-                  {formData.fileUrl && !formData.imageUrl && (
+                  {formData.fileUrl && (
                     <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800">
                       <div className="flex items-center gap-2 min-w-0">
                         <FileText size={20} className="text-red-500 shrink-0" />
@@ -1303,6 +1335,60 @@ export default function CertificatesManagement() {
                         >
                           Download
                         </a>
+                      </div>
+                    </div>
+                  )}
+
+                  {formData.fileUrl && (
+                    <div className="p-3 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                            Card Display Image (Optional for PDF)
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            Upload a preview image to display on the certificate card instead of the PDF first-page preview.
+                          </p>
+                        </div>
+                        {formData.imageUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setFormData((prev) => ({ ...prev, imageUrl: '' }))}
+                            className="text-[11px] text-red-500 hover:underline font-bold cursor-pointer shrink-0"
+                          >
+                            Remove Image
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          ref={coverInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleCoverImageUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          disabled={uploadingCover}
+                          onClick={() => coverInputRef.current?.click()}
+                          className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Upload size={12} />
+                          <span>{uploadingCover ? 'Uploading...' : 'Upload Display Image'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={uploadingCover}
+                          onClick={() => {
+                            setMediaPickerMode('cover')
+                            setMediaPickerOpen(true)
+                          }}
+                          className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <ImageIcon size={12} />
+                          <span>Pick Display Image</span>
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1336,7 +1422,10 @@ export default function CertificatesManagement() {
                     <button
                       type="button"
                       disabled={uploading}
-                      onClick={() => setMediaPickerOpen(true)}
+                      onClick={() => {
+                        setMediaPickerMode('file')
+                        setMediaPickerOpen(true)
+                      }}
                       className="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600 flex items-center gap-2 cursor-pointer transition-colors shadow-xs"
                     >
                       <ImageIcon size={13} />
@@ -1415,12 +1504,21 @@ export default function CertificatesManagement() {
       {/* Media Library Picker */}
       <MediaPicker
         open={mediaPickerOpen}
-        fileType=""
+        fileType={mediaPickerMode === 'cover' ? 'image' : ''}
         folder="certificates"
-        title="Select Certificate File"
+        title={mediaPickerMode === 'cover' ? 'Select Card Display Image' : 'Select Certificate File'}
         onClose={() => setMediaPickerOpen(false)}
         onSelect={(url, item) => {
           const fullUrl = getMediaUrl(url)
+          if (mediaPickerMode === 'cover') {
+            setFormData((prev) => ({
+              ...prev,
+              imageUrl: fullUrl,
+            }))
+            setMediaPickerOpen(false)
+            showToast('Card display image selected from Media Library!')
+            return
+          }
           const fileName = item?.originalName || url.split('/').pop() || 'Certificate File'
           const isPdf = item?.mimeType === 'application/pdf' || /\.pdf($|\?)/i.test(fileName) || /\.pdf($|\?)/i.test(url)
           const isImage = item?.fileType === 'image' || /\.(png|jpe?g|gif|webp|svg|avif|bmp)$/i.test(fileName)

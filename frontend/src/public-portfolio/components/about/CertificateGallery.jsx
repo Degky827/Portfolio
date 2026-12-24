@@ -24,6 +24,13 @@ import { getCertificates, getCertificateSettings } from '../../../shared/service
 import { getMediaUrl, getCertificateFileUrl } from '../../../shared/services/api'
 import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 import FormattedText from '../../../shared/components/FormattedText'
+import PdfFirstPagePreview from '../../../shared/components/PdfFirstPagePreview'
+
+function isPdfCertificate(cert) {
+  return Boolean(
+    cert?.fileUrl && (cert.fileType === 'pdf' || /\.pdf($|\?)/i.test(cert.fileUrl) || /\.pdf$/i.test(cert.fileName || '')),
+  )
+}
 
 // ── Chrome Corner Screw Bolt (Solid, No Gradients) ──
 const ChromeBolt = ({ className = '' }) => (
@@ -339,6 +346,9 @@ function CertificatePlaqueCard({
   const cert = cardItem.cert
   const isCategoryView = activeCategory !== 'all'
   const isOrbital = variant === 'orbital'
+  const hasImage = Boolean(cert.imageUrl)
+  const isPdf = !hasImage && isPdfCertificate(cert)
+  const hasVisualPreview = hasImage || isPdf
 
   return (
     <motion.div
@@ -368,8 +378,8 @@ function CertificatePlaqueCard({
       whileTap={{ scale: 0.98 }}
       className={
         isOrbital
-          ? `group absolute ${position?.positionClasses || ''} z-30 w-[240px] sm:w-[280px] pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-all duration-300 select-auto outline-none bg-white dark:bg-[#161f30] border-2 border-slate-300 dark:border-slate-700 shadow-xl`
-          : 'group relative z-10 w-full pointer-events-auto cursor-pointer rounded-2xl p-4 sm:p-5 transition-colors duration-200 select-auto outline-none bg-white dark:bg-[#161f30] border-2 border-slate-300 dark:border-slate-700 shadow-lg flex flex-col justify-between'
+          ? `group absolute ${position?.positionClasses || ''} z-30 w-[250px] sm:w-[290px] pointer-events-auto cursor-pointer rounded-2xl p-3.5 sm:p-4 transition-all duration-300 select-auto outline-none bg-white dark:bg-[#161f30] border-2 border-slate-300 dark:border-slate-700 shadow-xl`
+          : 'group relative z-10 w-full pointer-events-auto cursor-pointer rounded-2xl p-3.5 sm:p-4 transition-colors duration-200 select-auto outline-none bg-white dark:bg-[#161f30] border-2 border-slate-300 dark:border-slate-700 shadow-lg flex flex-col justify-between'
       }
     >
       <ChromeBolt className="top-2 left-2" />
@@ -386,44 +396,90 @@ function CertificatePlaqueCard({
       )}
 
       <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <div className="flex items-center gap-3 min-w-0">
-            <CredentialIcon
-              type={cert.iconType || cardItem.groupKey}
-              imageUrl={cert.imageUrl}
-              color={cert.badgeColor || cardItem.catMeta?.badgeColor}
-            />
-            <div className="text-left min-w-0 flex-1">
-              <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors break-words">
-                {cert.title}
-              </h4>
+        {hasVisualPreview ? (
+          <div className="relative w-full h-32 sm:h-36 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-950 mb-3">
+            {hasImage ? (
+              <img
+                src={getMediaUrl(cert.imageUrl)}
+                alt={cert.title}
+                loading="lazy"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+            ) : (
+              <>
+                <PdfFirstPagePreview
+                  src={getCertificateFileUrl(cert)}
+                  title={`${cert.title} preview`}
+                  className="transition-transform duration-500 group-hover:scale-105"
+                />
+                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-red-600/90 text-white shadow-sm pointer-events-none">
+                  PDF
+                </span>
+              </>
+            )}
+
+            {/* Hover View Details Overlay */}
+            <div
+              onClick={(e) => {
+                e.stopPropagation()
+                onOpenDetail(cert, cardItem.groupKey)
+              }}
+              className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center z-10"
+            >
+              <span className="px-3.5 py-1.5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg transform translate-y-1 group-hover:translate-y-0 transition-transform duration-200">
+                <Eye size={13} />
+                <span>View Details</span>
+              </span>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <CredentialIcon
+                type={cert.iconType || cardItem.groupKey}
+                imageUrl={cert.imageUrl}
+                color={cert.badgeColor || cardItem.catMeta?.badgeColor}
+              />
+              <div className="text-left min-w-0 flex-1">
+                <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors break-words">
+                  {cert.title}
+                </h4>
+              </div>
+            </div>
+          </div>
+        )}
 
-        <div className="text-center my-1.5">
-          <p className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 leading-snug">
+        {hasVisualPreview && (
+          <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight leading-tight group-hover:text-blue-600 dark:group-hover:text-cyan-400 transition-colors line-clamp-1 text-center">
+            {cert.title}
+          </h4>
+        )}
+
+        <div className="text-center my-1">
+          <p className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-snug line-clamp-1">
             {cert.type}
           </p>
-          <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 font-medium mt-0.5 line-clamp-2">
+          <p className="text-[11px] text-slate-600 dark:text-slate-300 font-medium mt-0.5 line-clamp-1">
             {cert.detail || cert.issuer}
           </p>
         </div>
 
-        <div className="flex items-center justify-center gap-2 mt-2">
-          <RibbonSeal />
-        </div>
+        {!hasVisualPreview && (
+          <div className="flex items-center justify-center gap-2 mt-2">
+            <RibbonSeal />
+          </div>
+        )}
       </div>
 
       {/* ── Detail Button on Each Card (Solid Background, Crisp Text) ── */}
-      <div className="mt-3 flex items-center justify-center">
+      <div className="mt-2.5 flex items-center justify-center">
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation()
             onOpenDetail(cert, cardItem.groupKey)
           }}
-          className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer group-hover:bg-blue-600 group-hover:text-white"
+          className="w-full py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer group-hover:bg-blue-600 group-hover:text-white"
         >
           <Eye size={13} />
           <span>View Details ↗</span>
@@ -861,22 +917,26 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
                   alt={currentAutoCert.title}
                   className="w-full h-full object-cover select-none transition-transform duration-700 group-hover:scale-105"
                 />
+              ) : isPdfCertificate(currentAutoCert) ? (
+                <PdfFirstPagePreview
+                  src={getCertificateFileUrl(currentAutoCert)}
+                  title={currentAutoCert.title}
+                  className="select-none transition-transform duration-700 group-hover:scale-105"
+                />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900 select-none">
                   <GuillocheWaves className="absolute inset-0 opacity-20 pointer-events-none" />
                 </div>
               )}
 
-              {/* Center Certificate Name Overriding the Image (High-Contrast Dark Glass Badge) */}
+              {/* Center Certificate Name Overriding the Image (Plain Text, No Background Box) */}
               <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center z-10 pointer-events-none">
-                <div className="bg-slate-950/90 px-3.5 py-2 rounded-xl border border-white/25 shadow-xl max-w-[92%] transition-transform duration-300 group-hover:scale-105">
-                  <h3
-                    className="text-xs sm:text-sm font-black !text-white tracking-tight leading-tight line-clamp-2"
-                    style={{ color: '#ffffff' }}
-                  >
-                    {currentAutoCert.title}
-                  </h3>
-                </div>
+                <h3
+                  className="text-xs sm:text-sm font-black !text-white tracking-tight leading-tight line-clamp-2 max-w-[92%] drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] transition-transform duration-300 group-hover:scale-105"
+                  style={{ color: '#ffffff' }}
+                >
+                  {currentAutoCert.title}
+                </h3>
               </div>
 
               {/* Hover Overlay: Darkens and shows solid "View Details" button */}
