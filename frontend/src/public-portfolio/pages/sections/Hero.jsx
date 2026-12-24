@@ -9,6 +9,7 @@ import {
 import { useSiteSettings } from '../../../shared/context/SiteSettingsContext'
 import WebGLErrorBoundary from '../../../shared/components/WebGLErrorBoundary'
 import HeroDesktopScene from '../../components/3d/HeroDesktopScene'
+import FloatingCubesBackdrop from '../../components/ui/Floating3DCubes'
 
 const ICON_MAP = {
   Briefcase, Send, ArrowRight, ArrowLeft, Code, Eye,
@@ -111,6 +112,7 @@ function Hero({ content }) {
       className="w-full min-h-[calc(100dvh-4rem)] lg:min-h-[calc(100vh-5rem)] lg:h-[calc(100vh-5rem)] bg-white dark:bg-[#1a1a2e] text-slate-900 dark:text-white transition-colors duration-300 relative select-none flex flex-col justify-between overflow-hidden"
       aria-label="Hero section"
     >
+      <FloatingCubesBackdrop />
       {/* ── True 3D Home Scene: 3D Workstation, 3D Extruded Title & 3D Background Curves ── */}
       <div className="relative lg:absolute lg:inset-0 z-10 w-full h-[56dvh] min-h-[340px] sm:h-[62dvh] sm:min-h-[420px] lg:h-full">
         <WebGLErrorBoundary fallback={
