@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import CodeScreenCanvas from './CodeScreenCanvas'
 import PortfolioDashboardScreen from './PortfolioDashboardScreen'
 import PortfolioPreviewScreen from './PortfolioPreviewScreen'
-import { getMediaUrl } from '../../../shared/services/api'
+import { getMediaUrl, getOptimizedVideoUrl } from '../../../shared/services/api'
 
 const W = 1920
 const H = 1080
@@ -275,7 +275,7 @@ function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
   const [videoReady, setVideoReady] = useState(false)
   const [videoStatus, setVideoStatus] = useState('Loading video...')
   const videoRef = useRef(null)
-  const resolvedUrl = getMediaUrl(videoUrl)
+  const resolvedUrl = getOptimizedVideoUrl(videoUrl)
 
   const fallbackTexture = useMemo(() => {
     const { ctx, tex } = createScreenCanvas()
@@ -318,6 +318,7 @@ function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
     const markReady = () => {
       if (cancelled) return
       if (video.readyState >= 2) {
+        texture.needsUpdate = true
         setVideoReady(true)
         invalidate()
       }
@@ -325,7 +326,10 @@ function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
 
     const attemptPlay = () => {
       video.play().then(markReady).catch(() => {
-        if (!cancelled) setVideoStatus('Tap screen to play video')
+        if (!cancelled) {
+          markReady()
+          if (video.readyState < 2) setVideoStatus('Tap screen to play video')
+        }
       })
     }
 
@@ -336,11 +340,15 @@ function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
       }
     }
 
+    video.addEventListener('loadedmetadata', markReady)
     video.addEventListener('loadeddata', markReady)
     video.addEventListener('canplay', markReady)
     video.addEventListener('playing', markReady)
     video.addEventListener('error', onError)
 
+    if (video.readyState >= 2) {
+      markReady()
+    }
     attemptPlay()
 
     const resumeOnGesture = () => {
@@ -353,6 +361,7 @@ function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
       cancelled = true
       window.removeEventListener('pointerdown', resumeOnGesture)
       window.removeEventListener('touchstart', resumeOnGesture)
+      video.removeEventListener('loadedmetadata', markReady)
       video.removeEventListener('loadeddata', markReady)
       video.removeEventListener('canplay', markReady)
       video.removeEventListener('playing', markReady)
@@ -366,9 +375,11 @@ function VideoScreenCanvas({ screenW = 1.72, screenH = 0.95, videoUrl }) {
 
   useFrame((state) => {
     const video = videoRef.current
-    if (videoReady && videoTexture && video && video.readyState >= 2 && !video.paused) {
+    if (videoReady && videoTexture && video && video.readyState >= 2) {
       videoTexture.needsUpdate = true
-      state.invalidate()
+      if (!video.paused) {
+        state.invalidate()
+      }
     }
   })
 

@@ -7,15 +7,23 @@ import FormattedText from '../../../shared/components/FormattedText'
 function AboutPillarModal({
   isOpen,
   onClose,
+  pillar,
   number,
   title,
   description,
-  icon: Icon,
+  icon,
   details = [],
   targetUrl,
   targetLabel,
 }) {
   const navigate = useNavigate()
+  const resolvedNumber = number ?? pillar?.number ?? ''
+  const resolvedTitle = title ?? pillar?.title ?? ''
+  const resolvedDescription = description ?? pillar?.description ?? ''
+  const Icon = icon ?? pillar?.icon
+  const resolvedDetails = (details && details.length > 0) ? details : (pillar?.details || [])
+  const resolvedTargetUrl = targetUrl ?? pillar?.targetUrl
+  const resolvedTargetLabel = targetLabel ?? pillar?.targetLabel
 
   return (
     <AnimatePresence>
@@ -49,10 +57,10 @@ function AboutPillarModal({
                 </div>
                 <div>
                   <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    // Pillar {number}
+                    // Pillar {resolvedNumber}
                   </span>
                   <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                    {title}
+                    {resolvedTitle}
                   </h3>
                 </div>
               </div>
@@ -71,18 +79,18 @@ function AboutPillarModal({
             <div className="overflow-y-auto pr-2 custom-scrollbar flex-1 my-2">
               {/* Main Description with Formatted Text */}
               <FormattedText
-                text={description}
+                text={resolvedDescription}
                 as="p"
                 className="text-sm sm:text-base text-slate-800 dark:text-slate-200 leading-relaxed mb-5 font-normal block"
               />
 
               {/* Key Highlights */}
-              {details.length > 0 && (
+              {resolvedDetails.length > 0 && (
                 <div className="space-y-3 mb-4 bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
                     Key Focus & Core Competencies
                   </h4>
-                  {details.map((item, idx) => (
+                  {resolvedDetails.map((item, idx) => (
                     <div key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
                       <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                       <span>{item}</span>
@@ -102,17 +110,17 @@ function AboutPillarModal({
                 Close
               </button>
 
-              {targetUrl && (
+              {resolvedTargetUrl && (
                 <button
                   type="button"
                   onClick={() => {
                     onClose()
-                    navigate(targetUrl)
+                    navigate(resolvedTargetUrl)
                     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
                   }}
                   className="px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500 text-white flex items-center gap-2 transition-all shadow-md cursor-pointer"
                 >
-                  <span>{targetLabel || 'Explore More'}</span>
+                  <span>{resolvedTargetLabel || 'Explore More'}</span>
                   <ArrowRight size={15} />
                 </button>
               )}

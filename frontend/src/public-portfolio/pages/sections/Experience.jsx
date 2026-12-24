@@ -109,7 +109,7 @@ const DEFAULT_EXPERIENCES = [
   },
 ]
 
-export default function Experience() {
+export default function Experience({ showTestimonials = true }) {
   const [experienceData, setExperienceData] = useState([])
 
   const fetchExperiences = useCallback(async () => {
@@ -164,9 +164,11 @@ export default function Experience() {
 
         <Experience3DRoadmap customExperiences={experienceData} />
 
-        <div className="mt-16 sm:mt-24 pt-12 sm:pt-16 border-t border-slate-200/80 dark:border-slate-800">
-          <Testimonials embedded={true} />
-        </div>
+        {showTestimonials && (
+          <div className="mt-16 sm:mt-24 pt-12 sm:pt-16 border-t border-slate-200/80 dark:border-slate-800">
+            <Testimonials embedded={true} />
+          </div>
+        )}
       </div>
     </section>
   )

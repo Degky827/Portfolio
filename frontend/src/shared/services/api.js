@@ -254,6 +254,15 @@ export function getMediaUrl(url) {
   return trimmed
 }
 
+export function getOptimizedVideoUrl(url) {
+  const resolved = getMediaUrl(url)
+  if (!resolved) return ''
+  if (/res\.cloudinary\.com\/[^/]+\/video\/upload\/v\d+\//i.test(resolved)) {
+    return resolved.replace('/video/upload/', '/video/upload/f_auto,q_auto,vc_auto/')
+  }
+  return resolved
+}
+
 export function getDocumentUrl(url, { download = false, filename = '' } = {}) {
   if (!url || typeof url !== 'string') return ''
   const trimmed = url.trim()

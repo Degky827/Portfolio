@@ -29,7 +29,7 @@ function cleanIP(ip) {
 }
 
 async function lookupViaIpApi(ip) {
-  const { data } = await axios.get(`https://ip-api.com/json/${ip}?fields=status,country,regionName,city,query`, {
+  const { data } = await axios.get(`http://ip-api.com/json/${ip}?fields=status,country,regionName,city,query`, {
     timeout: 4000,
   })
   if (data.status !== 'success') {
@@ -39,6 +39,21 @@ async function lookupViaIpApi(ip) {
   return {
     country: data.country || null,
     region: data.regionName || null,
+    city: data.city || null,
+  }
+}
+
+async function lookupViaIpWhoIs(ip) {
+  const { data } = await axios.get(`https://ipwho.is/${ip}`, {
+    timeout: 4000,
+  })
+  if (!data?.success) {
+    console.warn(`[ipLookup] ipwho.is error for ${ip}: ${data?.message || 'failed'}`)
+    return null
+  }
+  return {
+    country: data.country || null,
+    region: data.region || null,
     city: data.city || null,
   }
 }
@@ -71,7 +86,7 @@ async function lookupLocation(ip) {
   const cached = cache.get(clean)
   if (cached) return cached.data
 
-  const providers = [lookupViaIpApi, lookupViaIpapiCo]
+  const providers = [lookupViaIpWhoIs, lookupViaIpApi, lookupViaIpapiCo]
 
   for (const lookup of providers) {
     try {

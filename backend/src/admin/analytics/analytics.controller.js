@@ -4,6 +4,7 @@ const { extractIP, lookupLocation } = require('../../shared/utilities/ipLookup')
 const { parseUserAgent } = require('../../shared/utilities/parseUserAgent')
 const { escapeRegex } = require('../../shared/utilities/escapeRegex')
 const { auditLog } = require('../../shared/utilities/auditLogger')
+const { notifyPortfolioVisit } = require('../../infrastructure/telegram/telegramBot.service')
 
 const BOT_KEYWORDS = ['headlesschrome', 'lighthouse', 'bot', 'crawl', 'spider', 'prerender', 'wget', 'curl', 'python-requests', 'go-http-client', 'bingpreview', 'facebookexternalhit', 'twitterbot', 'linkedinbot']
 
@@ -107,6 +108,21 @@ async function logVisit(req, res) {
     })
 
     res.status(201).json({ success: true, visitId: visit._id, visitorType, isBot })
+
+    Promise.resolve()
+      .then(() => notifyPortfolioVisit({
+        visitorName,
+        visitorType,
+        page,
+        location,
+        deviceInfo,
+        discoveryChannel,
+        ipAddress,
+        timestamp: visit.timestamp || visit.createdAt,
+      }))
+      .catch((telegramErr) => {
+        console.warn('[Analytics] Telegram visit notification error:', telegramErr.message)
+      })
   } catch (error) {
     console.error('[Analytics] logVisit error:', error)
     res.status(500).json({ success: false, message: 'Failed to log visit' })
@@ -365,8 +381,8 @@ async function getAnalyticsDashboard(req, res) {
         page: { $not: /^\/(admin|login|dashboard)/ },
         isBot: true,
       }),
-      Visit.countDocuments({ ...baseFilter, interaction: 'Downloaded CV' }),
-      Visit.countDocuments({ ...baseFilter, interaction: 'Submitted Contact Form' }),
+      Visit.countDocuments(applyFilters({ interaction: 'Downloaded CV' })),
+      Visit.countDocuments(applyFilters({ interaction: 'Submitted Contact Form' })),
       Visit.aggregate([
         { $match: filterAll },
         { $group: { _id: '$page', count: { $sum: 1 } } },
@@ -414,7 +430,7 @@ async function getAnalyticsDashboard(req, res) {
       },
       trends7days: fillDateRange(startOf7Days, 7, trend7),
       trends30days: fillDateRange(startOf30Days, 30, trend30),
-      deviceDistribution: deviceDist.map((d) => ({ name: d._id || 'Desktop', value: d.value })),
+      deviceDistribution: deviceDist.map((d) => ({ name: d._id || 'Unknown', value: d.value })),
       browserDistribution: browserDist.map((d) => ({ name: d._id || 'Unknown', value: d.value })),
       osDistribution: osDist.map((d) => ({ name: d._id || 'Unknown', value: d.value })),
       topCountries: topCountries.map((d) => ({ country: d._id || 'Unknown', count: d.count })),

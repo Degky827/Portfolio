@@ -45,6 +45,11 @@ vi.mock('../../../../shared/services/api', () => ({
     if (url.startsWith('/uploads/')) return `https://api.example.com${url}`
     return url
   },
+  getOptimizedVideoUrl: (url) => {
+    if (!url) return ''
+    if (url.startsWith('/uploads/')) return `https://api.example.com${url}`
+    return url
+  },
 }))
 
 const mockCtx = {

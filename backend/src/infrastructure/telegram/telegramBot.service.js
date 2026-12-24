@@ -164,6 +164,35 @@ async function notifyBackendError({ source = 'backend', message = '', statusCode
   return sendTelegramMessage(lines.join('\n'))
 }
 
+async function notifyPortfolioVisit({
+  visitorName = 'Anonymous',
+  visitorType = 'new',
+  page = '/',
+  location = null,
+  deviceInfo = null,
+  discoveryChannel = '',
+  ipAddress = '',
+  timestamp,
+} = {}) {
+  const header = visitorType === 'returning' ? 'Returning Portfolio Visitor' : 'New Portfolio Visitor'
+  const locText = [location?.city, location?.region, location?.country].filter(Boolean).join(', ') || 'Unknown Location'
+  const deviceText = [deviceInfo?.deviceType, deviceInfo?.browser, deviceInfo?.os].filter(Boolean).join(' · ') || 'Unknown Device'
+  const whoText = `${visitorName || 'Anonymous'} (${visitorType === 'returning' ? 'Returning' : 'New'})`
+
+  const lines = [
+    `<b>${header}</b>`,
+    '<b>Event:</b> <code>PORTFOLIO_VISIT</code>',
+    `<b>Who:</b> ${escapeTelegramHtml(whoText)}`,
+    `<b>Device:</b> ${escapeTelegramHtml(deviceText)}`,
+    `<b>Where:</b> ${escapeTelegramHtml(locText)}${ipAddress ? ` (<code>${escapeTelegramHtml(ipAddress)}</code>)` : ''}`,
+    discoveryChannel ? `<b>Source:</b> ${escapeTelegramHtml(discoveryChannel)}` : null,
+    `<b>What Viewed:</b> <code>${escapeTelegramHtml(page || '/')}</code>`,
+    `<b>Time:</b> ${escapeTelegramHtml(formatTimestamp(timestamp))}`,
+  ].filter(Boolean)
+
+  return sendTelegramMessage(lines.join('\n'))
+}
+
 module.exports = {
   sendTelegramMessage,
   notifyContactSubmission,
@@ -171,6 +200,7 @@ module.exports = {
   notifyAdminLogin,
   notifyUnauthorizedTelegramAttempt,
   notifyBackendError,
+  notifyPortfolioVisit,
   isProjectInquirySubmission,
   escapeTelegramHtml,
 }

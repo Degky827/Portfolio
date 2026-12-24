@@ -1,9 +1,13 @@
 const crypto = require('crypto')
+const mongoose = require('mongoose')
 const config = require('../../infrastructure/config')
+const Visit = require('../../shared/models/Visit')
+const Message = require('../../shared/models/Message')
 const { sendTelegramMessage, escapeTelegramHtml } = require('./telegramBot.service')
 
 const UPDATE_ID_TTL_MS = 15 * 60 * 1000
 const MAX_PROCESSED_UPDATES = 1000
+const PUBLIC_HUMAN_FILTER = { page: { $not: /^\/(admin|login|dashboard)/ }, isBot: false }
 const processedUpdateIds = new Map()
 
 function pruneProcessedUpdates(now = Date.now()) {
@@ -69,15 +73,18 @@ function buildCommandReply(command, { isAdmin = false, firstName = 'there' } = {
     case '/help':
       return [
         '<b>Available Commands</b>',
-        '/start — Welcome message and bot introduction',
-        '/help — Display available commands',
-        '/status — Portfolio backend status (admin only)',
-        '/admin — Secure admin login instructions (admin only)',
+        '/start — Open Desalegn\'s Portfolio Desk',
+        '/help — View available bot commands',
+        '/status — Portfolio website & server health status (admin only)',
+        '/health — Detailed system & database health check (admin only)',
+        '/visitors — Public portfolio visitor stats & recent visitors (admin only)',
+        '/admin — View administrator login instructions (admin only)',
       ].join('\n')
 
     case '/status':
+    case '/health':
       if (!isAdmin) {
-        return 'Unauthorized: only the portfolio administrator can access /status.'
+        return `Unauthorized: only the portfolio administrator can access ${command}.`
       }
       return [
         '<b>Portfolio Backend Status</b>',
@@ -85,6 +92,12 @@ function buildCommandReply(command, { isAdmin = false, firstName = 'there' } = {
         `<b>Uptime:</b> ${escapeTelegramHtml(formatUptime(process.uptime()))}`,
         `<b>Checked:</b> ${escapeTelegramHtml(new Date().toISOString())}`,
       ].join('\n')
+
+    case '/visitors':
+      if (!isAdmin) {
+        return 'Unauthorized: only the portfolio administrator can access /visitors.'
+      }
+      return 'Fetching public portfolio visitor analytics...'
 
     case '/admin':
       if (!isAdmin) {
@@ -100,6 +113,95 @@ function buildCommandReply(command, { isAdmin = false, firstName = 'there' } = {
 
     default:
       return 'Unknown command. Send /help to see the supported commands.'
+  }
+}
+
+async function buildLiveStatusReply() {
+  const memMb = Math.round(process.memoryUsage().rss / (1024 * 1024))
+  const dbReady = mongoose.connection?.readyState === 1
+  let todayVisits = null
+  let unreadMessages = null
+
+  if (dbReady) {
+    try {
+      const startOfToday = new Date()
+      startOfToday.setHours(0, 0, 0, 0)
+      ;[todayVisits, unreadMessages] = await Promise.all([
+        Visit.countDocuments({ ...PUBLIC_HUMAN_FILTER, timestamp: { $gte: startOfToday } }),
+        Message.countDocuments({ isRead: false }),
+      ])
+    } catch {
+      // Keep status resilient even if a query fails
+    }
+  }
+
+  return [
+    '<b>Portfolio Health &amp; Status</b>',
+    '<b>State:</b> Operational',
+    `<b>Database:</b> ${dbReady ? 'Connected' : 'Disconnected'}`,
+    `<b>Uptime:</b> ${escapeTelegramHtml(formatUptime(process.uptime()))}`,
+    `<b>Memory (RSS):</b> ${memMb} MB`,
+    todayVisits !== null ? `<b>Today&apos;s Human Visits:</b> ${todayVisits}` : null,
+    unreadMessages !== null ? `<b>Unread Contact Messages:</b> ${unreadMessages}` : null,
+    `<b>Environment:</b> ${escapeTelegramHtml(config.nodeEnv || 'development')}`,
+    `<b>Checked:</b> ${escapeTelegramHtml(new Date().toISOString())}`,
+  ].filter(Boolean).join('\n')
+}
+
+async function buildVisitorsReply() {
+  if (mongoose.connection?.readyState !== 1) {
+    return '<b>Public Portfolio Visitors</b>\nDatabase is currently disconnected. Unable to load visitor data.'
+  }
+
+  try {
+    const now = new Date()
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const startOf7Days = new Date(now)
+    startOf7Days.setDate(now.getDate() - 6)
+    startOf7Days.setHours(0, 0, 0, 0)
+
+    const [totalViews, uniqueIds, todayViews, weekViews, topCountries, recentVisits] = await Promise.all([
+      Visit.countDocuments(PUBLIC_HUMAN_FILTER),
+      Visit.distinct('visitorId', PUBLIC_HUMAN_FILTER),
+      Visit.countDocuments({ ...PUBLIC_HUMAN_FILTER, timestamp: { $gte: startOfToday } }),
+      Visit.countDocuments({ ...PUBLIC_HUMAN_FILTER, timestamp: { $gte: startOf7Days } }),
+      Visit.aggregate([
+        { $match: PUBLIC_HUMAN_FILTER },
+        { $group: { _id: '$location.country', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 5 },
+      ]),
+      Visit.find(PUBLIC_HUMAN_FILTER).sort({ timestamp: -1 }).limit(5).lean(),
+    ])
+
+    const uniqueCount = Array.isArray(uniqueIds) ? uniqueIds.filter(Boolean).length : 0
+    const countriesText = topCountries.length > 0
+      ? topCountries.map((c) => `${escapeTelegramHtml(c._id || 'Unknown')} (${c.count})`).join(', ')
+      : 'No data yet'
+
+    const recentLines = recentVisits.length > 0
+      ? recentVisits.map((v, i) => {
+          const loc = [v.location?.city, v.location?.country].filter(Boolean).join(', ') || 'Unknown Location'
+          const device = [v.deviceInfo?.browser, v.deviceInfo?.deviceType].filter(Boolean).join(' · ') || 'Unknown Device'
+          const who = v.visitorName && v.visitorName !== 'Anonymous' ? ` (${escapeTelegramHtml(v.visitorName)})` : ''
+          const time = v.timestamp ? new Date(v.timestamp).toISOString().slice(0, 16).replace('T', ' ') : ''
+          return `${i + 1}. <b>${escapeTelegramHtml(v.page || '/')}</b>${who} — ${escapeTelegramHtml(loc)} · ${escapeTelegramHtml(device)} (${escapeTelegramHtml(time)} UTC)`
+        })
+      : ['No recent visits recorded yet.']
+
+    return [
+      '<b>Public Portfolio Visitors</b>',
+      `<b>Total Human Views:</b> ${totalViews}`,
+      `<b>Unique Visitors:</b> ${uniqueCount}`,
+      `<b>Today:</b> ${todayViews} | <b>Last 7 Days:</b> ${weekViews}`,
+      `<b>Top Countries:</b> ${countriesText}`,
+      '',
+      '<b>Recent Visitors:</b>',
+      ...recentLines,
+    ].join('\n')
+  } catch (err) {
+    console.error('[telegram-bot] buildVisitorsReply error:', err.message)
+    return '<b>Public Portfolio Visitors</b>\nFailed to load visitor analytics right now.'
   }
 }
 
@@ -130,10 +232,16 @@ async function processTelegramUpdate(update) {
   }
 
   const isAdmin = isAuthorizedAdminTelegramId(fromId)
-  const replyText = buildCommandReply(command, {
+  let replyText = buildCommandReply(command, {
     isAdmin,
     firstName: msg.from?.first_name || 'there',
   })
+
+  if (isAdmin && (command === '/status' || command === '/health')) {
+    replyText = await buildLiveStatusReply()
+  } else if (isAdmin && command === '/visitors') {
+    replyText = await buildVisitorsReply()
+  }
 
   try {
     const delivery = await sendTelegramMessage(replyText, { chatId: String(chatId) })

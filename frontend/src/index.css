@@ -173,10 +173,14 @@
     background-color: var(--bg-primary);
     color: var(--text-primary);
     transition: background-color 300ms ease, color 300ms ease;
-    overflow-x: hidden;
+    overflow-x: clip;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  canvas {
+    touch-action: pan-y !important;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -208,6 +212,8 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Section depth wrapper */

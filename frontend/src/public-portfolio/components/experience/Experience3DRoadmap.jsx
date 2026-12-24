@@ -9,36 +9,6 @@ import GuillocheWaves from '../ui/GuillocheWaves'
 import FormattedText from '../../../shared/components/FormattedText'
 import ProjectTechPill from '../../../components/projects3d/ProjectTechPill'
 
-// Isometric Translucent Floating 3D Cube Component
-const Floating3DCube = ({ className, size = 38, delay = 0 }) => (
-  <motion.div
-    initial={{ y: 0, rotate: 0 }}
-    animate={{ y: [-6, 6, -6], rotate: [0, 4, -4, 0] }}
-    transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut', delay }}
-    className={`absolute pointer-events-none select-none z-10 ${className}`}
-  >
-    <svg width={size} height={size * 1.15} viewBox="0 0 100 115" fill="none">
-      <defs>
-        <linearGradient id={`cubeTop-${size}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#CBD5E1" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.65" />
-        </linearGradient>
-        <linearGradient id={`cubeLeft-${size}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#475569" stopOpacity="0.75" />
-          <stop offset="100%" stopColor="#1E252B" stopOpacity="0.85" />
-        </linearGradient>
-        <linearGradient id={`cubeRight-${size}`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#64748B" stopOpacity="0.6" />
-          <stop offset="100%" stopColor="#334155" stopOpacity="0.75" />
-        </linearGradient>
-      </defs>
-      <polygon points="50,5 95,30 50,55 5,30" fill={`url(#cubeTop-${size})`} stroke="#4A5568" strokeWidth="1.5" />
-      <polygon points="5,30 50,55 50,110 5,85" fill={`url(#cubeLeft-${size})`} stroke="#36454F" strokeWidth="1.5" />
-      <polygon points="50,55 95,30 95,85 50,110" fill={`url(#cubeRight-${size})`} stroke="#1E252B" strokeWidth="1.5" />
-    </svg>
-  </motion.div>
-)
-
 const BASE_ROADMAP_COORDS = [
   {
     nodeX: 110,
@@ -237,10 +207,6 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-slate-700/15 dark:bg-slate-800/25 rounded-full blur-[140px]" />
         <div className="absolute top-1/3 left-10 w-[350px] h-[350px] bg-slate-800/10 dark:bg-slate-900/30 rounded-full blur-[100px]" />
         <div className="absolute top-1/3 right-10 w-[350px] h-[350px] bg-[#2C3539]/10 dark:bg-black/30 rounded-full blur-[100px]" />
-
-        <Floating3DCube size={48} className="top-10 right-8 sm:right-14" delay={0} />
-        <Floating3DCube size={36} className="top-[45%] left-4 sm:left-10" delay={1.5} />
-        <Floating3DCube size={44} className="bottom-12 right-6 sm:right-16" delay={3} />
       </div>
 
       {/* ═════════════════════════════════════════════════════════════════

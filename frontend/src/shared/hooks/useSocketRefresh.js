@@ -29,11 +29,19 @@ export function useSocketRefresh(event, callback, filter) {
     }
 
     const cleanup = on(event, handler)
+    const cleanupSync = on('socket:sync', () => {
+      if (typeof callbackRef.current === 'function') {
+        callbackRef.current({ reason: 'sync' })
+      }
+    })
     return () => {
       if (typeof cleanup === 'function') {
         cleanup()
       } else {
         off(event, handler)
+      }
+      if (typeof cleanupSync === 'function') {
+        cleanupSync()
       }
     }
   }, [event, filterType, on, off])
