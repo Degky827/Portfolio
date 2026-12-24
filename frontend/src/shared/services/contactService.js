@@ -23,7 +23,7 @@ export async function getMessage(id) {
 }
 
 export async function createMessage(body) {
-  const { data } = await api.post('/contact-messages', body)
+  const { data } = await api.post('/contact-messages', body, { timeout: 45000 })
   return data
 }
 

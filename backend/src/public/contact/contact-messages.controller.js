@@ -112,21 +112,22 @@ async function createMessage(req, res) {
       createdAt: newMessage.createdAt,
     })
 
-    let emailResult = { sent: false }
-    try {
-      emailResult = await sendContactNotification(newMessage.toJSON())
-    } catch (emailErr) {
-      console.error('[contact-messages] notification email error:', emailErr.message)
-    }
+    res.status(201).json({ success: true, message: newMessage, emailQueued: true })
 
-    try {
-      const payload = typeof newMessage.toJSON === 'function' ? newMessage.toJSON() : newMessage
-      await notifyContactSubmission(payload)
-    } catch (telegramErr) {
-      console.error('[contact-messages] Telegram notification error:', telegramErr.message)
-    }
+    // Send email and Telegram notifications in the background so slow/blocked SMTP
+    // or external webhooks never delay or time out the visitor's contact submission.
+    const payload = typeof newMessage.toJSON === 'function' ? newMessage.toJSON() : newMessage
+    Promise.resolve()
+      .then(() => sendContactNotification(payload))
+      .catch((emailErr) => {
+        console.error('[contact-messages] notification email error:', emailErr.message)
+      })
 
-    res.status(201).json({ success: true, message: newMessage, emailSent: emailResult.sent })
+    Promise.resolve()
+      .then(() => notifyContactSubmission(payload))
+      .catch((telegramErr) => {
+        console.error('[contact-messages] Telegram notification error:', telegramErr.message)
+      })
   } catch (error) {
     console.error('[contact-messages] createMessage error:', error)
     res.status(500).json({ success: false, message: 'Failed to send message' })
