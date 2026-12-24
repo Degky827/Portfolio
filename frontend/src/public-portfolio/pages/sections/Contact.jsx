@@ -8,7 +8,6 @@ import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 import GeodesicOrbScene3D from '../../../components/contact3d/GeodesicOrbScene3D'
 import WebGLErrorBoundary from '../../../shared/components/WebGLErrorBoundary'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
-import FloatingCubesBackdrop from '../../components/ui/Floating3DCubes'
 
 // 3D Physical Claymorphic Info Card with Layered Z-Depth and High-Contrast Visibility in Both Themes
 function ContactInfoCard3D({ icon: Icon, title, subtitle, href }) {
@@ -233,7 +232,6 @@ export default function Contact() {
     >
       {/* ── Monochromatic Purple Guilloche Ribbon Wave Background (matching other pages) ── */}
       <GuillocheWaves className="absolute inset-0 z-0 opacity-45 dark:opacity-35 pointer-events-none" />
-      <FloatingCubesBackdrop />
 
       {/* ── Ambient Background Glow Orbs (matching About, Skills, Experience, and Projects) ── */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-slate-700/15 dark:bg-slate-800/25 rounded-full blur-[140px] pointer-events-none" />

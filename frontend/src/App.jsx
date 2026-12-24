@@ -11,6 +11,7 @@ import { ScrollProvider } from './shared/context/ScrollContext'
 
 import Navbar from './public-portfolio/layout/Navbar'
 import Footer from './public-portfolio/layout/Footer'
+import FloatingCubesBackdrop from './public-portfolio/components/ui/Floating3DCubes'
 import HomePage from './public-portfolio/pages/HomePage'
 const AboutPage = lazy(() => import('./public-portfolio/pages/AboutPage'))
 const SkillsPage = lazy(() => import('./public-portfolio/pages/SkillsPage'))
@@ -100,6 +101,7 @@ function PublicLayout() {
       style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}
     >
       <ScrollProgressBar />
+      <FloatingCubesBackdrop />
       <PageErrorBoundary pageName="Navigation">
         <Suspense fallback={null}>
           <Navbar darkMode={darkMode} onToggleDark={toggleDarkMode} />
