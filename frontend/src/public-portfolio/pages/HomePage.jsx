@@ -3,6 +3,8 @@ import Hero from './sections/Hero'
 import About from './sections/About'
 import Experience from './sections/Experience'
 import Skills from './sections/Skills'
+import CertificateGallery from '../components/about/CertificateGallery'
+import GuillocheWaves from '../components/ui/GuillocheWaves'
 import SectionDepth from '../shared/SectionDepth'
 import { useOptionalIntro } from '../intro/IntroContext'
 import { getHomeContent } from '../../shared/services/homeContentService'
@@ -103,13 +105,28 @@ function HomePage() {
       {sectionsReady && (
         <>
           {aboutContent?.status !== 'inactive' && (
-            <SectionDepth sectionId="about">
-              <About content={content?.about} hero={content?.hero} aboutContent={aboutContent} />
-            </SectionDepth>
+            <>
+              <SectionDepth sectionId="about">
+                <About content={content?.about} hero={content?.hero} aboutContent={aboutContent} showCertificates={false} />
+              </SectionDepth>
+              <SectionDepth sectionId="certificates">
+                <section className="relative py-16 sm:py-24 bg-white dark:bg-[#1a1a2e] overflow-hidden">
+                  <GuillocheWaves className="absolute inset-0 z-0 opacity-45 dark:opacity-35 pointer-events-none" />
+                  <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl relative z-10">
+                    <CertificateGallery />
+                  </div>
+                </section>
+              </SectionDepth>
+            </>
           )}
           <SectionDepth sectionId="experience">
-            <Experience />
+            <Experience showTestimonials={false} />
           </SectionDepth>
+          <Suspense fallback={spinner}>
+            <SectionDepth sectionId="testimonials">
+              <Testimonials />
+            </SectionDepth>
+          </Suspense>
           <SectionDepth sectionId="skills">
             <Skills />
           </SectionDepth>

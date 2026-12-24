@@ -91,7 +91,7 @@ const hardcodedAchievements = [
   { title: 'Hackathon Computation in 24h' },
 ]
 
-export default function About({ content, hero, aboutContent }) {
+export default function About({ content, hero, aboutContent, showCertificates = true }) {
   const { darkMode } = useDarkMode()
   const shouldReduceMotion = useReducedMotion()
   const [selectedPillar, setSelectedPillar] = useState(null)
@@ -375,10 +375,11 @@ export default function About({ content, hero, aboutContent }) {
           onClose={() => setSelectedPillar(null)}
         />
 
-        {/* ── Certifications & Achievements Showcase Matching Reference ── */}
-        <div className="mt-16 sm:mt-24">
-          <CertificateGallery certificates={achievementsList} />
-        </div>
+        {showCertificates && (
+          <div className="mt-16 sm:mt-24">
+            <CertificateGallery certificates={achievementsList} />
+          </div>
+        )}
       </div>
     </section>
   )
