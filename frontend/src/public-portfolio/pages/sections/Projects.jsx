@@ -12,7 +12,6 @@ import HolographicSearch from '../../../components/projects3d/HolographicSearch'
 import AppShowcaseCard from '../../../components/projects3d/AppShowcaseCard'
 import ProjectMonitorCard from '../../../components/projects3d/ProjectMonitorCard'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
-import FloatingCubesBackdrop from '../../components/ui/Floating3DCubes'
 
 export default function Projects() {
   const shouldReduceMotion = useReducedMotion()
@@ -156,7 +155,6 @@ export default function Projects() {
     >
       {/* ── Monochromatic Guilloche Ribbon Wave Background (matching Home & About page) ── */}
       <GuillocheWaves className="absolute inset-0 z-0 opacity-45 dark:opacity-35 pointer-events-none" />
-      <FloatingCubesBackdrop />
 
       {/* Subtle background glow orbs matching Home & About page */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-slate-700/15 dark:bg-slate-800/25 rounded-full blur-[140px] pointer-events-none" />

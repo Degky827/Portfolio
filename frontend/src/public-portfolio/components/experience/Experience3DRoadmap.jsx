@@ -6,7 +6,6 @@ import {
 } from 'lucide-react'
 import { useDarkMode } from '../../../shared/hooks/useDarkMode'
 import GuillocheWaves from '../ui/GuillocheWaves'
-import { Floating3DCube } from '../ui/Floating3DCubes'
 import FormattedText from '../../../shared/components/FormattedText'
 import ProjectTechPill from '../../../components/projects3d/ProjectTechPill'
 
@@ -208,10 +207,6 @@ export default function Experience3DRoadmap({ customExperiences = [] }) {
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-slate-700/15 dark:bg-slate-800/25 rounded-full blur-[140px]" />
         <div className="absolute top-1/3 left-10 w-[350px] h-[350px] bg-slate-800/10 dark:bg-slate-900/30 rounded-full blur-[100px]" />
         <div className="absolute top-1/3 right-10 w-[350px] h-[350px] bg-[#2C3539]/10 dark:bg-black/30 rounded-full blur-[100px]" />
-
-        <Floating3DCube size={48} className="top-10 right-8 sm:right-14" delay={0} />
-        <Floating3DCube size={36} className="top-[45%] left-4 sm:left-10" delay={1.5} />
-        <Floating3DCube size={44} className="bottom-12 right-6 sm:right-16" delay={3} />
       </div>
 
       {/* ═════════════════════════════════════════════════════════════════
