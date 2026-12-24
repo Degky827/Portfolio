@@ -4,7 +4,7 @@ import { OrbitControls, Float, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import WebGLErrorBoundary from '../../../shared/components/WebGLErrorBoundary'
-import { useIsMobile } from '../../../shared/hooks/useSceneHooks'
+import { useDarkModeScene, useIsMobile } from '../../../shared/hooks/useSceneHooks'
 import { useViewportActive } from '../../../shared/hooks/useViewportActive'
 
 // Preload the anatomical 3D brain model
@@ -45,13 +45,13 @@ function ChromeAnatomicalBrain({ isDark }) {
     // Liquid polished chrome material matching Reference Image 2:
     // Mirror-like metalness, high specular reflectance, smooth clearcoat, and deep black crevices
     const chromeMaterial = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(isDark ? '#e6edf5' : '#f8fafc'),
-      metalness: 0.98,
-      roughness: 0.12,
+      color: new THREE.Color(isDark ? '#e6edf5' : '#0b0f17'),
+      metalness: isDark ? 0.98 : 0.75,
+      roughness: isDark ? 0.12 : 0.28,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-      reflectivity: 1.0,
-      envMapIntensity: isDark ? 2.4 : 2.0,
+      clearcoatRoughness: 0.06,
+      reflectivity: isDark ? 1.0 : 0.7,
+      envMapIntensity: isDark ? 2.4 : 0.85,
       roughnessMap: null,
     })
 
@@ -144,13 +144,13 @@ function BrainStage({ isDark }) {
       <StudioChromeEnvironment />
 
       {/* Balanced Studio Lighting */}
-      <ambientLight intensity={isDark ? 0.4 : 0.6} />
+      <ambientLight intensity={isDark ? 0.4 : 0.25} />
 
       {/* Main Front-Right Specular Light */}
-      <directionalLight position={[5, 6, 5]} intensity={isDark ? 2.5 : 2.2} color="#ffffff" />
+      <directionalLight position={[5, 6, 5]} intensity={isDark ? 2.5 : 1.4} color="#ffffff" />
 
       {/* Cool Rim Light from Back-Left */}
-      <directionalLight position={[-5, 3, -4]} intensity={1.5} color="#93c5fd" />
+      <directionalLight position={[-5, 3, -4]} intensity={isDark ? 1.5 : 0.9} color="#93c5fd" />
 
       {/* Soft Fill from Below */}
       <directionalLight position={[0, -4, 2]} intensity={0.8} color="#e2e8f0" />
@@ -194,9 +194,7 @@ function BrainLoader() {
 const Certificate3DBrain = memo(() => {
   const isMobile = useIsMobile()
   const [viewportRef, isViewportActive] = useViewportActive('200px 0px')
-  const isDark =
-    typeof document !== 'undefined' &&
-    document.documentElement.classList.contains('dark')
+  const isDark = useDarkModeScene()
 
   return (
     <div

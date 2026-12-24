@@ -929,11 +929,16 @@ const CertificateGallery = memo(function CertificateGallery({ certificates: init
                 </div>
               )}
 
-              {/* Center Certificate Name Overriding the Image (Plain Text, No Background Box) */}
+              {/* Center Certificate Name Overriding the Image (Plain Text, High-Contrast Outline) */}
               <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center z-10 pointer-events-none">
                 <h3
-                  className="text-xs sm:text-sm font-black !text-white tracking-tight leading-tight line-clamp-2 max-w-[92%] drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] transition-transform duration-300 group-hover:scale-105"
-                  style={{ color: '#ffffff' }}
+                  className="text-xs sm:text-sm font-black !text-white tracking-tight leading-tight line-clamp-2 max-w-[92%] transition-transform duration-300 group-hover:scale-105"
+                  style={{
+                    color: '#ffffff',
+                    WebkitTextStroke: '0.6px rgba(15, 23, 42, 0.9)',
+                    textShadow:
+                      '0 1px 3px rgba(0, 0, 0, 0.98), 0 0 8px rgba(15, 23, 42, 0.95), 0 0 14px rgba(15, 23, 42, 0.85)',
+                  }}
                 >
                   {currentAutoCert.title}
                 </h3>

@@ -6,7 +6,6 @@ import TestimonialCard from '../../components/testimonials/TestimonialCard'
 import TestimonialSkeleton from '../../components/testimonials/TestimonialSkeleton'
 import Recommendations3DScene from '../../components/testimonials/Recommendations3DScene'
 import GuillocheWaves from '../../components/ui/GuillocheWaves'
-import FloatingCubesBackdrop from '../../components/ui/Floating3DCubes'
 import { useSocketRefresh } from '../../../shared/hooks/useSocketRefresh'
 
 const DEFAULT_TESTIMONIALS = [
@@ -170,7 +169,6 @@ export default function Testimonials({ embedded = false }) {
         <>
           {/* ── Monochromatic Purple Guilloche Ribbon Wave Background (matching About page) ── */}
           <GuillocheWaves className="absolute inset-0 z-0 opacity-45 dark:opacity-35 pointer-events-none" />
-          <FloatingCubesBackdrop />
 
           {/* Subtle background glow orbs matching About page */}
           <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[800px] h-[500px] bg-slate-700/15 dark:bg-slate-800/25 rounded-full blur-[140px] pointer-events-none" />
