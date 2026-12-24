@@ -27,4 +27,24 @@ describe('Logo', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
     expect(screen.getByText('</>')).toBeInTheDocument()
   })
+
+  it('opens full logo photo modal when clicking the logo image and navigates home when clicking the brand text', () => {
+    const onNavClick = vi.fn((e) => e.preventDefault())
+    render(
+      <Logo
+        settings={{ logoImage: '/my-photo.jpg', brandName: 'Desalegn Kasaye' }}
+        linkTo="/"
+        onNavClick={onNavClick}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /View Desalegn Kasaye logo/i }))
+    expect(screen.getByRole('dialog', { name: /Desalegn Kasaye logo preview/i })).toBeInTheDocument()
+    expect(onNavClick).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: /Close logo preview/i }))
+
+    fireEvent.click(screen.getByRole('link', { name: 'Desalegn Kasaye' }))
+    expect(onNavClick).toHaveBeenCalledTimes(1)
+  })
 })
