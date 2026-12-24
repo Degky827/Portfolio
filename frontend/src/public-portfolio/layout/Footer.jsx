@@ -167,9 +167,9 @@ export default function Footer() {
   }, [content?.copyrightText, currentYear, brandName])
 
   return (
-    <footer className="relative w-full py-12 px-3 sm:px-6 bg-white dark:bg-[#1a1a2e] flex flex-col items-center justify-center transition-colors duration-300">
+    <footer className="relative w-full pt-12 pb-0 px-0 bg-white dark:bg-[#1a1a2e] flex flex-col items-center justify-center transition-colors duration-300">
       {/* ── Outer Monitor Unit Container ── */}
-      <div className="relative w-full max-w-6xl mx-auto flex flex-col items-center">
+      <div className="relative w-full flex flex-col items-center">
         {/* Top-Mounted Monitor Webcam (matches reference photo) */}
         <div className="relative z-20 flex flex-col items-center -mb-2">
           {/* Webcam body */}
@@ -189,8 +189,8 @@ export default function Footer() {
           <div className="w-10 h-2 bg-[#252833] rounded-b" />
         </div>
 
-        {/* ── Monitor Bezel Frame (Clean edge without dark outline) ── */}
-        <div className="relative w-full rounded-[2rem] bg-white dark:bg-[#1a1a2e] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.25)] overflow-hidden">
+        {/* ── Monitor Bezel Frame (Full Width) ── */}
+        <div className="relative w-full bg-white dark:bg-[#1a1a2e] overflow-hidden">
           {/* ══════════════════════════════════════════════════════
               UPPER SECTION (White background matching reference)
              ══════════════════════════════════════════════════════ */}
@@ -235,7 +235,7 @@ export default function Footer() {
           {/* ══════════════════════════════════════════════════════
               LOWER SECTION (Dark Charcoal Card matching reference)
              ══════════════════════════════════════════════════════ */}
-          <div className="mx-3 sm:mx-6 md:mx-8 mb-4 sm:mb-6 rounded-[1.75rem] sm:rounded-[2rem] bg-[#111827] text-white p-6 sm:p-9 md:p-11 shadow-2xl">
+          <div className="w-full bg-[#111827] text-white px-6 sm:px-10 md:px-16 py-8 sm:py-10 md:py-12">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10 text-left">
               {/* ── Column 1: Profile & Brand Overview ── */}
               <div className="flex flex-col items-start">

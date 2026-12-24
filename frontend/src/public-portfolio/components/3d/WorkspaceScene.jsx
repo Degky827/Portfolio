@@ -240,9 +240,7 @@ export default function WorkspaceScene() {
           {/* Subtle orbit controls for interactivity */}
           <OrbitControls
             enablePan={false}
-            enableZoom={true}
-            minDistance={3}
-            maxDistance={10}
+            enableZoom={false}
             minPolarAngle={Math.PI / 6}
             maxPolarAngle={Math.PI / 2.2}
             autoRotate

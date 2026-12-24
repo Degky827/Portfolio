@@ -3692,9 +3692,7 @@ function CameraTourController({ tourStationRef, zoomMultiplier = 1, tourPaused =
   return (
     <OrbitControls
       ref={controlsRef}
-      enableZoom={true}
-      minDistance={6}
-      maxDistance={28}
+      enableZoom={false}
       enablePan={false}
       maxPolarAngle={Math.PI / 2.1}
       minPolarAngle={Math.PI / 5.2}
