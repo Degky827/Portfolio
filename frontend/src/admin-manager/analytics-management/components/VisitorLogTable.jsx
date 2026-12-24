@@ -167,7 +167,7 @@ export default function VisitorLogTable({ visits, loading, totalCount }) {
                 const pagesViewed = v.pagesViewed || []
                 const locationText = [v.location?.city, v.location?.region, v.location?.country]
                   .filter(Boolean)
-                  .join(', ') || 'Local / Private Network'
+                  .join(', ') || 'Unknown Location'
 
                 return (
                   <tr
@@ -194,14 +194,28 @@ export default function VisitorLogTable({ visits, loading, totalCount }) {
                       <div className="flex items-start gap-2">
                         <MapPin size={14} className="text-[#0284c7] shrink-0 mt-0.5" />
                         <div>
-                          <p className="font-semibold text-gray-900 dark:text-white">
-                            {locationText}
-                          </p>
-                          {v.ipAddress && (
-                            <span className="font-mono text-[10px] text-gray-400">
-                              {v.ipAddress}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-semibold text-gray-900 dark:text-white">
+                              {locationText}
+                            </p>
+                            {v.visitorName && v.visitorName !== 'Anonymous' && (
+                              <span className="px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[10px] font-semibold">
+                                {v.visitorName}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            {v.ipAddress && (
+                              <span className="font-mono text-[10px] text-gray-400">
+                                {v.ipAddress}
+                              </span>
+                            )}
+                            {v.visitorType && (
+                              <span className="text-[10px] text-gray-400 capitalize">
+                                · {v.visitorType}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </td>
