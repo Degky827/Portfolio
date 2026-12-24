@@ -12,6 +12,7 @@ const {
   notifyAdminLogin,
   notifyUnauthorizedTelegramAttempt,
   notifyBackendError,
+  notifyPortfolioVisit,
 } = require('../telegramBot.service')
 const { processTelegramUpdate, resetProcessedUpdates } = require('../telegramBot.handler')
 const { handleWebhook } = require('../telegramBot.routes')
@@ -267,5 +268,27 @@ describe('Telegram Bot notifications, resilience & commands', () => {
       .rejects.toThrow(/TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET/)
     expect(sanitizeTelegramText('https://api.telegram.org/bot123456:SENSITIVE_TOKEN_VALUE/getWebhookInfo'))
       .not.toContain('SENSITIVE_TOKEN_VALUE')
+  })
+
+  it('sends portfolio visitor notifications with who, where, and what viewed', async () => {
+    axios.post.mockResolvedValue({ data: { ok: true, result: { message_id: 77 } } })
+
+    const res = await notifyPortfolioVisit({
+      visitorName: 'Yibeltal',
+      visitorType: 'new',
+      page: '/projects',
+      location: { city: 'Bahir Dar', region: 'Amhara', country: 'Ethiopia' },
+      deviceInfo: { deviceType: 'Desktop', browser: 'Chrome', os: 'Windows' },
+      discoveryChannel: 'LinkedIn Referral',
+      ipAddress: '196.188.1.10',
+    })
+
+    expect(res).toEqual({ sent: true, messageId: 77 })
+    const payload = axios.post.mock.calls[0][1]
+    expect(payload.text).toContain('PORTFOLIO_VISIT')
+    expect(payload.text).toContain('Yibeltal (New)')
+    expect(payload.text).toContain('Bahir Dar, Amhara, Ethiopia')
+    expect(payload.text).toContain('/projects')
+    expect(payload.text).toContain('LinkedIn Referral')
   })
 })

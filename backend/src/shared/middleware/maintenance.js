@@ -53,6 +53,7 @@ const BYPASS_PREFIXES = [
   '/api/system-config',
   '/api/health',
   '/api/maintenance',
+  '/api/telegram',
   '/api/docs',
   '/uploads',
 ]
