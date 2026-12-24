@@ -121,8 +121,8 @@ export default function Testimonials({ embedded = false }) {
   const [error, setError] = useState(null)
   const [viewMode, setViewMode] = useState('3d') // '3d' | 'grid'
   const [selectedCategory, setSelectedCategory] = useState('ALL')
-  const fetchTestimonials = async () => {
-    setLoading(true)
+  const fetchTestimonials = async (silent = false) => {
+    if (!silent) setLoading(true)
     setError(null)
     try {
       const data = await getTestimonials({ status: 'PUBLISHED' })
@@ -132,17 +132,17 @@ export default function Testimonials({ embedded = false }) {
       setError('Unable to load recommendations. Please try again.')
       setTestimonials(DEFAULT_TESTIMONIALS)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }
 
   useEffect(() => {
-    fetchTestimonials()
+    fetchTestimonials(false)
   }, [])
 
   // Real-time socket auto-update
-  useSocketRefresh('content:updated', fetchTestimonials, { type: 'testimonials' })
-  useSocketRefresh('testimonials:updated', fetchTestimonials)
+  useSocketRefresh('content:updated', () => fetchTestimonials(true), { type: 'testimonials' })
+  useSocketRefresh('testimonials:updated', () => fetchTestimonials(true))
 
   const categories = useMemo(() => {
     const set = new Set(['ALL'])

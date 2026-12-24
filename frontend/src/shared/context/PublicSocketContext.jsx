@@ -29,23 +29,63 @@ export function PublicSocketProvider({ children }) {
   const listenersRef = useRef(new Map())
 
   useEffect(() => {
+    let hasConnectedOnce = false
+    let lastHiddenAt = 0
+
+    const emitLocalSync = () => {
+      const syncHandlers = listenersRef.current.get('socket:sync')
+      if (syncHandlers) {
+        for (const handler of syncHandlers) {
+          try {
+            handler({ reason: 'sync' })
+          } catch {
+            // ignore listener errors
+          }
+        }
+      }
+    }
+
     const socket = io(SOCKET_URL, {
       withCredentials: true,
       reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 2000,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
     })
 
-    socket.on('connect', () => setConnected(true))
+    socket.on('connect', () => {
+      setConnected(true)
+      if (hasConnectedOnce) {
+        emitLocalSync()
+      }
+      hasConnectedOnce = true
+    })
     socket.on('disconnect', () => setConnected(false))
     socket.on('connect_error', () => {})
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        lastHiddenAt = Date.now()
+      } else if (document.visibilityState === 'visible' && lastHiddenAt > 0 && Date.now() - lastHiddenAt > 3000) {
+        emitLocalSync()
+      }
+    }
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+    }
+
     socketRef.current = socket
     for (const [event, handlers] of listenersRef.current) {
-      for (const handler of handlers) socket.on(event, handler)
+      if (event !== 'socket:sync') {
+        for (const handler of handlers) socket.on(event, handler)
+      }
     }
 
     return () => {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange)
+      }
       socket.disconnect()
       socketRef.current = null
       setConnected(false)

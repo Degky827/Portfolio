@@ -60,9 +60,11 @@ export default function CVPage({ data }) {
     }
     on('content:updated', handler)
     on('cv:updated', handler)
+    on('socket:sync', handler)
     return () => {
       off('content:updated', handler)
       off('cv:updated', handler)
+      off('socket:sync', handler)
     }
   }, [on, off])
 
