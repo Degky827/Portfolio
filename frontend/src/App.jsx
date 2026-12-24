@@ -11,7 +11,9 @@ import { ScrollProvider } from './shared/context/ScrollContext'
 
 import Navbar from './public-portfolio/layout/Navbar'
 import Footer from './public-portfolio/layout/Footer'
+import SectionDepth from './public-portfolio/shared/SectionDepth'
 import FloatingCubesBackdrop from './public-portfolio/components/ui/Floating3DCubes'
+import GuillocheWaves from './public-portfolio/components/ui/GuillocheWaves'
 import HomePage from './public-portfolio/pages/HomePage'
 const AboutPage = lazy(() => import('./public-portfolio/pages/AboutPage'))
 const SkillsPage = lazy(() => import('./public-portfolio/pages/SkillsPage'))
@@ -97,10 +99,11 @@ function PublicLayout() {
 
   return (
     <div
-      className="min-h-screen transition-colors duration-300 overflow-x-hidden"
+      className="min-h-screen transition-colors duration-300 overflow-x-clip"
       style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}
     >
       <ScrollProgressBar />
+      <GuillocheWaves className="fixed inset-0 z-0 opacity-40 dark:opacity-30 pointer-events-none" />
       <FloatingCubesBackdrop />
       <PageErrorBoundary pageName="Navigation">
         <Suspense fallback={null}>
@@ -114,7 +117,9 @@ function PublicLayout() {
       </ScrollDrivenEffects>
       <PageErrorBoundary pageName="Footer">
         <Suspense fallback={null}>
-          <Footer />
+          <SectionDepth sectionId="footer">
+            <Footer />
+          </SectionDepth>
         </Suspense>
       </PageErrorBoundary>
       <PageErrorBoundary pageName="Chat">
