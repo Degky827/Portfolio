@@ -1,5 +1,6 @@
-import { useCallback, memo } from 'react'
+import { useCallback, useEffect, memo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { getOptimizedVideoUrl } from '../../../shared/services/api'
 import { motion } from 'framer-motion'
 import {
   Briefcase, Send, ArrowRight, ArrowLeft, Code, Eye,
@@ -84,6 +85,25 @@ function Hero({ content }) {
   const scrollToContact = useCallback(() => {
     handleButtonClick(rightBtn.link || '#contact', '/contact')
   }, [handleButtonClick, rightBtn.link])
+
+  useEffect(() => {
+    const mode = heroData.monitorScreen?.mode
+    const rawUrl = heroData.monitorScreen?.videoUrl
+    if (mode !== 'video' || !rawUrl) return
+    const url = getOptimizedVideoUrl(rawUrl)
+    if (!url) return
+
+    const link = document.createElement('link')
+    link.rel = 'preload'
+    link.as = 'video'
+    link.href = url
+    link.crossOrigin = 'anonymous'
+    document.head.appendChild(link)
+
+    return () => {
+      if (link.parentNode) link.parentNode.removeChild(link)
+    }
+  }, [heroData.monitorScreen?.mode, heroData.monitorScreen?.videoUrl])
 
   return (
     <section

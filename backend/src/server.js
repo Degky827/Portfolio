@@ -134,6 +134,20 @@ app.get('/api/health', (_req, res) => {
     uptime: process.uptime(),
   })
 })
+
+function setNoCacheHeaders(res, includeSurrogate = false) {
+  res.setHeader('Cache-Control', includeSurrogate ? 'no-store, no-cache, must-revalidate, proxy-revalidate' : 'no-cache, no-store, must-revalidate')
+  res.setHeader('Pragma', 'no-cache')
+  res.setHeader('Expires', '0')
+  if (includeSurrogate) {
+    res.setHeader('Surrogate-Control', 'no-store')
+  }
+}
+
+app.use('/api', (_req, res, next) => {
+  setNoCacheHeaders(res, true)
+  next()
+})
 app.use('/api/analytics', analyticsRoutes)
 
 // Analytics routes initialized with visit tracking and engagement logging
@@ -169,7 +183,7 @@ app.use('/api/cv', cvRoutes)
 app.use('/api/certificates', certificateRoutes)
 app.use('/api/telegram', telegramBotRoutes)
 
-app.use('/uploads', express.static('uploads'))
+app.use('/uploads', express.static('uploads', { maxAge: '1d' }))
 
 if (isMinioConfigured) {
   app.get('/minio/*key', async (req, res) => {
@@ -177,11 +191,35 @@ if (isMinioConfigured) {
       const fullKey = Array.isArray(req.params.key) ? req.params.key.join('/') : req.params.key
       const prefix = BUCKET + '/'
       const objectKey = fullKey.startsWith(prefix) ? fullKey.slice(prefix.length) : fullKey
-      const stream = await minioClient.getObject(BUCKET, objectKey)
       const stat = await minioClient.statObject(BUCKET, objectKey)
-      res.setHeader('Content-Type', stat.metaData['content-type'] || 'application/octet-stream')
-      res.setHeader('Content-Length', stat.size)
+      const totalSize = stat.size
+      const contentType = stat.metaData['content-type'] || 'application/octet-stream'
+
+      res.setHeader('Content-Type', contentType)
+      res.setHeader('Accept-Ranges', 'bytes')
       res.setHeader('Cache-Control', 'public, max-age=86400')
+
+      const rangeHeader = req.headers.range
+      if (rangeHeader && /^bytes=\d*-\d*$/i.test(rangeHeader)) {
+        const [startStr, endStr] = rangeHeader.replace(/^bytes=/i, '').split('-')
+        const start = startStr ? parseInt(startStr, 10) : 0
+        const end = endStr ? Math.min(parseInt(endStr, 10), totalSize - 1) : totalSize - 1
+
+        if (isNaN(start) || isNaN(end) || start > end || start >= totalSize) {
+          res.setHeader('Content-Range', `bytes */${totalSize}`)
+          return res.status(416).end()
+        }
+
+        const chunkSize = end - start + 1
+        res.status(206)
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${totalSize}`)
+        res.setHeader('Content-Length', chunkSize)
+        const stream = await minioClient.getPartialObject(BUCKET, objectKey, start, chunkSize)
+        return stream.pipe(res)
+      }
+
+      res.setHeader('Content-Length', totalSize)
+      const stream = await minioClient.getObject(BUCKET, objectKey)
       stream.pipe(res)
     } catch (err) {
       console.error('[minio-proxy] Error:', err.message)
@@ -201,12 +239,25 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument, {
 
 const publicDir = path.resolve(__dirname, '..', 'public')
 if (fs.existsSync(publicDir)) {
-  app.use(express.static(publicDir))
+  const sendNoCacheHtml = (res) => {
+    setNoCacheHeaders(res)
+    return res.sendFile(path.join(publicDir, 'index.html'))
+  }
+
+  app.use(express.static(publicDir, {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html')) {
+        setNoCacheHeaders(res)
+      } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+      }
+    },
+  }))
   app.get('*', (req, res, next) => {
     if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
       return next()
     }
-    res.sendFile(path.join(publicDir, 'index.html'))
+    return sendNoCacheHtml(res)
   })
 }
 
@@ -215,6 +266,7 @@ app.use((_req, res) => {
     return res.status(404).json({ error: 'Route not found' })
   }
   if (fs.existsSync(publicDir)) {
+    setNoCacheHeaders(res)
     return res.sendFile(path.join(publicDir, 'index.html'))
   }
   res.status(404).json({ error: 'Route not found' })
@@ -255,8 +307,12 @@ async function start() {
 
   const backupScheduler = require('./shared/services/backupScheduler')
   const healthMonitor = require('./shared/services/healthMonitor')
+  const { initializeTelegramBot } = require('./infrastructure/telegram/telegramBot.lifecycle')
   await backupScheduler.initializeScheduler()
   await healthMonitor.initializeMonitor()
+  initializeTelegramBot().catch((err) => {
+    console.warn('[telegram-bot] Initialization notice:', err.message)
+  })
 
   let server
 
