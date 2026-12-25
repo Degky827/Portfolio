@@ -7,20 +7,34 @@ import CVDownloadButton from './components/CVDownloadButton'
 import { getCVContent } from '../../../shared/services/cvService'
 import { getNavbarSettings } from '../../../shared/services/navigationService'
 import { usePublicSocket } from '../../../shared/context/PublicSocketContext'
+import { useSiteSettings } from '../../../shared/context/SiteSettingsContext'
 
 export default function CVPage({ data }) {
+  const { settings: siteSettings } = useSiteSettings()
   const [cvData, setCvData] = useState(data || defaultCVData)
   const [cvSettings, setCvSettings] = useState({ cvDownloadEnabled: true, cvPrintEnabled: true })
   const { personal } = cvData
   const cvRef = useRef(null)
   const { on, off } = usePublicSocket()
 
+  const applyCvContent = (content) => {
+    if (!content) return
+    setCvData({
+      ...content,
+      personal: {
+        ...defaultCVData.personal,
+        ...(content.personal || {}),
+        photo: content.personal?.photo || siteSettings?.logoImage || defaultCVData.personal.photo,
+      },
+    })
+  }
+
   useEffect(() => {
     if (!data) {
       getCVContent()
         .then(res => {
           if (res.content && (res.content.personal?.name || res.content.summary)) {
-            setCvData(res.content)
+            applyCvContent(res.content)
           }
         })
         .catch(() => {})
@@ -53,7 +67,7 @@ export default function CVPage({ data }) {
       getCVContent()
         .then(res => {
           if (res.content && (res.content.personal?.name || res.content.summary)) {
-            setCvData(res.content)
+            applyCvContent(res.content)
           }
         })
         .catch(() => {})

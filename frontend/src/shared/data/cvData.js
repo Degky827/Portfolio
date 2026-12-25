@@ -15,7 +15,7 @@ const defaultCVData = {
   personal: {
     name: 'Desalegn Kasaye',
     title: 'Full-Stack Developer',
-    photo: '/BDU1601297.png',
+    photo: '/desalegn-editor.jpg',
     location: 'Bahir Dar, Ethiopia',
     phone: '0908720092',
     email: 'desalegnky827@gmail.com',
