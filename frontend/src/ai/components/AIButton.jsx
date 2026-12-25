@@ -4,7 +4,7 @@ import { MessageCircle, X } from 'lucide-react'
 
 export default memo(function AIButton({ isOpen, onClick }) {
   return (
-    <div className="fixed bottom-6 right-4 sm:right-6 z-[999]">
+    <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-[999]">
       <AnimatePresence>
         {!isOpen && (
           <motion.button

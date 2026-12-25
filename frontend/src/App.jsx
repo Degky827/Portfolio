@@ -11,6 +11,7 @@ import { ScrollProvider } from './shared/context/ScrollContext'
 
 import Navbar from './public-portfolio/layout/Navbar'
 import Footer from './public-portfolio/layout/Footer'
+import MobileBottomNav from './public-portfolio/layout/MobileBottomNav'
 import SectionDepth from './public-portfolio/shared/SectionDepth'
 import FloatingCubesBackdrop from './public-portfolio/components/ui/Floating3DCubes'
 import GuillocheWaves from './public-portfolio/components/ui/GuillocheWaves'
@@ -111,7 +112,7 @@ function PublicLayout() {
         </Suspense>
       </PageErrorBoundary>
       <ScrollDrivenEffects>
-        <main className="pt-16 sm:pt-20 relative">
+        <main className="pt-16 sm:pt-20 pb-20 md:pb-0 relative">
           <PageFlipTransition />
         </main>
       </ScrollDrivenEffects>
@@ -121,6 +122,9 @@ function PublicLayout() {
             <Footer />
           </SectionDepth>
         </Suspense>
+      </PageErrorBoundary>
+      <PageErrorBoundary pageName="Mobile Navigation">
+        <MobileBottomNav />
       </PageErrorBoundary>
       <PageErrorBoundary pageName="Chat">
         <Suspense fallback={null}>
