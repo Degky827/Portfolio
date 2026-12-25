@@ -8,6 +8,7 @@ const Dashboard = lazy(() => import('../dashboard/Dashboard'))
 const Analytics = lazy(() => import('../analytics-management/Analytics'))
 const ActivityLogs = lazy(() => import('../activity-management/ActivityLogs'))
 const Projects = lazy(() => import('../projects-management/ProjectsList'))
+const ProjectStorage = lazy(() => import('../projects-management/ProjectStorage'))
 const ProjectForm = lazy(() => import('../projects-management/ProjectForm'))
 const Skills = lazy(() => import('../skills-management/SkillsList'))
 const SkillForm = lazy(() => import('../skills-management/SkillForm'))
@@ -51,6 +52,7 @@ export default function AdminRoutes() {
           <Route path="activity-logs" element={adminPage('Activity logs', <ActivityLogs />)} />
           <Route path="messages" element={adminPage('Messages', <MessageCenter />)} />
           <Route path="projects" element={adminPage('Projects', <Projects />)} />
+          <Route path="projects/storage" element={adminPage('Project storage', <ProjectStorage />)} />
           <Route path="projects/new" element={adminPage('Project editor', <ProjectForm />)} />
           <Route path="projects/:id" element={adminPage('Project editor', <ProjectForm />)} />
           <Route path="custom-pages" element={adminPage('Custom pages', <CustomPagesList />)} />

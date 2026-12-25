@@ -4,7 +4,7 @@ import {
   Plus, Search, X, Edit2, Trash2, RefreshCw, Star,
   ExternalLink, Globe, Smartphone, Eye, EyeOff, Check,
   CheckCircle2, Info, Layers, Upload, ArrowUpRight,
-  Sparkles, Filter, Code2, AlertCircle, Laptop, Image as ImageIcon,
+  Sparkles, Filter, Code2, AlertCircle, Laptop, Image as ImageIcon, Archive,
 } from 'lucide-react'
 import ConfirmModal from '../shared/ConfirmModal'
 import Toast from '../shared/Toast'
@@ -30,6 +30,7 @@ import {
   deleteProject,
   toggleFeatured,
   togglePublish,
+  toggleStorage,
 } from '../../shared/services/projectService'
 import { uploadMedia } from '../../shared/services/mediaService'
 import { getMediaUrl } from '../../shared/services/api'
@@ -400,6 +401,20 @@ export default function ProjectsList() {
     }
   }
 
+  const handleMoveToStorage = async (project) => {
+    if (!project._id || project._id.startsWith('demo-')) {
+      showToast('Create this project in the database to move it to storage', 'info')
+      return
+    }
+    try {
+      await toggleStorage(project._id)
+      fetchProjects(true)
+      showToast(`"${project.title}" moved to private Project Storage`)
+    } catch (err) {
+      showToast('Failed to move project to storage', 'error')
+    }
+  }
+
   // ── Upload Thumbnail Image ──
   const handleThumbnailUpload = async (e) => {
     const file = e.target.files?.[0]
@@ -636,6 +651,16 @@ export default function ProjectsList() {
                           </div>
 
                           <div className="flex items-center gap-1.5">
+                            {/* Move to Storage Button */}
+                            <button
+                              type="button"
+                              onClick={() => handleMoveToStorage(project)}
+                              className="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                              title="Move to Private Project Storage"
+                            >
+                              <Archive size={13} />
+                            </button>
+
                             {/* Edit Button */}
                             <button
                               type="button"
@@ -833,6 +858,16 @@ export default function ProjectsList() {
                           </div>
 
                           <div className="flex items-center gap-1.5">
+                            {/* Move to Storage Button */}
+                            <button
+                              type="button"
+                              onClick={() => handleMoveToStorage(app)}
+                              className="p-1.5 rounded-lg text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors cursor-pointer"
+                              title="Move to Private Project Storage"
+                            >
+                              <Archive size={13} />
+                            </button>
+
                             {/* Edit Button */}
                             <button
                               type="button"

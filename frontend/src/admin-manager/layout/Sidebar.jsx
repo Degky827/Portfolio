@@ -8,7 +8,7 @@ import {
   Image, HardDrive, Activity, Download, Wrench,
   HeartPulse, Palette, User, ChevronDown, Search, MessageSquare,
   Shield, LogOut, Eye, Menu, Globe, Lock, BadgeCheck, Briefcase,
-  ScrollText, Award,
+  ScrollText, Award, Archive,
 } from 'lucide-react'
 import { useAdmin } from '../context/AdminContext'
 import { useAuth } from '../authentication/AuthContext'
@@ -69,6 +69,7 @@ const navGroups = [
       { path: '/admin/skills', label: 'Skills', icon: Code2 },
       { path: '/admin/certificates', label: 'Certificates', icon: Award },
       { path: '/admin/projects', label: 'Projects', icon: FolderKanban },
+      { path: '/admin/projects/storage', label: 'Project Storage', icon: Archive },
       { path: '/admin/media', label: 'Media Library', icon: Image },
       { path: '/admin/footer', label: 'Footer & Contact', icon: FileText },
       { path: '/admin/messages', label: 'Messages', icon: MessageSquare },
@@ -485,7 +486,10 @@ function NavItem({ item, collapsed, onItemClick, badge }) {
     if (item.path === '/admin/dashboard') {
       return location.pathname === '/admin/dashboard'
     }
-    if (item.path === '/admin/projects' || item.path === '/admin/skills' || item.path === '/admin/custom-pages') {
+    if (item.path === '/admin/projects') {
+      return location.pathname.startsWith('/admin/projects') && !location.pathname.startsWith('/admin/projects/storage')
+    }
+    if (item.path === '/admin/skills' || item.path === '/admin/custom-pages') {
       return location.pathname.startsWith(item.path)
     }
     return location.pathname === item.path

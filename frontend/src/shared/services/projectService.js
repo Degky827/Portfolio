@@ -16,6 +16,18 @@ export async function getProjects(params = {}) {
   return data
 }
 
+export async function getStorageProjects(params = {}) {
+  const query = new URLSearchParams()
+  if (params.page) query.set('page', params.page)
+  if (params.limit) query.set('limit', params.limit)
+  if (params.search) query.set('search', params.search)
+  if (params.category) query.set('category', params.category)
+  if (params.status) query.set('status', params.status)
+
+  const { data } = await api.get(`/projects/storage?${query.toString()}`)
+  return data
+}
+
 export async function getProject(id) {
   const { data } = await api.get(`/projects/${id}`)
   return data
@@ -60,6 +72,11 @@ export async function togglePublish(id) {
 
 export async function toggleArchive(id) {
   const { data } = await api.patch(`/projects/${id}/archive`)
+  return data
+}
+
+export async function toggleStorage(id) {
+  const { data } = await api.patch(`/projects/${id}/storage`)
   return data
 }
 
