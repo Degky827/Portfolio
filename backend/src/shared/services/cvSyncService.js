@@ -335,7 +335,7 @@ async function loadSources(sections) {
 
   const [projects, skills, experiences, certificates, aboutDocument, homeDocument, contact, site, settings] = await Promise.all([
     sections.has('projects')
-      ? Project.find({ published: true, archived: { $ne: true } }).sort({ featured: -1, displayOrder: 1, createdAt: -1 }).lean()
+      ? Project.find({ published: true, archived: { $ne: true }, inStorage: { $ne: true } }).sort({ featured: -1, displayOrder: 1, createdAt: -1 }).lean()
       : [],
     sections.has('skills') || sections.has('certifications')
       ? Skill.find({ status: 'active' }).sort({ displayOrder: 1, name: 1 }).lean()

@@ -71,6 +71,10 @@ const projectSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    inStorage: {
+      type: Boolean,
+      default: false,
+    },
     metaTitle: {
       type: String,
       default: '',
@@ -130,6 +134,7 @@ projectSchema.pre('findOneAndUpdate', function () {
 })
 
 projectSchema.index({ published: 1, archived: 1, featured: -1, displayOrder: 1 })
+projectSchema.index({ inStorage: 1, published: 1, archived: 1 })
 projectSchema.index({ status: 1 })
 projectSchema.index({ technologies: 1 })
 

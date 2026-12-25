@@ -105,7 +105,7 @@ async function buildPortfolioContext() {
     customPages,
   ] = await Promise.all([
     Skill.find({ status: "active" }).sort({ category: 1, displayOrder: 1 }).lean(),
-    Project.find({ published: true, archived: false }).sort({ featured: -1, displayOrder: 1 }).lean(),
+    Project.find({ published: true, archived: false, inStorage: { $ne: true } }).sort({ featured: -1, displayOrder: 1 }).lean(),
     AboutContent.findOne().lean(),
     HomeContent.findOne().lean(),
     SiteSettings.findOne().sort({ createdAt: -1 }).lean(),

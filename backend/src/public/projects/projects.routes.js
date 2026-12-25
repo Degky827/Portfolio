@@ -5,6 +5,7 @@ const { handleValidation } = require('../../shared/middleware/validate')
 const {
   createProject,
   getProjects,
+  getStorageProjects,
   getProject,
   getProjectBySlug,
   updateProject,
@@ -13,6 +14,7 @@ const {
   toggleFeatured,
   togglePublish,
   toggleArchive,
+  toggleStorage,
   reorderProjects,
   updateImages,
 } = require('./projects.controller')
@@ -26,6 +28,7 @@ const projectValidation = [
 ]
 
 router.get('/', getProjects)
+router.get('/storage', authenticateToken, getStorageProjects)
 router.get('/slug/:slug', getProjectBySlug)
 router.get('/:id', getProject)
 
@@ -37,6 +40,7 @@ router.post('/:id/duplicate', authenticateToken, duplicateProject)
 router.patch('/:id/featured', authenticateToken, toggleFeatured)
 router.patch('/:id/publish', authenticateToken, togglePublish)
 router.patch('/:id/archive', authenticateToken, toggleArchive)
+router.patch('/:id/storage', authenticateToken, toggleStorage)
 router.patch('/:id/images', authenticateToken, updateImages)
 
 module.exports = router
