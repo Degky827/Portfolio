@@ -6,6 +6,7 @@ import { ThemeProvider } from '../context/ThemeContext'
 import { SocketProvider } from '../../shared/context/SocketContext'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
+import AdminMobileBottomNav from './AdminMobileBottomNav'
 import AdminAIGuideWidget from '../shared/AdminAIGuideWidget'
 
 function LayoutInner() {
@@ -31,7 +32,7 @@ function LayoutInner() {
         style={{ marginLeft: ml }}
       >
         <Navbar />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -45,6 +46,7 @@ function LayoutInner() {
           </AnimatePresence>
         </main>
       </div>
+      <AdminMobileBottomNav />
       <AdminAIGuideWidget />
     </div>
   )

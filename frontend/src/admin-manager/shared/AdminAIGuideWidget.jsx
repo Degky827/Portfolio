@@ -233,7 +233,7 @@ export default function AdminAIGuideWidget() {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#0284c7] to-sky-600 text-white text-xs font-extrabold shadow-xl shadow-[#0284c7]/30 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+        className="fixed bottom-20 lg:bottom-5 right-4 lg:right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-[#0284c7] to-sky-600 text-white text-xs font-extrabold shadow-xl shadow-[#0284c7]/30 hover:scale-105 active:scale-95 transition-all cursor-pointer"
         aria-label="Open AI File Scanner Auto-Fill"
         title="Scan File & Auto-Fill Form"
       >
