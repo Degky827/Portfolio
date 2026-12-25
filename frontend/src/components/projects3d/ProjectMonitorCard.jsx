@@ -47,8 +47,14 @@ export default function ProjectMonitorCard({ project, index, shouldReduceMotion,
   const liveUrl = project?.liveDemoUrl || project?.liveUrl || project?.appUrl || '#'
   const repoUrl = project?.githubUrl || project?.repoUrl || ''
 
-  // Alternating entry offsets: cards slide in from left/right/bottom based on column
-  const initialOffset = index % 3 === 0 ? { x: -40, y: 30 } : index % 3 === 1 ? { x: 0, y: 50 } : { x: 40, y: 30 }
+  // Distinct ordered entry positions per column (left, bottom-center, right)
+  const col = index % 3
+  const initialOffset =
+    col === 0
+      ? { x: -64, y: 24 }
+      : col === 1
+      ? { x: 0, y: 64 }
+      : { x: 64, y: 24 }
 
   return (
     <>
@@ -56,12 +62,17 @@ export default function ProjectMonitorCard({ project, index, shouldReduceMotion,
         {/* ── Main Interactive 3D Card (Laptop Display) ── */}
         <motion.div
           ref={cardRef}
-          initial={{ opacity: 0, x: shouldReduceMotion ? 0 : initialOffset.x, y: shouldReduceMotion ? 0 : initialOffset.y, scale: 0.92 }}
+          initial={{
+            opacity: 0,
+            x: shouldReduceMotion ? 0 : initialOffset.x,
+            y: shouldReduceMotion ? 0 : initialOffset.y,
+            scale: shouldReduceMotion ? 1 : 0.92,
+          }}
           whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-          viewport={{ once: true, amount: 0.15 }}
+          viewport={{ once: true, amount: 0.22 }}
           transition={{
-            duration: 0.65,
-            delay: shouldReduceMotion ? 0 : index * 0.14,
+            duration: 0.6,
+            delay: shouldReduceMotion ? 0 : col * 0.18,
             ease: [0.22, 1, 0.36, 1],
           }}
           onMouseMove={handleMouseMove}

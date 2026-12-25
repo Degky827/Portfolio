@@ -23,7 +23,7 @@ export default function ProjectsScene({ children }) {
   const [viewportRef, isViewportActive] = useViewportActive('240px 0px')
 
   return (
-    <div ref={viewportRef} className="relative w-full min-h-screen" style={{ perspective: '1200px' }}>
+    <div ref={viewportRef} className="relative w-full min-h-screen">
       {/* 3D Interactive Canvas - skipped on mobile and paused offscreen for silky smooth scroll */}
       {!isMobile && (
         <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
@@ -50,14 +50,8 @@ export default function ProjectsScene({ children }) {
         </div>
       )}
 
-      {/* Main Content Container with preserve-3d perspective */}
-      <div
-        className="relative z-10"
-        style={{
-          transformStyle: 'preserve-3d',
-          transform: 'translateZ(0)',
-        }}
-      >
+      {/* Main Content Container */}
+      <div className="relative z-10">
         {children}
       </div>
     </div>

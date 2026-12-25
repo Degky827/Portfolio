@@ -150,7 +150,7 @@ export default function Projects() {
   return (
     <section
       id="projects"
-      className="relative min-h-screen py-16 sm:py-20 lg:py-24 bg-white dark:bg-[#1a1a2e] text-slate-900 dark:text-white transition-colors duration-300 overflow-hidden"
+      className="relative min-h-screen py-16 sm:py-20 lg:py-24 bg-white dark:bg-[#1a1a2e] text-slate-900 dark:text-white transition-colors duration-300 overflow-x-clip"
       aria-label="Projects showcase"
     >
       {/* ── Monochromatic Guilloche Ribbon Wave Background (matching Home & About page) ── */}

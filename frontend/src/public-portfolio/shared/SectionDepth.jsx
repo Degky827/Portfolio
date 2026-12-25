@@ -11,6 +11,7 @@ export default function SectionDepth({ children, sectionId, className = '', styl
   const shouldReduceMotion = useReducedMotion()
   const isHero = sectionId === 'hero'
   const isFooter = sectionId === 'footer'
+  const isTallSection = sectionId === 'projects'
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -41,7 +42,7 @@ export default function SectionDepth({ children, sectionId, className = '', styl
     isHero ? [1, 0.92, 0.35] : isFooter ? [0.35, 1, 1] : [0.35, 1, 1, 0.35],
   )
 
-  if (shouldReduceMotion) {
+  if (shouldReduceMotion || isTallSection) {
     return (
       <div id={sectionId} className={`relative w-full ${className}`} style={style}>
         {children}

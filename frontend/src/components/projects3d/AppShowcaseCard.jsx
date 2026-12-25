@@ -74,8 +74,14 @@ export default function AppShowcaseCard({ app, index = 0, shouldReduceMotion, ge
     ? app.features
     : (app?.tags || ['Flutter', 'Dart', 'Firebase', 'Mobile UI'])
 
-  // Alternating entry offsets: cards arrive in distinct ordered positions
-  const initialOffset = index % 3 === 0 ? { x: -35, y: 35 } : index % 3 === 1 ? { x: 0, y: 55 } : { x: 35, y: 35 }
+  // Distinct ordered entry positions per column (left, bottom-center, right)
+  const col = index % 3
+  const initialOffset =
+    col === 0
+      ? { x: -60, y: 24 }
+      : col === 1
+      ? { x: 0, y: 60 }
+      : { x: 60, y: 24 }
 
   return (
     <>
@@ -83,12 +89,17 @@ export default function AppShowcaseCard({ app, index = 0, shouldReduceMotion, ge
         {/* ── 3D Thin Mobile-Shaped Card Container ── */}
         <motion.div
           ref={cardRef}
-          initial={{ opacity: 0, x: shouldReduceMotion ? 0 : initialOffset.x, y: shouldReduceMotion ? 0 : initialOffset.y, scale: 0.92 }}
+          initial={{
+            opacity: 0,
+            x: shouldReduceMotion ? 0 : initialOffset.x,
+            y: shouldReduceMotion ? 0 : initialOffset.y,
+            scale: shouldReduceMotion ? 1 : 0.92,
+          }}
           whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-          viewport={{ once: true, amount: 0.15 }}
+          viewport={{ once: true, amount: 0.22 }}
           transition={{
-            duration: 0.65,
-            delay: shouldReduceMotion ? 0 : index * 0.14,
+            duration: 0.6,
+            delay: shouldReduceMotion ? 0 : col * 0.18,
             ease: [0.22, 1, 0.36, 1],
           }}
           onMouseMove={handleMouseMove}
