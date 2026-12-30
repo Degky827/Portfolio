@@ -108,10 +108,48 @@ describe('Telegram Personal Assistant interface, authorization & DB integration'
   })
 
   it('responds to every inline keyboard button, edits existing message, and acknowledges callbacks', async () => {
+    // Schedule dashboard button (implemented in Phase 2)
+    const schRes = await processTelegramUpdate({
+      update_id: 199,
+      callback_query: {
+        id: 'cb_sch',
+        from: { id: 987654321, first_name: 'Desalegn' },
+        message: { message_id: 777, chat: { id: 987654321, type: 'private' } },
+        data: CALLBACK_ACTIONS.SCHEDULE,
+      },
+    })
+    expect(schRes.handled).toBe(true)
+    expect(axios.post.mock.calls[0][1].text).toContain('Schedule Management')
+
+    // Task dashboard button (implemented in Phase 2 Task 3)
+    axios.post.mockClear()
+    const tskRes = await processTelegramUpdate({
+      update_id: 198,
+      callback_query: {
+        id: 'cb_tsk',
+        from: { id: 987654321, first_name: 'Desalegn' },
+        message: { message_id: 777, chat: { id: 987654321, type: 'private' } },
+        data: CALLBACK_ACTIONS.TASKS,
+      },
+    })
+    expect(tskRes.handled).toBe(true)
+    expect(axios.post.mock.calls[0][1].text).toContain('Task Management')
+
+    // Reminder dashboard button (implemented in Phase 3 Task 2)
+    axios.post.mockClear()
+    const remRes = await processTelegramUpdate({
+      update_id: 197,
+      callback_query: {
+        id: 'cb_rem',
+        from: { id: 987654321, first_name: 'Desalegn' },
+        message: { message_id: 777, chat: { id: 987654321, type: 'private' } },
+        data: CALLBACK_ACTIONS.REMINDERS,
+      },
+    })
+    expect(remRes.handled).toBe(true)
+    expect(axios.post.mock.calls[0][1].text).toContain('Reminder Management')
+
     const placeholderActions = [
-      CALLBACK_ACTIONS.SCHEDULE,
-      CALLBACK_ACTIONS.TASKS,
-      CALLBACK_ACTIONS.REMINDERS,
       CALLBACK_ACTIONS.VOICE,
       CALLBACK_ACTIONS.SETTINGS,
     ]
