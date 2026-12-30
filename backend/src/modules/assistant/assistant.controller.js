@@ -24,11 +24,14 @@ const {
   getOrCreateAssistantSettings,
   logAssistantActivity,
 } = require('./assistant.repository')
+const { handleScheduleCallback, handleScheduleTextInput } = require('./schedule/schedule.telegram')
+const { clearSession } = require('./schedule/schedule.session')
+const { handleTaskCallback, handleTaskTextInput } = require('./tasks/task.telegram')
+const { clearTaskSession } = require('./tasks/task.session')
+const { handleReminderCallback, handleReminderTextInput } = require('../reminders/reminder.telegram')
+const { clearReminderSession } = require('../reminders/reminder.session')
 
 const SECTION_TITLES = Object.freeze({
-  [CALLBACK_ACTIONS.SCHEDULE]: '📅 My Schedule',
-  [CALLBACK_ACTIONS.TASKS]: '✅ My Tasks',
-  [CALLBACK_ACTIONS.REMINDERS]: '⏰ My Reminders',
   [CALLBACK_ACTIONS.VOICE]: '🎙️ Voice Assistant',
 })
 
@@ -62,6 +65,58 @@ async function handleAssistantMessage(msg) {
   const rawCommand = msg.text.trim().split(/\s+/)[0].toLowerCase()
   const command = rawCommand.split('@')[0]
   if (!isAssistantCommand(command)) {
+    const auth = authorizeAssistantAccess({ chat: msg.chat, from: msg.from })
+    if (!auth.authorized) {
+      return { handled: false, reason: 'not_assistant_command' }
+    }
+    const textRes = await handleScheduleTextInput({
+      text: msg.text,
+      userId: auth.userId,
+      chatId,
+    })
+    if (textRes.handled) {
+      void logAssistantActivity({
+        telegramUserId: auth.userId,
+        chatId: String(chatId),
+        eventType: 'COMMAND',
+        action: 'schedule_input',
+        authorized: true,
+        status: textRes.valid === false ? 'rejected' : 'success',
+      })
+      return textRes
+    }
+    const taskRes = await handleTaskTextInput({
+      text: msg.text,
+      userId: auth.userId,
+      chatId,
+    })
+    if (taskRes.handled) {
+      void logAssistantActivity({
+        telegramUserId: auth.userId,
+        chatId: String(chatId),
+        eventType: 'COMMAND',
+        action: 'task_input',
+        authorized: true,
+        status: taskRes.valid === false ? 'rejected' : 'success',
+      })
+      return taskRes
+    }
+    const remRes = await handleReminderTextInput({
+      text: msg.text,
+      userId: auth.userId,
+      chatId,
+    })
+    if (remRes.handled) {
+      void logAssistantActivity({
+        telegramUserId: auth.userId,
+        chatId: String(chatId),
+        eventType: 'COMMAND',
+        action: 'reminder_input',
+        authorized: true,
+        status: remRes.valid === false ? 'rejected' : 'success',
+      })
+      return remRes
+    }
     return { handled: false, reason: 'not_assistant_command' }
   }
 
@@ -87,6 +142,9 @@ async function handleAssistantMessage(msg) {
     }
   }
 
+  clearSession(auth.userId)
+  clearTaskSession(auth.userId)
+  clearReminderSession(auth.userId)
   await syncAuthorizedProfile(msg.from)
   const result = await handleAssistantCommand({
     command,
@@ -169,6 +227,63 @@ async function handleAssistantCallback(callbackQuery) {
   }
 
   await syncAuthorizedProfile(callbackQuery.from)
+
+  if (parsed.action === CALLBACK_ACTIONS.SCHEDULE || parsed.action.startsWith(`${CALLBACK_ACTIONS.SCHEDULE.slice(0, 4)}sch:`)) {
+    const res = await handleScheduleCallback({
+      actionData: parsed.action,
+      userId: auth.userId,
+      chatId,
+      messageId,
+      callbackQueryId: callbackQuery.id,
+    })
+    void logAssistantActivity({
+      telegramUserId: auth.userId,
+      chatId: String(chatId || ''),
+      eventType: 'CALLBACK',
+      action: parsed.action,
+      authorized: true,
+      status: res.delivery?.sent === false ? 'error' : 'success',
+    })
+    return res
+  }
+
+  if (parsed.action === CALLBACK_ACTIONS.TASKS || parsed.action.startsWith('ast:tsk:')) {
+    const res = await handleTaskCallback({
+      actionData: parsed.action,
+      userId: auth.userId,
+      chatId,
+      messageId,
+      callbackQueryId: callbackQuery.id,
+    })
+    void logAssistantActivity({
+      telegramUserId: auth.userId,
+      chatId: String(chatId || ''),
+      eventType: 'CALLBACK',
+      action: parsed.action,
+      authorized: true,
+      status: res.delivery?.sent === false ? 'error' : 'success',
+    })
+    return res
+  }
+
+  if (parsed.action === CALLBACK_ACTIONS.REMINDERS || parsed.action.startsWith('ast:rem:')) {
+    const res = await handleReminderCallback({
+      actionData: parsed.action,
+      userId: auth.userId,
+      chatId,
+      messageId,
+      callbackQueryId: callbackQuery.id,
+    })
+    void logAssistantActivity({
+      telegramUserId: auth.userId,
+      chatId: String(chatId || ''),
+      eventType: 'CALLBACK',
+      action: parsed.action,
+      authorized: true,
+      status: res.delivery?.sent === false ? 'error' : 'success',
+    })
+    return res
+  }
 
   let text
   let replyMarkup

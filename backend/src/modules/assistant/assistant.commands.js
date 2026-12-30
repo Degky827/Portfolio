@@ -7,6 +7,9 @@ const {
   buildStatusMessage,
   buildPortfolioDeskMessage,
 } = require('./assistant.service')
+const { handleScheduleCommand } = require('./schedule/schedule.telegram')
+const { handleTaskCommand } = require('./tasks/task.telegram')
+const { handleReminderCommand } = require('../reminders/reminder.telegram')
 
 const COMMAND_SET = new Set(ASSISTANT_COMMANDS)
 
@@ -16,6 +19,19 @@ function isAssistantCommand(command) {
 
 async function handleAssistantCommand({ command, chatId, userId, firstName = '' }) {
   const normalized = String(command || '').toLowerCase()
+  if (normalized === '/today' || normalized === '/week') {
+    const res = await handleScheduleCommand({ command: normalized, userId, chatId })
+    return { ...res, command: normalized, isAdmin: true }
+  }
+  if (normalized === '/tasks' || normalized === '/pending' || normalized === '/completed') {
+    const res = await handleTaskCommand({ command: normalized, userId, chatId })
+    return { ...res, command: normalized, isAdmin: true }
+  }
+  if (['/reminders', '/upcoming', '/remind', '/reminder_settings'].includes(normalized)) {
+    const res = await handleReminderCommand({ command: normalized, userId, chatId })
+    return { ...res, command: normalized, isAdmin: true }
+  }
+
   let text
   let replyMarkup
 

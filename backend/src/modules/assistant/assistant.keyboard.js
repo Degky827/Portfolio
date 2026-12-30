@@ -51,10 +51,18 @@ function parseCallbackData(rawData) {
     return { valid: false, action: null, raw: rawData }
   }
   const trimmed = rawData.trim()
-  if (!trimmed.startsWith(CALLBACK_PREFIX) || !VALID_ACTIONS.has(trimmed)) {
+  if (!trimmed.startsWith(CALLBACK_PREFIX)) {
     return { valid: false, action: null, raw: trimmed }
   }
-  return { valid: true, action: trimmed, raw: trimmed }
+  if (
+    VALID_ACTIONS.has(trimmed) ||
+    trimmed.startsWith(`${CALLBACK_PREFIX}sch:`) ||
+    trimmed.startsWith(`${CALLBACK_PREFIX}tsk:`) ||
+    trimmed.startsWith(`${CALLBACK_PREFIX}rem:`)
+  ) {
+    return { valid: true, action: trimmed, raw: trimmed }
+  }
+  return { valid: false, action: null, raw: trimmed }
 }
 
 module.exports = {
