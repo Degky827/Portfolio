@@ -243,7 +243,7 @@ describe('Telegram Bot notifications, resilience & commands', () => {
       {
         url: 'https://portfolio-backend-lgvk.onrender.com/api/telegram/webhook',
         secret_token: 'super-secret-header',
-        allowed_updates: ['message'],
+        allowed_updates: ['message', 'callback_query'],
         drop_pending_updates: false,
       },
       { timeout: 10000 },
@@ -256,7 +256,7 @@ describe('Telegram Bot notifications, resilience & commands', () => {
           url: 'https://portfolio-backend-lgvk.onrender.com/api/telegram/webhook',
           has_custom_certificate: false,
           pending_update_count: 0,
-          allowed_updates: ['message'],
+          allowed_updates: ['message', 'callback_query'],
         },
       },
     })

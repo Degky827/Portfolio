@@ -86,7 +86,7 @@ async function registerWebhook({ env = process.env, httpClient = axios, dropPend
       {
         url: webhookUrl,
         secret_token: webhookSecret,
-        allowed_updates: ['message'],
+        allowed_updates: ['message', 'callback_query'],
         drop_pending_updates: Boolean(dropPendingUpdates),
       },
       { timeout: 10000 },

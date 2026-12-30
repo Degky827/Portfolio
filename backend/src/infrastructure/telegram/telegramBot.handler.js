@@ -4,6 +4,11 @@ const config = require('../../infrastructure/config')
 const Visit = require('../../shared/models/Visit')
 const Message = require('../../shared/models/Message')
 const { sendTelegramMessage, escapeTelegramHtml } = require('./telegramBot.service')
+const { isAssistantCommand } = require('../../modules/assistant/assistant.commands')
+const {
+  handleAssistantMessage,
+  handleAssistantCallback,
+} = require('../../modules/assistant/assistant.controller')
 
 const UPDATE_ID_TTL_MS = 15 * 60 * 1000
 const MAX_PROCESSED_UPDATES = 1000
@@ -214,6 +219,15 @@ async function processTelegramUpdate(update) {
     return { handled: false, reason: 'duplicate_update', updateId: update.update_id }
   }
 
+  if (update.callback_query) {
+    try {
+      return await handleAssistantCallback(update.callback_query)
+    } catch (err) {
+      console.error('[telegram-bot] Callback query error:', err.message)
+      return { handled: true, delivery: { sent: false, reason: 'callback_error' } }
+    }
+  }
+
   const msg = update.message
   if (!msg || typeof msg.text !== 'string') {
     return { handled: false, reason: 'no_text_message' }
@@ -229,6 +243,15 @@ async function processTelegramUpdate(update) {
   const command = rawCommand.split('@')[0]
   if (!command.startsWith('/')) {
     return { handled: false, reason: 'not_a_command' }
+  }
+
+  if (isAssistantCommand(command)) {
+    try {
+      return await handleAssistantMessage(msg)
+    } catch (err) {
+      console.error('[telegram-bot] Assistant command error:', err.message)
+      return { handled: true, command, delivery: { sent: false, reason: 'assistant_error' } }
+    }
   }
 
   const isAdmin = isAuthorizedAdminTelegramId(fromId)
