@@ -31,6 +31,7 @@ const config = {
   telegramClientId: (process.env.TELEGRAM_CLIENT_ID || '').trim(),
   telegramClientSecret: process.env.TELEGRAM_CLIENT_SECRET || '',
   adminTelegramId: (process.env.ADMIN_TELEGRAM_ID || '').trim(),
+  telegramAssistantAllowedUserId: (process.env.TELEGRAM_ASSISTANT_ALLOWED_USER_ID || '').trim(),
   telegramRedirectUri: (process.env.TELEGRAM_REDIRECT_URI || '').trim(),
   telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET || '',
   renderExternalUrl: (process.env.RENDER_EXTERNAL_URL || '').trim(),
@@ -61,6 +62,12 @@ const telegramMissing = [...new Set([...TELEGRAM_AUTH_VARS, ...TELEGRAM_BOT_VARS
 if (telegramMissing.length > 0) {
   console.warn(
     `[config] Telegram features partially disabled. Missing: ${telegramMissing.join(', ')}`,
+  )
+}
+
+if (config.telegramBotToken && !config.telegramAssistantAllowedUserId) {
+  console.warn(
+    '[config] Telegram Personal Assistant disabled. Missing: TELEGRAM_ASSISTANT_ALLOWED_USER_ID',
   )
 }
 
