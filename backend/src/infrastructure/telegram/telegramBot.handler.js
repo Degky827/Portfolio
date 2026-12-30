@@ -242,6 +242,13 @@ async function processTelegramUpdate(update) {
   const rawCommand = msg.text.trim().split(/\s+/)[0].toLowerCase()
   const command = rawCommand.split('@')[0]
   if (!command.startsWith('/')) {
+    try {
+      const assistantRes = await handleAssistantMessage(msg)
+      if (assistantRes.handled) return assistantRes
+    } catch (err) {
+      console.error('[telegram-bot] Assistant text input error:', err.message)
+      return { handled: true, delivery: { sent: false, reason: 'assistant_error' } }
+    }
     return { handled: false, reason: 'not_a_command' }
   }
 
