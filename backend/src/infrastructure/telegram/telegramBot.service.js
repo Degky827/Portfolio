@@ -146,29 +146,45 @@ async function sendTelegramVoice({
   }
 
   const endpoint = `${TELEGRAM_API_BASE}/bot${token}/sendVoice`
-  const form = new FormData()
-  form.append('chat_id', resolvedChatId)
-  form.append('voice', new Blob([audioBuffer], { type: mimeType }), filename)
-  if (caption) {
-    form.append('caption', String(caption).slice(0, 1024))
-    form.append('parse_mode', parseMode)
-  }
-  if (replyMarkup) {
-    form.append('reply_markup', JSON.stringify(replyMarkup))
-  }
 
-  try {
-    const response = await axios.post(endpoint, form, { timeout: 15000 })
-    const resultObj = response?.data?.result
-    if (response?.data?.ok === true && resultObj && typeof resultObj.message_id === 'number') {
-      return { sent: true, confirmed: true, messageId: resultObj.message_id }
+  for (let attempt = 0; attempt <= 1; attempt += 1) {
+    const form = new FormData()
+    form.append('chat_id', resolvedChatId)
+    form.append('voice', new Blob([audioBuffer], { type: mimeType }), filename)
+    if (caption) {
+      form.append('caption', String(caption).slice(0, 1024))
+      form.append('parse_mode', parseMode)
     }
-    return { sent: false, confirmed: false, reason: response?.data?.description || 'telegram_api_unconfirmed' }
-  } catch (err) {
-    const status = err?.response?.status
-    const description = err?.response?.data?.description || err?.message || 'request_failed'
-    console.error('[telegram-bot] Failed to call sendVoice:', { status: status || null, reason: description })
-    return { sent: false, confirmed: false, status: status || null, reason: description }
+    if (replyMarkup) {
+      form.append('reply_markup', JSON.stringify(replyMarkup))
+    }
+
+    try {
+      const response = await axios.post(endpoint, form, { timeout: 15000 })
+      const resultObj = response?.data?.result
+      if (response?.data?.ok === true && resultObj && typeof resultObj.message_id === 'number') {
+        return { sent: true, confirmed: true, messageId: resultObj.message_id }
+      }
+      return { sent: false, confirmed: false, reason: response?.data?.description || 'telegram_api_unconfirmed' }
+    } catch (err) {
+      const status = err?.response?.status
+      const description = err?.response?.data?.description || err?.message || 'request_failed'
+      const retryAfterSec = Number(err?.response?.data?.parameters?.retry_after || 0)
+
+      if (attempt < 1 && status !== 429 && isRetryableError(err)) {
+        await sleep(400)
+        continue
+      }
+
+      console.error('[telegram-bot] Failed to call sendVoice:', { status: status || null, reason: description })
+      return {
+        sent: false,
+        confirmed: false,
+        status: status || null,
+        ...(retryAfterSec > 0 ? { retryAfterMs: retryAfterSec * 1000 } : {}),
+        reason: description,
+      }
+    }
   }
 }
 

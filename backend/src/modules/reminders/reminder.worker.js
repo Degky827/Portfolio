@@ -126,7 +126,7 @@ async function verifyLinkedEntitiesActive(reminder) {
 async function processJob(
   job,
   workerId,
-  { now = new Date(), deliveryFn = deliverReminder, authorizedUserId = '', workerRole = '' } = {},
+  { now = new Date(), deliveryFn = deliverReminder, authorizedUserId = '', workerRole = '', settingsCache = null } = {},
 ) {
   const locked = await ReminderJob.findOneAndUpdate(
     { _id: job._id, status: 'claimed', workerId },
@@ -168,7 +168,16 @@ async function processJob(
     return { status: 'cancelled' }
   }
 
-  const settings = await AssistantSettings.findOne({ telegramUserId: reminder.telegramUserId }).lean()
+  let settings
+  const userKey = String(reminder.telegramUserId)
+  if (settingsCache && settingsCache.has(userKey)) {
+    settings = settingsCache.get(userKey)
+  } else {
+    settings = await AssistantSettings.findOne({ telegramUserId: reminder.telegramUserId }).lean()
+    if (settingsCache) {
+      settingsCache.set(userKey, settings)
+    }
+  }
 
   if (reminder.type === 'morning_briefing' || reminder.type === 'evening_report') {
     if (settings) {
@@ -294,6 +303,8 @@ async function processJob(
   return { status: 'failed', attempts: locked.attempts, reminderType: reminder.type }
 }
 
+const RECOVERY_INTERVAL_MS = 60 * 1000
+
 async function runWorkerTick({
   workerId = generateWorkerId(),
   now = new Date(),
@@ -303,11 +314,14 @@ async function runWorkerTick({
   authorizedUserId = '',
   workerRole = '',
   deliveryFn = deliverReminder,
+  skipRecovery = false,
 } = {}) {
-  if (!isDbConnected()) return { recovered: 0, failedOnRecovery: 0, processed: 0, results: [] }
+  if (!isDbConnected()) return { recovered: 0, failedOnRecovery: 0, processed: 0, durationMs: 0, results: [] }
 
+  const tickStarted = Date.now()
   const scope = { workerMode, authorizedUserId }
-  const recovery = await recoverAbandonedJobs(now, scope)
+  const recovery = skipRecovery ? { recovered: 0, failed: 0 } : await recoverAbandonedJobs(now, scope)
+  const settingsCache = new Map()
   const results = []
   const safeMaxJobs = Math.max(1, Number(maxJobs) || 10)
   const safeConcurrency = Math.min(Math.max(1, Number(concurrency) || 1), safeMaxJobs)
@@ -332,6 +346,7 @@ async function runWorkerTick({
         deliveryFn,
         authorizedUserId,
         workerRole,
+        settingsCache,
       })
       results.push({ jobId: String(claimedJobs[0]._id), reminderId: String(claimedJobs[0].reminderId), ...outcome })
     } else {
@@ -342,6 +357,7 @@ async function runWorkerTick({
             deliveryFn,
             authorizedUserId,
             workerRole,
+            settingsCache,
           })
           return { jobId: String(job._id), reminderId: String(job.reminderId), ...outcome }
         }),
@@ -354,12 +370,14 @@ async function runWorkerTick({
     recovered: recovery.recovered,
     failedOnRecovery: recovery.failed,
     processed: results.length,
+    durationMs: Date.now() - tickStarted,
     results,
   }
 }
 
 function startWorkerLoop({
   intervalMs = WORKER_POLL_INTERVAL_MS,
+  recoveryIntervalMs = RECOVERY_INTERVAL_MS,
   workerId = generateWorkerId(),
   maxJobs = 10,
   concurrency = 1,
@@ -371,10 +389,16 @@ function startWorkerLoop({
 } = {}) {
   if (workerRunning) return workerId
   workerRunning = true
+  let lastRecoveryAt = 0
   console.log(`[reminder-worker] Started (${workerId}, mode: ${workerMode}, concurrency: ${concurrency}, interval: ${intervalMs}ms)`)
 
   const tick = async () => {
     if (!workerRunning) return
+    const nowMs = Date.now()
+    const skipRecovery = lastRecoveryAt > 0 && (nowMs - lastRecoveryAt) < recoveryIntervalMs
+    if (!skipRecovery) {
+      lastRecoveryAt = nowMs
+    }
     const run = runWorkerTick({
       workerId,
       maxJobs,
@@ -383,6 +407,7 @@ function startWorkerLoop({
       authorizedUserId,
       workerRole,
       deliveryFn,
+      skipRecovery,
     })
       .then((res) => {
         if (typeof onTickResult === 'function') {

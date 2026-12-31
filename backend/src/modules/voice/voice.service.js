@@ -10,16 +10,27 @@ const {
 const { createVoiceError, validateVoiceInput } = require('./voice.validation')
 const { stripHtmlForSpeech, splitBilingualSegments, combineMp3Buffers, validateAudioOutput } = require('./voice.formatter')
 const { getVoiceProvider } = require('./voice.provider')
+const { logAssistantOperation } = require('../assistant/utils/assistantLogger')
 
 const audioCache = new Map()
 const userRateBuckets = new Map()
+const MAX_CACHE_BYTES = 10 * 1024 * 1024
+
+function totalCachedBytes() {
+  let bytes = 0
+  for (const entry of audioCache.values()) {
+    bytes += entry?.payload?.byteLength || 0
+  }
+  return bytes
+}
 
 function pruneAudioCache(now = Date.now()) {
   for (const [key, entry] of audioCache.entries()) {
     if (entry.expiresAt <= now) audioCache.delete(key)
   }
-  while (audioCache.size > MAX_CACHE_ENTRIES) {
+  while (audioCache.size > MAX_CACHE_ENTRIES || totalCachedBytes() > MAX_CACHE_BYTES) {
     const oldest = audioCache.keys().next().value
+    if (!oldest) break
     audioCache.delete(oldest)
   }
 }
@@ -172,6 +183,14 @@ async function synthesizeSpeech(telegramUserId, {
   audioCache.set(cacheKey, {
     payload,
     expiresAt: now + CACHE_TTL_MS,
+  })
+  pruneAudioCache(now)
+
+  logAssistantOperation('voice', 'synthesized', {
+    language: payload.language,
+    bytes: payload.byteLength,
+    cached: false,
+    latencyMs: Date.now() - now,
   })
 
   return {

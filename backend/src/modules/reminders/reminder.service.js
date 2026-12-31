@@ -12,6 +12,7 @@ const {
   computeNextExecutionAt,
 } = require('./reminder.scheduler')
 const { DEFAULT_TIMEZONE, formatUtcToLocal, parseLocalDateTimeToUtc } = require('../assistant/utils/timezone')
+const { logAssistantOperation } = require('../assistant/utils/assistantLogger')
 
 function ensureDbReady() {
   if (!isDbConnected()) {
@@ -54,6 +55,11 @@ async function createReminder(telegramUserId, payload, { referenceNow = new Date
   const reminder = typeof doc.toObject === 'function' ? doc.toObject() : doc
 
   await enqueueJobForReminder(reminder, reminder.nextExecutionAt, { settings })
+  logAssistantOperation('reminder', 'created', {
+    id: String(reminder._id),
+    type: reminder.type,
+    advanceMinutes: reminder.advanceMinutes,
+  })
   return formatReminderView(reminder)
 }
 
@@ -412,6 +418,7 @@ async function snoozeReminder(telegramUserId, reminderId, snoozeMinutes = 15, { 
     { returnDocument: 'after' },
   ).lean()
   await rescheduleSnoozedJob(updated, snoozedUntil)
+  logAssistantOperation('reminder', 'snoozed', { id: String(updated._id), minutes: mins })
   return formatReminderView(updated)
 }
 
