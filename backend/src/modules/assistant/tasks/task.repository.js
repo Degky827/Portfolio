@@ -94,7 +94,7 @@ async function queryTasks(telegramUserId, {
     ]
   }
 
-  const safeLimit = Math.min(50, Math.max(1, Number(limit) || 5))
+  const safeLimit = Math.min(200, Math.max(1, Number(limit) || 5))
   const total = await AssistantTask.countDocuments(query)
   const totalPages = Math.max(1, Math.ceil(total / safeLimit))
   const safePage = Math.min(Math.max(1, Number(page) || 1), totalPages)

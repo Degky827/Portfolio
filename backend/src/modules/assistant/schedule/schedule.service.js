@@ -13,6 +13,7 @@ const {
   getLocalWeekRangeUtc,
   getTodayLocalDateStr,
 } = require('../utils/timezone')
+const { logAssistantOperation } = require('../utils/assistantLogger')
 
 const MAX_OCCURRENCE_ITERATIONS = 1000
 
@@ -205,6 +206,11 @@ async function createSchedule(telegramUserId, payload) {
   })
 
   const created = await scheduleRepo.createSchedule(telegramUserId, validated)
+  logAssistantOperation('schedule', 'created', {
+    id: String(created._id),
+    recurrence: created.recurrence?.type || 'none',
+    conflictCount: conflicts.length,
+  })
   return {
     schedule: formatScheduleView(created),
     hasConflict: conflicts.length > 0,

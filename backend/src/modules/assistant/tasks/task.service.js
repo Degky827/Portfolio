@@ -6,6 +6,7 @@ const {
   createTaskValidationError,
 } = require('./task.validation')
 const { DEFAULT_TIMEZONE, formatUtcToLocal } = require('../utils/timezone')
+const { logAssistantOperation } = require('../utils/assistantLogger')
 
 function isTaskOverdue(task, now = new Date()) {
   if (!task || !task.dueDate) return false
@@ -46,6 +47,11 @@ async function createTask(telegramUserId, payload) {
   }
 
   const created = await taskRepo.createTask(telegramUserId, validated)
+  logAssistantOperation('task', 'created', {
+    id: String(created._id),
+    priority: created.priority,
+    status: created.status,
+  })
   return formatTaskView(created)
 }
 
@@ -105,7 +111,9 @@ async function updateTask(telegramUserId, taskId, payload) {
 }
 
 async function completeTask(telegramUserId, taskId) {
-  return updateTask(telegramUserId, taskId, { status: 'completed' })
+  const res = await updateTask(telegramUserId, taskId, { status: 'completed' })
+  logAssistantOperation('task', 'completed', { id: res.id, status: res.status })
+  return res
 }
 
 async function reopenTask(telegramUserId, taskId) {

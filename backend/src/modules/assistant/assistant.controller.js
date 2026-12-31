@@ -33,19 +33,34 @@ const { clearReminderSession } = require('../reminders/reminder.session')
 const { handleVoiceCallback, handleVoiceTextInput, clearVoiceSession } = require('../voice/voice.telegram')
 
 const SECTION_TITLES = Object.freeze({})
+const PROFILE_SYNC_TTL_MS = 60 * 1000
+const profileSyncCache = new Map()
+
+function resetProfileSyncCache() {
+  profileSyncCache.clear()
+}
 
 async function syncAuthorizedProfile(from) {
   if (!from?.id) return
+  const userId = String(from.id)
+  const signature = `${from.first_name || ''}|${from.last_name || ''}|${from.username || ''}`
+  const now = Date.now()
+  const cached = profileSyncCache.get(userId)
+  if (cached && cached.expiresAt > now && cached.signature === signature) {
+    return
+  }
+
   try {
     await Promise.all([
       syncAssistantUser({
-        telegramUserId: String(from.id),
+        telegramUserId: userId,
         firstName: from.first_name || '',
         lastName: from.last_name || '',
         username: from.username || '',
       }),
-      getOrCreateAssistantSettings(String(from.id)),
+      getOrCreateAssistantSettings(userId),
     ])
+    profileSyncCache.set(userId, { signature, expiresAt: now + PROFILE_SYNC_TTL_MS })
   } catch (err) {
     console.warn('[assistant-db] Profile sync skipped:', err.message)
   }
@@ -383,4 +398,5 @@ async function handleAssistantCallback(callbackQuery) {
 module.exports = {
   handleAssistantMessage,
   handleAssistantCallback,
+  resetProfileSyncCache,
 }
