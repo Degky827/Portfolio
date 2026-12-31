@@ -32,16 +32,16 @@ function formatReminderView(reminder, timezoneOverride) {
   }
 }
 
-async function createReminder(telegramUserId, payload, { referenceNow = new Date() } = {}) {
+async function createReminder(telegramUserId, payload, { referenceNow = new Date(), settings = undefined, skipLinkedCheck = false } = {}) {
   const verifiedId = assertAuthorizedTelegramId(telegramUserId)
   ensureDbReady()
 
   const validated = validateReminderCreate(payload, { referenceNow })
 
-  if (validated.linkedScheduleId) {
+  if (!skipLinkedCheck && validated.linkedScheduleId) {
     await scheduleService.getScheduleById(verifiedId, validated.linkedScheduleId)
   }
-  if (validated.linkedTaskId) {
+  if (!skipLinkedCheck && validated.linkedTaskId) {
     await taskService.getTaskById(verifiedId, validated.linkedTaskId)
   }
 
@@ -53,15 +53,15 @@ async function createReminder(telegramUserId, payload, { referenceNow = new Date
   })
   const reminder = typeof doc.toObject === 'function' ? doc.toObject() : doc
 
-  await enqueueJobForReminder(reminder, reminder.nextExecutionAt)
+  await enqueueJobForReminder(reminder, reminder.nextExecutionAt, { settings })
   return formatReminderView(reminder)
 }
 
-async function createScheduleReminder(telegramUserId, { scheduleId, advanceMinutes = 15, occurrenceDate, referenceNow = new Date() } = {}) {
+async function createScheduleReminder(telegramUserId, { scheduleId, advanceMinutes = 15, occurrenceDate, referenceNow = new Date(), schedule: preloadedSchedule = null, settings = undefined } = {}) {
   const verifiedId = assertAuthorizedTelegramId(telegramUserId)
   ensureDbReady()
 
-  const schedule = await scheduleService.getScheduleById(verifiedId, scheduleId)
+  const schedule = preloadedSchedule || await scheduleService.getScheduleById(verifiedId, scheduleId)
   if (schedule.status === 'cancelled') {
     throw createReminderValidationError('Cannot create a reminder for a cancelled schedule.')
   }
@@ -87,14 +87,14 @@ async function createScheduleReminder(telegramUserId, { scheduleId, advanceMinut
     scheduledAt,
     timezone: schedule.timezone || DEFAULT_TIMEZONE,
     advanceMinutes: adv,
-  }, { referenceNow })
+  }, { referenceNow, settings, skipLinkedCheck: true })
 }
 
-async function createTaskReminder(telegramUserId, { taskId, advanceMinutes = 60, referenceNow = new Date() } = {}) {
+async function createTaskReminder(telegramUserId, { taskId, advanceMinutes = 60, referenceNow = new Date(), task: preloadedTask = null, settings = undefined } = {}) {
   const verifiedId = assertAuthorizedTelegramId(telegramUserId)
   ensureDbReady()
 
-  const task = await taskService.getTaskById(verifiedId, taskId)
+  const task = preloadedTask || await taskService.getTaskById(verifiedId, taskId)
   if (!task.dueDate) {
     throw createReminderValidationError('Cannot create a deadline reminder for a task without a due date.')
   }
@@ -113,18 +113,26 @@ async function createTaskReminder(telegramUserId, { taskId, advanceMinutes = 60,
     scheduledAt,
     timezone: DEFAULT_TIMEZONE,
     advanceMinutes: adv,
-  }, { referenceNow })
+  }, { referenceNow, settings, skipLinkedCheck: true })
 }
 
 async function createScheduleRemindersBatch(telegramUserId, { scheduleId, advanceMinutesList = [15], occurrenceDate, referenceNow = new Date() } = {}) {
+  const verifiedId = assertAuthorizedTelegramId(telegramUserId)
+  ensureDbReady()
   const uniqueAdvances = [...new Set((Array.isArray(advanceMinutesList) ? advanceMinutesList : [15]).map((m) => Math.max(0, Number(m) || 0)))]
+  const [schedule, settings] = await Promise.all([
+    scheduleService.getScheduleById(verifiedId, scheduleId),
+    getOrCreateAssistantSettings(verifiedId).catch(() => null),
+  ])
   const created = []
   for (const adv of uniqueAdvances) {
-    const rem = await createScheduleReminder(telegramUserId, {
+    const rem = await createScheduleReminder(verifiedId, {
       scheduleId,
       advanceMinutes: adv,
       occurrenceDate,
       referenceNow,
+      schedule,
+      settings,
     })
     created.push(rem)
   }
@@ -132,13 +140,21 @@ async function createScheduleRemindersBatch(telegramUserId, { scheduleId, advanc
 }
 
 async function createTaskRemindersBatch(telegramUserId, { taskId, advanceMinutesList = [60], referenceNow = new Date() } = {}) {
+  const verifiedId = assertAuthorizedTelegramId(telegramUserId)
+  ensureDbReady()
   const uniqueAdvances = [...new Set((Array.isArray(advanceMinutesList) ? advanceMinutesList : [60]).map((m) => Math.max(0, Number(m) || 0)))]
+  const [task, settings] = await Promise.all([
+    taskService.getTaskById(verifiedId, taskId),
+    getOrCreateAssistantSettings(verifiedId).catch(() => null),
+  ])
   const created = []
   for (const adv of uniqueAdvances) {
-    const rem = await createTaskReminder(telegramUserId, {
+    const rem = await createTaskReminder(verifiedId, {
       taskId,
       advanceMinutes: adv,
       referenceNow,
+      task,
+      settings,
     })
     created.push(rem)
   }
@@ -263,7 +279,7 @@ async function onScheduleUpdated(telegramUserId, schedule) {
       { returnDocument: 'after' },
     ).lean()
     await cancelPendingJobsForReminder(rem._id)
-    if (updated.status === 'active' && nextAt > new Date()) {
+    if (updated && updated.status === 'active' && nextAt > new Date()) {
       await enqueueJobForReminder(updated, nextAt)
     }
   }
@@ -290,7 +306,7 @@ async function onTaskUpdated(telegramUserId, task) {
       { returnDocument: 'after' },
     ).lean()
     await cancelPendingJobsForReminder(rem._id)
-    if (updated.status === 'active' && nextAt > new Date()) {
+    if (updated && updated.status === 'active' && nextAt > new Date()) {
       await enqueueJobForReminder(updated, nextAt)
     }
   }

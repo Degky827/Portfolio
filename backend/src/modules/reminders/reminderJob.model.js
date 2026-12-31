@@ -34,6 +34,11 @@ const reminderJobSchema = new mongoose.Schema(
       enum: JOB_STATUSES,
       default: 'pending',
     },
+    deliveryChannel: {
+      type: String,
+      enum: ['text', 'voice'],
+      default: 'text',
+    },
     workerId: {
       type: String,
       default: '',
@@ -74,6 +79,7 @@ const reminderJobSchema = new mongoose.Schema(
 )
 
 reminderJobSchema.index({ status: 1, runAt: 1, lockedUntil: 1 })
+reminderJobSchema.index({ status: 1, deliveryChannel: 1, runAt: 1, lockedUntil: 1 })
 reminderJobSchema.index({ reminderId: 1, status: 1 })
 
 module.exports = mongoose.model('ReminderJob', reminderJobSchema)

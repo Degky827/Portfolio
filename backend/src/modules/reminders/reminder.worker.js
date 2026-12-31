@@ -16,16 +16,33 @@ const { shouldDeferForQuietHours } = require('./reminder.quietHours')
 
 let workerTimer = null
 let workerRunning = false
+let activeTickPromise = null
 
-function generateWorkerId() {
-  return `worker-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
+function generateWorkerId(prefix = 'worker') {
+  return `${prefix}-${process.pid}-${crypto.randomBytes(4).toString('hex')}`
 }
 
-async function recoverAbandonedJobs(now = new Date()) {
+function buildScopeFilter({ workerMode = 'all', authorizedUserId = '' } = {}) {
+  const filter = {}
+  if (workerMode === 'voice') {
+    filter.deliveryChannel = 'voice'
+  } else if (workerMode === 'text') {
+    filter.deliveryChannel = { $ne: 'voice' }
+  }
+  if (authorizedUserId) {
+    filter.telegramUserId = String(authorizedUserId)
+  }
+  return filter
+}
+
+async function recoverAbandonedJobs(now = new Date(), options = {}) {
   if (!isDbConnected()) return { recovered: 0, failed: 0 }
+
+  const scope = buildScopeFilter(options)
 
   const retryRes = await ReminderJob.updateMany(
     {
+      ...scope,
       status: { $in: ['claimed', 'processing'] },
       lockedUntil: { $lt: now },
       $expr: { $lt: ['$attempts', '$maxAttempts'] },
@@ -42,6 +59,7 @@ async function recoverAbandonedJobs(now = new Date()) {
 
   const failRes = await ReminderJob.updateMany(
     {
+      ...scope,
       status: { $in: ['claimed', 'processing'] },
       lockedUntil: { $lt: now },
       $expr: { $gte: ['$attempts', '$maxAttempts'] },
@@ -61,12 +79,14 @@ async function recoverAbandonedJobs(now = new Date()) {
   }
 }
 
-async function claimNextDueJob(workerId, now = new Date()) {
+async function claimNextDueJob(workerId, now = new Date(), options = {}) {
   if (!isDbConnected()) return null
 
+  const scope = buildScopeFilter(options)
   const leaseUntil = new Date(now.getTime() + LEASE_TIMEOUT_MS)
   return ReminderJob.findOneAndUpdate(
     {
+      ...scope,
       status: { $in: ['pending', 'retry_pending'] },
       runAt: { $lte: now },
     },
@@ -103,7 +123,11 @@ async function verifyLinkedEntitiesActive(reminder) {
   return true
 }
 
-async function processJob(job, workerId, { now = new Date(), deliveryFn = deliverReminder } = {}) {
+async function processJob(
+  job,
+  workerId,
+  { now = new Date(), deliveryFn = deliverReminder, authorizedUserId = '', workerRole = '' } = {},
+) {
   const locked = await ReminderJob.findOneAndUpdate(
     { _id: job._id, status: 'claimed', workerId },
     { $set: { status: 'processing' } },
@@ -112,6 +136,14 @@ async function processJob(job, workerId, { now = new Date(), deliveryFn = delive
 
   if (!locked) {
     return { status: 'skipped_lost_lock' }
+  }
+
+  if (authorizedUserId && String(locked.telegramUserId) !== String(authorizedUserId)) {
+    await ReminderJob.updateOne(
+      { _id: locked._id },
+      { $set: { status: 'failed', lockedUntil: null, lastError: 'Unauthorized telegramUserId for worker scope' } },
+    )
+    return { status: 'failed', reason: 'unauthorized_user_scope' }
   }
 
   const reminder = await AssistantReminder.findById(locked.reminderId).lean()
@@ -174,9 +206,14 @@ async function processJob(job, workerId, { now = new Date(), deliveryFn = delive
     return { status: 'deferred_quiet_hours', deferUntil: quietCheck.deferUntil }
   }
 
+  const isFinalAttempt = locked.attempts >= locked.maxAttempts
   let delivery
   try {
-    delivery = await deliveryFn(reminder)
+    delivery = await deliveryFn(reminder, {
+      settings,
+      job: locked,
+      isFinalAttempt,
+    })
   } catch (err) {
     delivery = { delivered: false, recoverable: true, reason: err?.message || 'unexpected_delivery_exception' }
   }
@@ -189,7 +226,15 @@ async function processJob(job, workerId, { now = new Date(), deliveryFn = delive
           status: 'delivered',
           deliveredAt: now,
           lockedUntil: null,
-          deliveryResult: { messageId: delivery.messageId || null },
+          deliveryResult: {
+            messageId: delivery.messageId || null,
+            channel: delivery.channel || 'text',
+            fallbackUsed: Boolean(delivery.fallbackUsed),
+            ...(delivery.ttsErrorCode ? { ttsErrorCode: delivery.ttsErrorCode } : {}),
+            ...(delivery.voiceId ? { voiceId: delivery.voiceId } : {}),
+            ...(delivery.language ? { language: delivery.language } : {}),
+            ...(workerRole ? { workerRole } : {}),
+          },
           lastError: '',
         },
       },
@@ -201,14 +246,20 @@ async function processJob(job, workerId, { now = new Date(), deliveryFn = delive
         { _id: reminder._id },
         { $set: { lastExecutionAt: now, nextExecutionAt: nextExec, snoozedUntil: null } },
       )
-      await enqueueJobForReminder(reminder, nextExec)
+      await enqueueJobForReminder(reminder, nextExec, { settings })
     } else {
       await AssistantReminder.updateOne(
         { _id: reminder._id },
         { $set: { status: 'completed', lastExecutionAt: now, nextExecutionAt: null, snoozedUntil: null } },
       )
     }
-    return { status: 'delivered', nextExecutionAt: nextExec }
+    return {
+      status: 'delivered',
+      channel: delivery.channel || 'text',
+      fallbackUsed: Boolean(delivery.fallbackUsed),
+      nextExecutionAt: nextExec,
+      reminderType: reminder.type,
+    }
   }
 
   const canRetry = delivery.recoverable && locked.attempts < locked.maxAttempts
@@ -227,7 +278,7 @@ async function processJob(job, workerId, { now = new Date(), deliveryFn = delive
         },
       },
     )
-    return { status: 'retry_pending', nextRunAt, attempts: locked.attempts }
+    return { status: 'retry_pending', nextRunAt, attempts: locked.attempts, reminderType: reminder.type }
   }
 
   await ReminderJob.updateOne(
@@ -240,20 +291,63 @@ async function processJob(job, workerId, { now = new Date(), deliveryFn = delive
       },
     },
   )
-  return { status: 'failed', attempts: locked.attempts }
+  return { status: 'failed', attempts: locked.attempts, reminderType: reminder.type }
 }
 
-async function runWorkerTick({ workerId = generateWorkerId(), now = new Date(), maxJobs = 10, deliveryFn = deliverReminder } = {}) {
-  if (!isDbConnected()) return { recovered: 0, processed: 0, results: [] }
+async function runWorkerTick({
+  workerId = generateWorkerId(),
+  now = new Date(),
+  maxJobs = 10,
+  concurrency = 1,
+  workerMode = 'all',
+  authorizedUserId = '',
+  workerRole = '',
+  deliveryFn = deliverReminder,
+} = {}) {
+  if (!isDbConnected()) return { recovered: 0, failedOnRecovery: 0, processed: 0, results: [] }
 
-  const recovery = await recoverAbandonedJobs(now)
+  const scope = { workerMode, authorizedUserId }
+  const recovery = await recoverAbandonedJobs(now, scope)
   const results = []
+  const safeMaxJobs = Math.max(1, Number(maxJobs) || 10)
+  const safeConcurrency = Math.min(Math.max(1, Number(concurrency) || 1), safeMaxJobs)
 
-  for (let i = 0; i < maxJobs; i += 1) {
-    const job = await claimNextDueJob(workerId, now)
-    if (!job) break
-    const outcome = await processJob(job, workerId, { now, deliveryFn })
-    results.push({ jobId: String(job._id), ...outcome })
+  let remaining = safeMaxJobs
+
+  while (remaining > 0) {
+    const batchSize = Math.min(safeConcurrency, remaining)
+    const claimedJobs = []
+    for (let i = 0; i < batchSize; i += 1) {
+      const job = await claimNextDueJob(workerId, now, scope)
+      if (!job) break
+      claimedJobs.push(job)
+    }
+
+    if (claimedJobs.length === 0) break
+    remaining -= claimedJobs.length
+
+    if (claimedJobs.length === 1) {
+      const outcome = await processJob(claimedJobs[0], workerId, {
+        now,
+        deliveryFn,
+        authorizedUserId,
+        workerRole,
+      })
+      results.push({ jobId: String(claimedJobs[0]._id), reminderId: String(claimedJobs[0].reminderId), ...outcome })
+    } else {
+      const batchOutcomes = await Promise.all(
+        claimedJobs.map(async (job) => {
+          const outcome = await processJob(job, workerId, {
+            now,
+            deliveryFn,
+            authorizedUserId,
+            workerRole,
+          })
+          return { jobId: String(job._id), reminderId: String(job.reminderId), ...outcome }
+        }),
+      )
+      results.push(...batchOutcomes)
+    }
   }
 
   return {
@@ -264,18 +358,50 @@ async function runWorkerTick({ workerId = generateWorkerId(), now = new Date(), 
   }
 }
 
-function startWorkerLoop({ intervalMs = WORKER_POLL_INTERVAL_MS, workerId = generateWorkerId() } = {}) {
+function startWorkerLoop({
+  intervalMs = WORKER_POLL_INTERVAL_MS,
+  workerId = generateWorkerId(),
+  maxJobs = 10,
+  concurrency = 1,
+  workerMode = 'all',
+  authorizedUserId = '',
+  workerRole = '',
+  deliveryFn = deliverReminder,
+  onTickResult = null,
+} = {}) {
   if (workerRunning) return workerId
   workerRunning = true
-  console.log(`[reminder-worker] Started (${workerId}, interval: ${intervalMs}ms)`)
+  console.log(`[reminder-worker] Started (${workerId}, mode: ${workerMode}, concurrency: ${concurrency}, interval: ${intervalMs}ms)`)
 
   const tick = async () => {
     if (!workerRunning) return
-    try {
-      await runWorkerTick({ workerId })
-    } catch (err) {
-      console.error('[reminder-worker] Tick error:', err.message)
-    }
+    const run = runWorkerTick({
+      workerId,
+      maxJobs,
+      concurrency,
+      workerMode,
+      authorizedUserId,
+      workerRole,
+      deliveryFn,
+    })
+      .then((res) => {
+        if (typeof onTickResult === 'function') {
+          onTickResult(res)
+        }
+        return res
+      })
+      .catch((err) => {
+        console.error('[reminder-worker] Tick error:', err.message)
+      })
+      .finally(() => {
+        if (activeTickPromise === run) {
+          activeTickPromise = null
+        }
+      })
+
+    activeTickPromise = run
+    await run
+
     if (workerRunning) {
       workerTimer = setTimeout(tick, intervalMs)
     }
@@ -285,17 +411,24 @@ function startWorkerLoop({ intervalMs = WORKER_POLL_INTERVAL_MS, workerId = gene
   return workerId
 }
 
-function stopWorkerLoop() {
+async function stopWorkerLoop({ drainTimeoutMs = 10000 } = {}) {
   workerRunning = false
   if (workerTimer) {
     clearTimeout(workerTimer)
     workerTimer = null
+  }
+  if (activeTickPromise) {
+    await Promise.race([
+      activeTickPromise.catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, drainTimeoutMs)),
+    ])
   }
   console.log('[reminder-worker] Stopped.')
 }
 
 module.exports = {
   generateWorkerId,
+  buildScopeFilter,
   recoverAbandonedJobs,
   claimNextDueJob,
   processJob,

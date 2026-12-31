@@ -1,6 +1,71 @@
+const mongoose = require('mongoose')
 const ReminderJob = require('./reminderJob.model')
+const AssistantReminder = require('./reminder.model')
+const AssistantSettings = require('../assistant/models/AssistantSettings')
 const { DEFAULT_TIMEZONE, toLocalDateTime } = require('../assistant/utils/timezone')
 const { DEFAULT_MAX_ATTEMPTS } = require('./reminder.constants')
+
+function isVoiceDeliveryEnabledForReminder(reminder, settings) {
+  if (!settings || !settings.voiceEnabled) return false
+  const type = reminder?.type
+  if (type === 'morning_briefing') return Boolean(settings.voiceDeliveryMorningBriefing)
+  if (type === 'evening_report') return Boolean(settings.voiceDeliveryEveningReport)
+  return Boolean(settings.voiceDeliveryReminders)
+}
+
+async function resolveJobDeliveryChannel(reminder, settingsOverride = undefined) {
+  if (settingsOverride !== undefined) {
+    return isVoiceDeliveryEnabledForReminder(reminder, settingsOverride) ? 'voice' : 'text'
+  }
+  if (mongoose.connection?.readyState !== 1 || !reminder?.telegramUserId) {
+    return 'text'
+  }
+  const settings = await AssistantSettings.findOne({
+    telegramUserId: String(reminder.telegramUserId),
+  }).lean()
+  return isVoiceDeliveryEnabledForReminder(reminder, settings) ? 'voice' : 'text'
+}
+
+async function syncPendingJobChannelsForUser(telegramUserId, settings) {
+  if (mongoose.connection?.readyState !== 1 || !telegramUserId || !settings) {
+    return { updatedVoice: 0, updatedText: 0 }
+  }
+  const pendingJobs = await ReminderJob.find({
+    telegramUserId: String(telegramUserId),
+    status: { $in: ['pending', 'retry_pending'] },
+  }).select('_id reminderId deliveryChannel').lean()
+
+  if (pendingJobs.length === 0) return { updatedVoice: 0, updatedText: 0 }
+
+  const reminderIds = [...new Set(pendingJobs.map((j) => j.reminderId))]
+  const reminders = await AssistantReminder.find({ _id: { $in: reminderIds } }).select('_id type').lean()
+  const typeById = new Map(reminders.map((r) => [String(r._id), r.type]))
+
+  const toVoice = []
+  const toText = []
+  for (const job of pendingJobs) {
+    const type = typeById.get(String(job.reminderId)) || 'custom'
+    const desired = isVoiceDeliveryEnabledForReminder({ type }, settings) ? 'voice' : 'text'
+    if (job.deliveryChannel !== desired) {
+      if (desired === 'voice') toVoice.push(job._id)
+      else toText.push(job._id)
+    }
+  }
+
+  const [resVoice, resText] = await Promise.all([
+    toVoice.length > 0
+      ? ReminderJob.updateMany({ _id: { $in: toVoice } }, { $set: { deliveryChannel: 'voice' } })
+      : { modifiedCount: 0 },
+    toText.length > 0
+      ? ReminderJob.updateMany({ _id: { $in: toText } }, { $set: { deliveryChannel: 'text' } })
+      : { modifiedCount: 0 },
+  ])
+
+  return {
+    updatedVoice: resVoice.modifiedCount || 0,
+    updatedText: resText.modifiedCount || 0,
+  }
+}
 
 function buildExecutionKey(reminderId, scheduledForDate, suffix = '') {
   const iso = new Date(scheduledForDate).toISOString()
@@ -60,10 +125,15 @@ function computeNextExecutionAt(reminder, fromUtcDate) {
   return nextUtc
 }
 
-async function enqueueJobForReminder(reminder, scheduledForDate, { runAtDate = null, suffix = '', reactivateCancelled = false } = {}) {
+async function enqueueJobForReminder(
+  reminder,
+  scheduledForDate,
+  { runAtDate = null, suffix = '', reactivateCancelled = false, deliveryChannel = null, settings = undefined } = {},
+) {
   const scheduledFor = new Date(scheduledForDate)
   const runAt = runAtDate ? new Date(runAtDate) : scheduledFor
   const executionKey = buildExecutionKey(reminder._id, scheduledFor, suffix)
+  const resolvedChannel = deliveryChannel || await resolveJobDeliveryChannel(reminder, settings)
 
   try {
     const doc = await ReminderJob.create({
@@ -73,6 +143,7 @@ async function enqueueJobForReminder(reminder, scheduledForDate, { runAtDate = n
       scheduledFor,
       runAt,
       status: 'pending',
+      deliveryChannel: resolvedChannel,
       maxAttempts: DEFAULT_MAX_ATTEMPTS,
     })
     return typeof doc.toObject === 'function' ? doc.toObject() : doc
@@ -82,7 +153,15 @@ async function enqueueJobForReminder(reminder, scheduledForDate, { runAtDate = n
       if (reactivateCancelled) {
         const reactivated = await ReminderJob.findOneAndUpdate(
           { executionKey, status: 'cancelled' },
-          { $set: { status: 'pending', runAt, lockedUntil: null, lastError: '' } },
+          {
+            $set: {
+              status: 'pending',
+              deliveryChannel: resolvedChannel,
+              runAt,
+              lockedUntil: null,
+              lastError: '',
+            },
+          },
           { returnDocument: 'after' },
         ).lean()
         if (reactivated) return reactivated
@@ -116,6 +195,9 @@ async function rescheduleSnoozedJob(reminder, snoozedUntil) {
 module.exports = {
   buildExecutionKey,
   computeNextExecutionAt,
+  isVoiceDeliveryEnabledForReminder,
+  resolveJobDeliveryChannel,
+  syncPendingJobChannelsForUser,
   enqueueJobForReminder,
   cancelPendingJobsForReminder,
   rescheduleSnoozedJob,

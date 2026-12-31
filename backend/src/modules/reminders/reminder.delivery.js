@@ -1,6 +1,12 @@
 const { sendTelegramMessage, escapeTelegramHtml } = require('../../infrastructure/telegram/telegramBot.service')
+const config = require('../../infrastructure/config')
+const { isDbConnected } = require('../assistant/assistant.repository')
+const AssistantSettings = require('../assistant/models/AssistantSettings')
 const { DEFAULT_TIMEZONE, formatUtcToLocal } = require('../assistant/utils/timezone')
 const { buildMorningBriefingMessage, buildEveningReportMessage } = require('./reminder.briefing')
+const { isVoiceDeliveryEnabledForReminder } = require('./reminder.scheduler')
+const { stripHtmlForSpeech } = require('../voice/voice.formatter')
+const { deliverVoiceNote } = require('../voice/voice.telegram')
 
 function buildDeliveredReminderKeyboard(reminder) {
   if (reminder.type === 'morning_briefing' || reminder.type === 'evening_report') {
@@ -105,16 +111,50 @@ function isPermanentDeliveryFailure(result) {
   return false
 }
 
-async function deliverReminder(reminder) {
-  let text
-  if (reminder.type === 'morning_briefing') {
-    text = await buildMorningBriefingMessage(reminder.telegramUserId, { timezone: reminder.timezone || DEFAULT_TIMEZONE })
-  } else if (reminder.type === 'evening_report') {
-    text = await buildEveningReportMessage(reminder.telegramUserId, { timezone: reminder.timezone || DEFAULT_TIMEZONE })
-  } else {
-    text = formatReminderDeliveryText(reminder)
+function prepareVoiceSpeechText(reminder, htmlMessage) {
+  const normalizedHtml = String(htmlMessage || '')
+    .replace(/<br\s*\/?>/gi, '. ')
+    .replace(/\n+/g, '. ')
+    .replace(/•/g, '. ')
+  let plain = stripHtmlForSpeech(normalizedHtml)
+    // Strip common decorative emojis that Edge TTS reads awkwardly while keeping Latin, Ethiopic, digits, punctuation
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+    .replace(/\s*\.\s*\.\s*/g, '. ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  if (!plain) {
+    plain = stripHtmlForSpeech(reminder?.title || 'Reminder')
   }
 
+  const maxChars = Math.max(100, Number(config.voiceMaxChars) || 1500)
+  if (plain.length > maxChars) {
+    plain = `${plain.slice(0, maxChars - 3).trimEnd()}...`
+  }
+  return plain
+}
+
+function buildVoiceCaption(reminder, htmlMessage) {
+  const text = String(htmlMessage || '').trim()
+  if (text.length <= 1024) return text
+  const tz = reminder.timezone || DEFAULT_TIMEZONE
+  const dt = new Date(reminder.nextExecutionAt || reminder.scheduledAt || Date.now())
+  const when = formatUtcToLocal(dt, tz, 'd MMM yyyy, h:mm a')
+  const title = escapeTelegramHtml(reminder.title || 'Personal Assistant Update')
+  return `<b>🎙️ ${title}</b>\n${escapeTelegramHtml(when)} (${escapeTelegramHtml(tz)})`.slice(0, 1024)
+}
+
+async function buildFormattedReminderContent(reminder) {
+  if (reminder.type === 'morning_briefing') {
+    return buildMorningBriefingMessage(reminder.telegramUserId, { timezone: reminder.timezone || DEFAULT_TIMEZONE })
+  }
+  if (reminder.type === 'evening_report') {
+    return buildEveningReportMessage(reminder.telegramUserId, { timezone: reminder.timezone || DEFAULT_TIMEZONE })
+  }
+  return formatReminderDeliveryText(reminder)
+}
+
+async function deliverTextMessageForReminder(reminder, text, { channel = 'text', fallbackUsed = false, ttsErrorCode = null } = {}) {
   const replyMarkup = buildDeliveredReminderKeyboard(reminder)
   const result = await sendTelegramMessage(text, {
     chatId: String(reminder.telegramUserId),
@@ -124,6 +164,9 @@ async function deliverReminder(reminder) {
   if (result && result.sent) {
     return {
       delivered: true,
+      channel,
+      fallbackUsed,
+      ...(ttsErrorCode ? { ttsErrorCode } : {}),
       messageId: result.messageId || null,
     }
   }
@@ -131,6 +174,8 @@ async function deliverReminder(reminder) {
   const isRateLimited = result?.status === 429
   return {
     delivered: false,
+    channel,
+    fallbackUsed,
     recoverable: !isPermanentDeliveryFailure(result),
     rateLimited: isRateLimited,
     retryAfterMs: isRateLimited ? 60_000 : 0,
@@ -139,8 +184,139 @@ async function deliverReminder(reminder) {
   }
 }
 
+async function deliverReminder(reminder) {
+  const text = await buildFormattedReminderContent(reminder)
+  return deliverTextMessageForReminder(reminder, text, { channel: 'text', fallbackUsed: false })
+}
+
+async function deliverReminderWithVoicePolicy(
+  reminder,
+  { settings = null, isFinalAttempt = false, forceText = false, voiceDeliverFn = deliverVoiceNote } = {},
+) {
+  let resolvedSettings = settings
+  if (!resolvedSettings && isDbConnected() && reminder?.telegramUserId) {
+    resolvedSettings = await AssistantSettings.findOne({ telegramUserId: String(reminder.telegramUserId) }).lean()
+  }
+
+  const htmlMessage = await buildFormattedReminderContent(reminder)
+  const voiceAllowed = !forceText && isVoiceDeliveryEnabledForReminder(reminder, resolvedSettings)
+
+  if (!voiceAllowed) {
+    return deliverTextMessageForReminder(reminder, htmlMessage, { channel: 'text', fallbackUsed: false })
+  }
+
+  const speechText = prepareVoiceSpeechText(reminder, htmlMessage)
+  const caption = buildVoiceCaption(reminder, htmlMessage)
+  const replyMarkup = buildDeliveredReminderKeyboard(reminder)
+  const language = resolvedSettings.voiceAnnouncementLanguage || resolvedSettings.voiceLanguage || 'en'
+
+  try {
+    const voiceResult = await voiceDeliverFn(reminder.telegramUserId, {
+      text: speechText,
+      language,
+      englishVoiceId: resolvedSettings.voiceEnglishId,
+      amharicVoiceId: resolvedSettings.voiceAmharicId,
+      speed: resolvedSettings.voiceSpeed,
+      caption,
+      replyMarkup,
+    })
+
+    if (voiceResult && voiceResult.sent) {
+      return {
+        delivered: true,
+        channel: 'voice',
+        fallbackUsed: false,
+        messageId: voiceResult.messageId || null,
+        voiceId: voiceResult.voiceId || null,
+        language: voiceResult.language || language,
+        cached: Boolean(voiceResult.cached),
+      }
+    }
+
+    if (voiceResult?.authorized === false) {
+      return {
+        delivered: false,
+        channel: 'voice',
+        recoverable: false,
+        reason: 'unauthorized_assistant_user',
+        status: 403,
+      }
+    }
+
+    const reasonStr = String(voiceResult?.reason || '')
+    if (/VOICE_MESSAGES_FORBIDDEN|voice messages/i.test(reasonStr)) {
+      return deliverTextMessageForReminder(reminder, htmlMessage, {
+        channel: 'text_fallback',
+        fallbackUsed: true,
+        ttsErrorCode: 'TELEGRAM_VOICE_FORBIDDEN',
+      })
+    }
+
+    if (isPermanentDeliveryFailure(voiceResult)) {
+      return {
+        delivered: false,
+        channel: 'voice',
+        recoverable: false,
+        reason: reasonStr.slice(0, 300) || 'voice_delivery_permanent_failure',
+        status: voiceResult?.status || null,
+      }
+    }
+
+    if (isFinalAttempt) {
+      return deliverTextMessageForReminder(reminder, htmlMessage, {
+        channel: 'text_fallback',
+        fallbackUsed: true,
+        ttsErrorCode: 'TELEGRAM_VOICE_RETRY_EXHAUSTED',
+      })
+    }
+
+    const isRateLimited = voiceResult?.status === 429
+    return {
+      delivered: false,
+      channel: 'voice',
+      recoverable: true,
+      ttsError: true,
+      rateLimited: isRateLimited,
+      retryAfterMs: isRateLimited ? 60_000 : 0,
+      reason: reasonStr.slice(0, 300) || 'voice_delivery_failed',
+      status: voiceResult?.status || null,
+    }
+  } catch (err) {
+    if (err?.code === 'UNAUTHORIZED_ASSISTANT_DB_ACCESS' || err?.code === 'UNAUTHORIZED_ASSISTANT_ACCESS') {
+      return {
+        delivered: false,
+        channel: 'voice',
+        recoverable: false,
+        reason: 'unauthorized_assistant_user',
+        status: 403,
+      }
+    }
+
+    const errorCode = String(err?.code || 'TTS_ERROR')
+    if (err?.recoverable && !isFinalAttempt) {
+      return {
+        delivered: false,
+        channel: 'voice',
+        recoverable: true,
+        ttsError: true,
+        ttsErrorCode: errorCode,
+        reason: `tts_recoverable:${errorCode}`.slice(0, 300),
+      }
+    }
+
+    return deliverTextMessageForReminder(reminder, htmlMessage, {
+      channel: 'text_fallback',
+      fallbackUsed: true,
+      ttsErrorCode: errorCode,
+    })
+  }
+}
+
 module.exports = {
   formatReminderDeliveryText,
+  prepareVoiceSpeechText,
+  buildVoiceCaption,
   isPermanentDeliveryFailure,
   deliverReminder,
+  deliverReminderWithVoicePolicy,
 }
