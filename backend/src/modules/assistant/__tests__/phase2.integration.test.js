@@ -17,6 +17,10 @@ const { resetAllSessions } = require('../schedule/schedule.session')
 const { resetTaskSessions } = require('../tasks/task.session')
 const { DEFAULT_TIMEZONE } = require('../utils/timezone')
 
+const { connectDBWithRetry } = require('../../../infrastructure/database/db')
+
+jest.setTimeout(60000)
+
 describe('Phase 2 Complete Integration, Cross-Module, Recurrence & Security QA', () => {
   const AUTHORIZED_ID = '987654321'
   const OTHER_ID = '111222333'
@@ -28,9 +32,11 @@ describe('Phase 2 Complete Integration, Cross-Module, Recurrence & Security QA',
 
   beforeAll(async () => {
     const uri = process.env.TEST_MONGO_URI || config.mongoUri || 'mongodb://127.0.0.1:27017/portfolio_assistant_test'
-    await mongoose.connect(uri, {
+    await connectDBWithRetry({
+      mongoUri: uri,
       dbName: 'portfolio_assistant_test',
-      serverSelectionTimeoutMS: 10000,
+      maxAttempts: 3,
+      initialDelayMs: 1000,
     })
     await Promise.all([
       AssistantSchedule.syncIndexes(),

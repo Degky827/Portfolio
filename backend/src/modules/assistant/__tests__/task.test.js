@@ -15,6 +15,10 @@ const scheduleService = require('../schedule/schedule.service')
 const taskService = require('../tasks/task.service')
 const { resetTaskSessions } = require('../tasks/task.session')
 
+const { connectDBWithRetry } = require('../../../infrastructure/database/db')
+
+jest.setTimeout(60000)
+
 describe('Personal Task Management System (Real MongoDB & Telegram Integration)', () => {
   const AUTHORIZED_ID = '987654321'
   const OTHER_ID = '111222333'
@@ -48,9 +52,11 @@ describe('Personal Task Management System (Real MongoDB & Telegram Integration)'
 
   beforeAll(async () => {
     const uri = process.env.TEST_MONGO_URI || config.mongoUri || 'mongodb://127.0.0.1:27017/portfolio_assistant_test'
-    await mongoose.connect(uri, {
+    await connectDBWithRetry({
+      mongoUri: uri,
       dbName: 'portfolio_assistant_test',
-      serverSelectionTimeoutMS: 10000,
+      maxAttempts: 3,
+      initialDelayMs: 1000,
     })
     await AssistantTask.syncIndexes()
     await AssistantSession.syncIndexes()
