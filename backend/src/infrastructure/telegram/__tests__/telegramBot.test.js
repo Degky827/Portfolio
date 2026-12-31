@@ -176,6 +176,49 @@ describe('Telegram Bot notifications, resilience & commands', () => {
       },
     })
     expect(axios.post.mock.calls[3][1].text).toContain('/start')
+
+    // Authorized admin executes /health & /visitors
+    await processTelegramUpdate({
+      message: {
+        chat: { id: 987654321 },
+        from: { id: 987654321, first_name: 'Desalegn' },
+        text: '/health',
+      },
+    })
+    expect(axios.post.mock.calls[4][1].text).toContain('Portfolio Health')
+
+    await processTelegramUpdate({
+      message: {
+        chat: { id: 987654321 },
+        from: { id: 987654321, first_name: 'Desalegn' },
+        text: '/visitors',
+      },
+    })
+    expect(axios.post.mock.calls[5][1].text).toContain('Public Portfolio Visitors')
+
+    // Unauthorized user executes /health and /visitors -> denied
+    await processTelegramUpdate({
+      message: {
+        chat: { id: 111222333 },
+        from: { id: 111222333, first_name: 'Visitor' },
+        text: '/health',
+      },
+    })
+    expect(axios.post.mock.calls[6][1].text).toContain('Unauthorized')
+
+    await processTelegramUpdate({
+      message: {
+        chat: { id: 111222333 },
+        from: { id: 111222333, first_name: 'Visitor' },
+        text: '/visitors',
+      },
+    })
+    expect(axios.post.mock.calls[7][1].text).toContain('Unauthorized')
+
+    // BOT_COMMANDS sync list includes /voice and core portfolio/assistant commands
+    const { BOT_COMMANDS } = require('../telegramBot.lifecycle')
+    const cmdNames = BOT_COMMANDS.map((c) => c.command)
+    expect(cmdNames).toEqual(expect.arrayContaining(['start', 'help', 'status', 'health', 'visitors', 'admin', 'assistant', 'voice']))
   })
 
   it('enforces webhook secret token on POST /api/telegram/webhook', async () => {

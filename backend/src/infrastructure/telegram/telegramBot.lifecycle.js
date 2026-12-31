@@ -24,6 +24,7 @@ const BOT_COMMANDS = [
   { command: 'assistant_help', description: 'View Personal Assistant commands' },
   { command: 'assistant_status', description: 'Check Personal Assistant status' },
   { command: 'assistant_back', description: 'Return to Portfolio Desk' },
+  { command: 'voice', description: 'Voice Assistant & audio delivery settings' },
 ]
 
 let pollingActive = false

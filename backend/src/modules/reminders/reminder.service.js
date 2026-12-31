@@ -186,6 +186,16 @@ async function updateReminder(telegramUserId, reminderId, updates = {}, { refere
     }
     setFields.scheduledAt = res.utcDate
     setFields.nextExecutionAt = res.utcDate
+  } else if (updates.advanceMinutes !== undefined) {
+    const oldAdv = Math.max(0, Number(existing.advanceMinutes) || 0)
+    const newAdv = setFields.advanceMinutes
+    const eventTimeMs = new Date(existing.scheduledAt).getTime() + oldAdv * 60_000
+    const nextScheduledAt = new Date(eventTimeMs - newAdv * 60_000)
+    if (nextScheduledAt.getTime() <= referenceNow.getTime() - 5000) {
+      throw createReminderValidationError('Updated advance time puts the reminder in the past.', 'REMINDER_IN_PAST', 400)
+    }
+    setFields.scheduledAt = nextScheduledAt
+    setFields.nextExecutionAt = nextScheduledAt
   }
 
   const updated = await AssistantReminder.findOneAndUpdate(

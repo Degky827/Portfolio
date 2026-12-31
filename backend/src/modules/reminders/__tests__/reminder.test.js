@@ -223,6 +223,21 @@ describe('Persistent Reminder Architecture & Background Worker (Real MongoDB)', 
     expect(tick.results[0].status).toBe('delivered')
     expect(new Date(tick.results[0].nextExecutionAt).toISOString()).toBe('2027-01-02T05:30:00.000Z')
     expect(await ReminderJob.countDocuments({ reminderId: briefing._id, status: 'pending' })).toBe(1)
+
+    // Updating advanceMinutes recalculates scheduledAt & reschedules pending ReminderJob cleanly
+    const advRem = await reminderService.createReminder(AUTHORIZED_ID, {
+      title: 'Advance Edit Check',
+      type: 'custom',
+      scheduledAt: '2027-01-01 11:45', // 15m before 12:00 EAT (09:00 UTC)
+      advanceMinutes: 15,
+    }, { referenceNow: refNow })
+    const updatedAdv = await reminderService.updateReminder(AUTHORIZED_ID, advRem.id, {
+      advanceMinutes: 30,
+    }, { referenceNow: refNow })
+    expect(updatedAdv.localScheduledAt).toBe('2027-01-01 11:30')
+    const advJobs = await ReminderJob.find({ reminderId: advRem._id, status: 'pending' }).lean()
+    expect(advJobs).toHaveLength(1)
+    expect(new Date(advJobs[0].scheduledFor).toISOString()).toBe('2027-01-01T08:30:00.000Z')
   })
 
   it('handles database unavailability safely', async () => {
