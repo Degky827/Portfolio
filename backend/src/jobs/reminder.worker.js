@@ -5,6 +5,8 @@ const AssistantReminder = require('../modules/reminders/reminder.model')
 const ReminderJob = require('../modules/reminders/reminderJob.model')
 const { startWorkerLoop, stopWorkerLoop } = require('../modules/reminders/reminder.worker')
 
+const { getAllowedTelegramUserId } = require('../modules/assistant/assistant.config')
+
 async function startStandaloneWorker() {
   await connectDB()
   await Promise.all([
@@ -12,12 +14,18 @@ async function startStandaloneWorker() {
     ReminderJob.syncIndexes(),
   ])
 
-  const workerId = startWorkerLoop()
-  console.log(`[reminder-worker-process] Ready (${workerId})`)
+  const workerMode = (process.env.REMINDER_WORKER_MODE || 'text').trim().toLowerCase()
+  const authorizedUserId = getAllowedTelegramUserId()
+  const workerId = startWorkerLoop({
+    workerMode,
+    authorizedUserId: authorizedUserId || '',
+    workerRole: 'reminder_worker',
+  })
+  console.log(`[reminder-worker-process] Ready (${workerId}, mode: ${workerMode})`)
 
-  const shutdown = (signal) => {
+  const shutdown = async (signal) => {
     console.log(`[reminder-worker-process] ${signal} received, shutting down gracefully...`)
-    stopWorkerLoop()
+    await stopWorkerLoop()
     process.exit(0)
   }
 
