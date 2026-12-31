@@ -30,10 +30,9 @@ const { handleTaskCallback, handleTaskTextInput } = require('./tasks/task.telegr
 const { clearTaskSession } = require('./tasks/task.session')
 const { handleReminderCallback, handleReminderTextInput } = require('../reminders/reminder.telegram')
 const { clearReminderSession } = require('../reminders/reminder.session')
+const { handleVoiceCallback, handleVoiceTextInput, clearVoiceSession } = require('../voice/voice.telegram')
 
-const SECTION_TITLES = Object.freeze({
-  [CALLBACK_ACTIONS.VOICE]: '🎙️ Voice Assistant',
-})
+const SECTION_TITLES = Object.freeze({})
 
 async function syncAuthorizedProfile(from) {
   if (!from?.id) return
@@ -117,6 +116,22 @@ async function handleAssistantMessage(msg) {
       })
       return remRes
     }
+    const voiceRes = await handleVoiceTextInput({
+      text: msg.text,
+      userId: auth.userId,
+      chatId,
+    })
+    if (voiceRes.handled) {
+      void logAssistantActivity({
+        telegramUserId: auth.userId,
+        chatId: String(chatId),
+        eventType: 'COMMAND',
+        action: 'voice_custom_text',
+        authorized: true,
+        status: voiceRes.valid === false ? 'rejected' : 'success',
+      })
+      return voiceRes
+    }
     return { handled: false, reason: 'not_assistant_command' }
   }
 
@@ -145,6 +160,7 @@ async function handleAssistantMessage(msg) {
   clearSession(auth.userId)
   clearTaskSession(auth.userId)
   clearReminderSession(auth.userId)
+  clearVoiceSession(auth.userId)
   await syncAuthorizedProfile(msg.from)
   const result = await handleAssistantCommand({
     command,
@@ -268,6 +284,25 @@ async function handleAssistantCallback(callbackQuery) {
 
   if (parsed.action === CALLBACK_ACTIONS.REMINDERS || parsed.action.startsWith('ast:rem:')) {
     const res = await handleReminderCallback({
+      actionData: parsed.action,
+      userId: auth.userId,
+      chatId,
+      messageId,
+      callbackQueryId: callbackQuery.id,
+    })
+    void logAssistantActivity({
+      telegramUserId: auth.userId,
+      chatId: String(chatId || ''),
+      eventType: 'CALLBACK',
+      action: parsed.action,
+      authorized: true,
+      status: res.delivery?.sent === false ? 'error' : 'success',
+    })
+    return res
+  }
+
+  if (parsed.action === CALLBACK_ACTIONS.VOICE || parsed.action.startsWith('ast:voc:')) {
+    const res = await handleVoiceCallback({
       actionData: parsed.action,
       userId: auth.userId,
       chatId,

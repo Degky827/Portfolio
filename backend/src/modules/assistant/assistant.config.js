@@ -14,6 +14,7 @@ const ASSISTANT_COMMANDS = Object.freeze([
   '/upcoming',
   '/remind',
   '/reminder_settings',
+  '/voice',
 ])
 
 const CALLBACK_PREFIX = 'ast:'

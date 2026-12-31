@@ -43,6 +43,7 @@ function buildHelpMessage() {
     '/assistant_help — Show assistant-specific help',
     '/assistant_status — Display assistant integration status',
     '/assistant_back — Return to the Portfolio Desk',
+    '/voice — Voice Assistant & automatic audio announcements',
     '',
     '<b>Navigation:</b>',
     'Use the inline buttons below any assistant message to switch between Schedule, Tasks, Reminders, Voice Assistant, Settings, or return to the Portfolio Desk.',
@@ -105,7 +106,7 @@ async function buildSettingsMessage(telegramUserId) {
     `<b>Language:</b> ${escapeTelegramHtml(settings.language)}`,
     `<b>Notifications:</b> ${settings.notificationsEnabled ? 'Enabled' : 'Disabled'}`,
     `<b>Daily Briefing:</b> ${settings.dailyBriefingEnabled ? 'Enabled' : 'Disabled'}`,
-    `<b>Voice Replies:</b> ${settings.voiceRepliesEnabled ? 'Enabled' : 'Disabled'}`,
+    `<b>Voice Assistant:</b> ${settings.voiceEnabled ? 'Enabled' : 'Disabled'} (${escapeTelegramHtml(settings.voiceAnnouncementLanguage || settings.voiceLanguage || 'en')})`,
     '',
     '<i>Interactive preference editing is coming in the next development phase.</i>',
   ].join('\n')

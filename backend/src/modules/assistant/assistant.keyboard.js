@@ -58,7 +58,8 @@ function parseCallbackData(rawData) {
     VALID_ACTIONS.has(trimmed) ||
     trimmed.startsWith(`${CALLBACK_PREFIX}sch:`) ||
     trimmed.startsWith(`${CALLBACK_PREFIX}tsk:`) ||
-    trimmed.startsWith(`${CALLBACK_PREFIX}rem:`)
+    trimmed.startsWith(`${CALLBACK_PREFIX}rem:`) ||
+    trimmed.startsWith(`${CALLBACK_PREFIX}voc:`)
   ) {
     return { valid: true, action: trimmed, raw: trimmed }
   }

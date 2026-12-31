@@ -10,6 +10,7 @@ const {
 const { handleScheduleCommand } = require('./schedule/schedule.telegram')
 const { handleTaskCommand } = require('./tasks/task.telegram')
 const { handleReminderCommand } = require('../reminders/reminder.telegram')
+const { handleVoiceCommand } = require('../voice/voice.telegram')
 
 const COMMAND_SET = new Set(ASSISTANT_COMMANDS)
 
@@ -29,6 +30,10 @@ async function handleAssistantCommand({ command, chatId, userId, firstName = '' 
   }
   if (['/reminders', '/upcoming', '/remind', '/reminder_settings'].includes(normalized)) {
     const res = await handleReminderCommand({ command: normalized, userId, chatId })
+    return { ...res, command: normalized, isAdmin: true }
+  }
+  if (normalized === '/voice') {
+    const res = await handleVoiceCommand({ command: normalized, userId, chatId })
     return { ...res, command: normalized, isAdmin: true }
   }
 
