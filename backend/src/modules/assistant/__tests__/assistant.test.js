@@ -149,8 +149,21 @@ describe('Telegram Personal Assistant interface, authorization & DB integration'
     expect(remRes.handled).toBe(true)
     expect(axios.post.mock.calls[0][1].text).toContain('Reminder Management')
 
+    // Voice Assistant button (implemented in Phase 4 Task 3)
+    axios.post.mockClear()
+    const voiceRes = await processTelegramUpdate({
+      update_id: 196,
+      callback_query: {
+        id: 'cb_voice',
+        from: { id: 987654321, first_name: 'Desalegn' },
+        message: { message_id: 777, chat: { id: 987654321, type: 'private' } },
+        data: CALLBACK_ACTIONS.VOICE,
+      },
+    })
+    expect(voiceRes.handled).toBe(true)
+    expect(axios.post.mock.calls[0][1].text).toContain('VOICE ASSISTANT')
+
     const placeholderActions = [
-      CALLBACK_ACTIONS.VOICE,
       CALLBACK_ACTIONS.SETTINGS,
     ]
 
