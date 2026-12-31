@@ -8,6 +8,7 @@ const mongoose = require('mongoose')
 const config = require('../../../infrastructure/config')
 const { processTelegramUpdate, resetProcessedUpdates } = require('../../../infrastructure/telegram/telegramBot.handler')
 const { resetProcessedCallbacks } = require('../assistant.middleware')
+const { resetProfileSyncCache } = require('../assistant.controller')
 const { CALLBACK_ACTIONS, buildMainKeyboard } = require('../assistant.keyboard')
 const { COMING_SOON_MESSAGE } = require('../assistant.config')
 const {
@@ -32,6 +33,7 @@ describe('Telegram Personal Assistant interface, authorization & DB integration'
     jest.clearAllMocks()
     resetProcessedUpdates()
     resetProcessedCallbacks()
+    resetProfileSyncCache()
     config.telegramBotToken = '123456:TEST_BOT_TOKEN_REDACTED'
     config.adminTelegramId = '987654321'
     config.telegramAssistantAllowedUserId = '987654321'

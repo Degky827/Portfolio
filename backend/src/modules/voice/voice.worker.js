@@ -18,6 +18,7 @@ const {
 } = require('../reminders/reminder.worker')
 const { deliverReminderWithVoicePolicy } = require('../reminders/reminder.delivery')
 const { listAvailableVoices } = require('./voice.provider')
+const { resetVoiceServiceState } = require('./voice.service')
 const { AVAILABLE_VOICES } = require('./voice.constants')
 
 const ALLOWED_WORKER_MODES = new Set(['voice', 'all'])
@@ -93,17 +94,25 @@ async function releaseWorkerLock(lockFilePath) {
   await fs.promises.rm(lockFilePath, { force: true }).catch(() => {})
 }
 
+let heartbeatWriteChain = Promise.resolve()
+
 async function writeWorkerHeartbeat(heartbeatFilePath, payload) {
   if (!heartbeatFilePath) return
-  try {
+  const task = async () => {
     await fs.promises.mkdir(path.dirname(heartbeatFilePath), { recursive: true })
-    await fs.promises.writeFile(heartbeatFilePath, JSON.stringify({
-      ...payload,
-      updatedAt: new Date().toISOString(),
-    }, null, 2), 'utf8')
-  } catch {
-    // Non-fatal telemetry write error
+    const tmpPath = `${heartbeatFilePath}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`
+    try {
+      await fs.promises.writeFile(tmpPath, JSON.stringify({
+        ...payload,
+        updatedAt: new Date().toISOString(),
+      }, null, 2), 'utf8')
+      await fs.promises.rename(tmpPath, heartbeatFilePath)
+    } finally {
+      await fs.promises.rm(tmpPath, { force: true }).catch(() => {})
+    }
   }
+  heartbeatWriteChain = heartbeatWriteChain.then(task, task).catch(() => {})
+  return heartbeatWriteChain
 }
 
 async function cleanupOrphanedEdgeTtsTempDirs({
@@ -256,7 +265,7 @@ async function startWindowsVoiceWorker({
       verifiedVoicesCount: prereqs.verifiedVoices.length,
     })
 
-    const stats = { totalProcessed: 0, totalRecovered: 0, ticks: 0 }
+    const stats = { totalProcessed: 0, totalRecovered: 0, ticks: 0, lastTickDurationMs: 0 }
 
     startWorkerLoop({
       workerId,
@@ -271,6 +280,7 @@ async function startWindowsVoiceWorker({
         stats.ticks += 1
         stats.totalProcessed += res?.processed || 0
         stats.totalRecovered += res?.recovered || 0
+        stats.lastTickDurationMs = res?.durationMs || 0
         logJobOutcomes(workerId, res)
         void writeWorkerHeartbeat(heartbeatFilePath, {
           status: shuttingDown ? 'stopping' : 'running',
@@ -279,6 +289,7 @@ async function startWindowsVoiceWorker({
           mode: resolvedMode,
           concurrency,
           dbConnected: isDbConnected(),
+          memoryRssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
           stats,
         })
       },
@@ -303,6 +314,7 @@ async function startWindowsVoiceWorker({
         if (shuttingDown) return
         shuttingDown = true
         await stopWorkerLoop({ drainTimeoutMs })
+        resetVoiceServiceState()
         mongoose.connection.off('disconnected', onDisconnected)
         mongoose.connection.off('reconnected', onReconnected)
         mongoose.connection.off('error', onError)
@@ -312,6 +324,7 @@ async function startWindowsVoiceWorker({
           pid: process.pid,
           mode: resolvedMode,
           dbConnected: isDbConnected(),
+          memoryRssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
           stats,
         })
         await releaseWorkerLock(lockFilePath)
