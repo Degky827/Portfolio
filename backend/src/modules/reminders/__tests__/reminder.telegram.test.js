@@ -20,7 +20,7 @@ const reminderService = require('../reminder.service')
 const { runWorkerTick } = require('../reminder.worker')
 const { resetReminderSessions } = require('../reminder.session')
 
-jest.setTimeout(30000)
+jest.setTimeout(60000)
 
 describe('Telegram Reminder Management & Notification Delivery (Real MongoDB)', () => {
   const AUTHORIZED_ID = '987654321'

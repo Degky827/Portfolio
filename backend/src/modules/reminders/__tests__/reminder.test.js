@@ -10,6 +10,7 @@ const AssistantReminder = require('../reminder.model')
 const ReminderJob = require('../reminderJob.model')
 const AssistantSchedule = require('../../assistant/models/AssistantSchedule')
 const AssistantTask = require('../../assistant/models/AssistantTask')
+const AssistantSettings = require('../../assistant/models/AssistantSettings')
 const reminderService = require('../reminder.service')
 const { enqueueJobForReminder } = require('../reminder.scheduler')
 const {
@@ -50,6 +51,7 @@ describe('Persistent Reminder Architecture & Background Worker (Real MongoDB)', 
       ReminderJob.deleteMany({ telegramUserId: { $in: [AUTHORIZED_ID, OTHER_ID] } }),
       AssistantSchedule.deleteMany({ telegramUserId: { $in: [AUTHORIZED_ID, OTHER_ID] } }),
       AssistantTask.deleteMany({ telegramUserId: { $in: [AUTHORIZED_ID, OTHER_ID] } }),
+      AssistantSettings.deleteMany({ telegramUserId: { $in: [AUTHORIZED_ID, OTHER_ID] } }),
     ])
     Object.assign(config, origEnv)
     await mongoose.disconnect()
@@ -65,6 +67,7 @@ describe('Persistent Reminder Architecture & Background Worker (Real MongoDB)', 
       ReminderJob.deleteMany({ telegramUserId: { $in: [AUTHORIZED_ID, OTHER_ID] } }),
       AssistantSchedule.deleteMany({ telegramUserId: { $in: [AUTHORIZED_ID, OTHER_ID] } }),
       AssistantTask.deleteMany({ telegramUserId: { $in: [AUTHORIZED_ID, OTHER_ID] } }),
+      AssistantSettings.deleteMany({ telegramUserId: { $in: [AUTHORIZED_ID, OTHER_ID] } }),
     ])
   })
 
