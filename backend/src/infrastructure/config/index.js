@@ -51,7 +51,7 @@ if (missing.length > 0) {
   console.error(
     `[config] Missing required environment variables: ${missing.join(', ')}` +
       '\n  Set them in backend/.env or in your deployment environment.' +
-      '\n  See backend/.env.example for documentation.',
+      '\n  See .env.example for documentation.',
   )
   if (process.env.NODE_ENV === 'production') {
     process.exit(1)
