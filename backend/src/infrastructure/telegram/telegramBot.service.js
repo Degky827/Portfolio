@@ -120,6 +120,58 @@ async function answerTelegramCallbackQuery(callbackQueryId, { text, showAlert = 
   return callTelegramApi('answerCallbackQuery', payload)
 }
 
+const SUPPORTED_VOICE_EXTENSIONS = new Set(['.ogg', '.mp3', '.m4a'])
+
+async function sendTelegramVoice({
+  chatId,
+  audioBuffer,
+  filename = 'voice.ogg',
+  mimeType = 'audio/ogg',
+  caption,
+  parseMode = 'HTML',
+  replyMarkup,
+} = {}) {
+  const { token, chatId: resolvedChatId, missing } = getBotCredentials(chatId)
+  if (missing.length > 0) {
+    console.warn(`[telegram-bot] Voice send skipped. Missing env: ${missing.join(', ')}`)
+    return { sent: false, reason: 'missing_configuration', missing }
+  }
+  if (!Buffer.isBuffer(audioBuffer) || audioBuffer.length === 0) {
+    return { sent: false, reason: 'invalid_audio_buffer' }
+  }
+  const extMatch = /\.([a-z0-9]+)$/i.exec(String(filename || ''))
+  const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : ''
+  if (!SUPPORTED_VOICE_EXTENSIONS.has(ext)) {
+    return { sent: false, reason: 'unsupported_voice_format' }
+  }
+
+  const endpoint = `${TELEGRAM_API_BASE}/bot${token}/sendVoice`
+  const form = new FormData()
+  form.append('chat_id', resolvedChatId)
+  form.append('voice', new Blob([audioBuffer], { type: mimeType }), filename)
+  if (caption) {
+    form.append('caption', String(caption).slice(0, 1024))
+    form.append('parse_mode', parseMode)
+  }
+  if (replyMarkup) {
+    form.append('reply_markup', JSON.stringify(replyMarkup))
+  }
+
+  try {
+    const response = await axios.post(endpoint, form, { timeout: 15000 })
+    const resultObj = response?.data?.result
+    if (response?.data?.ok === true && resultObj && typeof resultObj.message_id === 'number') {
+      return { sent: true, confirmed: true, messageId: resultObj.message_id }
+    }
+    return { sent: false, confirmed: false, reason: response?.data?.description || 'telegram_api_unconfirmed' }
+  } catch (err) {
+    const status = err?.response?.status
+    const description = err?.response?.data?.description || err?.message || 'request_failed'
+    console.error('[telegram-bot] Failed to call sendVoice:', { status: status || null, reason: description })
+    return { sent: false, confirmed: false, status: status || null, reason: description }
+  }
+}
+
 function isProjectInquirySubmission({ subject = '', message = '' } = {}) {
   return /\b(project|hire|hiring|freelance|proposal|quote|build|website|web app|mobile app|collaboration|partnership|inquiry|budget|timeline)\b/i.test(
     `${subject} ${message}`,
@@ -232,6 +284,7 @@ module.exports = {
   sendTelegramMessage,
   editTelegramMessage,
   answerTelegramCallbackQuery,
+  sendTelegramVoice,
   notifyContactSubmission,
   notifyProjectInquiry,
   notifyAdminLogin,

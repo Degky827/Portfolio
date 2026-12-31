@@ -19,6 +19,15 @@ const ALLOWED_SETTINGS_FIELDS = [
   'quietHoursEnd',
   'quietHoursBypassImportant',
   'voiceRepliesEnabled',
+  'voiceEnabled',
+  'voiceLanguage',
+  'voiceAnnouncementLanguage',
+  'voiceEnglishId',
+  'voiceAmharicId',
+  'voiceSpeed',
+  'voiceDeliveryReminders',
+  'voiceDeliveryMorningBriefing',
+  'voiceDeliveryEveningReport',
   'activeMode',
 ]
 
@@ -84,6 +93,13 @@ async function getOrCreateAssistantSettings(telegramUserId) {
   ).lean()
 }
 
+const VOICE_ROUTING_SETTINGS_KEYS = new Set([
+  'voiceEnabled',
+  'voiceDeliveryReminders',
+  'voiceDeliveryMorningBriefing',
+  'voiceDeliveryEveningReport',
+])
+
 async function updateAssistantSettings(telegramUserId, updates = {}) {
   const verifiedId = assertAuthorizedTelegramId(telegramUserId)
   if (!isDbConnected()) return null
@@ -95,11 +111,23 @@ async function updateAssistantSettings(telegramUserId, updates = {}) {
     }
   }
 
-  return AssistantSettings.findOneAndUpdate(
+  const updated = await AssistantSettings.findOneAndUpdate(
     { telegramUserId: verifiedId },
     { $set: filtered, $setOnInsert: { telegramUserId: verifiedId } },
     { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
   ).lean()
+
+  const touchedVoiceRouting = Object.keys(filtered).some((k) => VOICE_ROUTING_SETTINGS_KEYS.has(k))
+  if (updated && touchedVoiceRouting) {
+    try {
+      const { syncPendingJobChannelsForUser } = require('../reminders/reminder.scheduler')
+      await syncPendingJobChannelsForUser(verifiedId, updated)
+    } catch (err) {
+      console.warn('[assistant-db] Pending job channel sync skipped:', sanitizeLogString(err.message, 120))
+    }
+  }
+
+  return updated
 }
 
 async function logAssistantActivity({

@@ -81,6 +81,50 @@ const assistantSettingsSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    voiceEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    voiceLanguage: {
+      type: String,
+      enum: ['en', 'am'],
+      default: 'en',
+    },
+    voiceAnnouncementLanguage: {
+      type: String,
+      enum: ['en', 'am', 'bilingual'],
+      default: 'en',
+    },
+    voiceEnglishId: {
+      type: String,
+      default: 'en-US-AriaNeural',
+      trim: true,
+      maxlength: 100,
+    },
+    voiceAmharicId: {
+      type: String,
+      default: 'am-ET-MekdesNeural',
+      trim: true,
+      maxlength: 100,
+    },
+    voiceSpeed: {
+      type: Number,
+      default: 1.0,
+      min: 0.5,
+      max: 2.0,
+    },
+    voiceDeliveryReminders: {
+      type: Boolean,
+      default: false,
+    },
+    voiceDeliveryMorningBriefing: {
+      type: Boolean,
+      default: false,
+    },
+    voiceDeliveryEveningReport: {
+      type: Boolean,
+      default: false,
+    },
     activeMode: {
       type: String,
       enum: ['idle', 'assistant'],
