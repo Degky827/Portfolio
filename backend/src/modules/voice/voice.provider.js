@@ -2,6 +2,7 @@ const { execFile } = require('child_process')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts')
 const config = require('../../infrastructure/config')
 const { VOICE_LIST_CACHE_TTL_MS } = require('./voice.constants')
 const { speedToEdgeRate, isValidMp3Buffer } = require('./voice.formatter')
@@ -10,6 +11,8 @@ const { createVoiceError, validateProviderConfig } = require('./voice.validation
 const providers = new Map()
 let cachedVoices = null
 let cachedVoicesAt = 0
+let cachedNodeVoices = null
+let cachedNodeVoicesAt = 0
 
 function sanitizeProviderError(raw) {
   return String(raw || 'TTS synthesis failed')
@@ -122,6 +125,137 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+function escapeXmlForSsml(raw) {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+function classifyNodeEdgeTtsError(err) {
+  const msg = String(err?.message || '')
+  if (/timed out/i.test(msg)) {
+    return createVoiceError('Edge TTS synthesis timed out.', 'VOICE_PROVIDER_TIMEOUT', 504)
+  }
+  if (/WebSocket error|ECONN|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|Unexpected server response|Stream closed|closed before/i.test(msg)) {
+    const netErr = createVoiceError(
+      `Edge TTS network error: ${sanitizeProviderError(msg)}`,
+      'VOICE_PROVIDER_NETWORK_ERROR',
+      502,
+    )
+    netErr.recoverable = true
+    return netErr
+  }
+  return createVoiceError(
+    `Edge TTS failed: ${sanitizeProviderError(msg)}`,
+    'VOICE_PROVIDER_UNAVAILABLE',
+    502,
+  )
+}
+
+async function listAvailableNodeVoices({ forceRefresh = false, timeoutMs = 15000 } = {}) {
+  const now = Date.now()
+  if (!forceRefresh && cachedNodeVoices && now - cachedNodeVoicesAt < VOICE_LIST_CACHE_TTL_MS) {
+    return cachedNodeVoices
+  }
+
+  const tts = new MsEdgeTTS({ connectionTimeoutMs: Math.min(timeoutMs, 10000), synthesisTimeoutMs: timeoutMs })
+  try {
+    const rawVoices = await tts.getVoices()
+    const voices = new Set(
+      (Array.isArray(rawVoices) ? rawVoices : [])
+        .map((v) => String(v?.ShortName || '').trim())
+        .filter(Boolean),
+    )
+    if (voices.size > 0) {
+      cachedNodeVoices = voices
+      cachedNodeVoicesAt = now
+    }
+    return voices
+  } catch (err) {
+    throw classifyNodeEdgeTtsError(err)
+  } finally {
+    try {
+      tts.close()
+    } catch {
+      // Ignore cleanup error
+    }
+  }
+}
+
+async function verifyNodeVoiceAvailable(voiceId, { timeoutMs } = {}) {
+  const voices = await listAvailableNodeVoices({ timeoutMs })
+  if (voices.size > 0 && !voices.has(voiceId)) {
+    throw createVoiceError(
+      `Voice "${voiceId}" is not available in Edge TTS.`,
+      'VOICE_UNAVAILABLE',
+      400,
+    )
+  }
+  return true
+}
+
+const nodeEdgeTtsProvider = {
+  name: 'edge_tts_node',
+  supportedFormats: ['mp3'],
+
+  async synthesize({ text, voiceId, speed = 1.0 }) {
+    const { timeoutMs, maxRetries } = validateProviderConfig('edge_tts_node')
+    await verifyNodeVoiceAvailable(voiceId, { timeoutMs })
+
+    const rateStr = speedToEdgeRate(speed)
+    const safeText = escapeXmlForSsml(text)
+    let lastError = null
+
+    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+      const tts = new MsEdgeTTS({
+        connectionTimeoutMs: Math.min(timeoutMs, 10000),
+        synthesisTimeoutMs: timeoutMs,
+      })
+      try {
+        await tts.setMetadata(voiceId, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
+        const { audioStream } = tts.toStream(safeText, { rate: rateStr })
+        const chunks = []
+        for await (const chunk of audioStream) {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+        }
+        const buffer = Buffer.concat(chunks)
+
+        if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+          throw createVoiceError('Edge TTS generated an empty audio buffer.', 'EMPTY_VOICE_AUDIO', 502)
+        }
+        if (!isValidMp3Buffer(buffer)) {
+          throw createVoiceError('Edge TTS output is not a valid MP3 buffer.', 'INVALID_VOICE_AUDIO', 502)
+        }
+
+        return {
+          buffer,
+          format: 'mp3',
+          provider: 'edge_tts_node',
+        }
+      } catch (err) {
+        const classified = err.code && err.status ? err : classifyNodeEdgeTtsError(err)
+        lastError = classified
+        if (classified.recoverable && attempt < maxRetries) {
+          await sleep(300 * (attempt + 1))
+          continue
+        }
+        throw classified
+      } finally {
+        try {
+          tts.close()
+        } catch {
+          // Ignore cleanup error
+        }
+      }
+    }
+
+    throw lastError || createVoiceError('Edge TTS synthesis failed.', 'VOICE_PROVIDER_UNAVAILABLE', 502)
+  },
+}
+
 const edgeTtsProvider = {
   name: 'edge_tts',
   supportedFormats: ['mp3'],
@@ -203,7 +337,12 @@ function registerVoiceProvider(name, adapter) {
 
 function getVoiceProvider(name = config.voiceProvider || 'edge_tts') {
   const key = String(name || 'edge_tts').trim().toLowerCase()
-  const normalized = key === 'edge' ? 'edge_tts' : key
+  const aliasMap = {
+    edge: 'edge_tts',
+    node_edge_tts: 'edge_tts_node',
+    cloud_edge_tts: 'edge_tts_node',
+  }
+  const normalized = aliasMap[key] || key
   const adapter = providers.get(normalized)
   if (!adapter) {
     throw createVoiceError(`TTS provider "${key}" is not registered.`, 'UNSUPPORTED_VOICE_PROVIDER', 400)
@@ -214,17 +353,23 @@ function getVoiceProvider(name = config.voiceProvider || 'edge_tts') {
 function resetVoiceProviderCache() {
   cachedVoices = null
   cachedVoicesAt = 0
+  cachedNodeVoices = null
+  cachedNodeVoicesAt = 0
 }
 
 registerVoiceProvider('edge_tts', edgeTtsProvider)
+registerVoiceProvider('edge_tts_node', nodeEdgeTtsProvider)
 
 module.exports = {
   registerVoiceProvider,
   getVoiceProvider,
   edgeTtsProvider,
+  nodeEdgeTtsProvider,
   listAvailableVoices,
+  listAvailableNodeVoices,
   verifyVoiceAvailable,
   parseVoiceListOutput,
   resetVoiceProviderCache,
   sanitizeProviderError,
+  escapeXmlForSsml,
 }

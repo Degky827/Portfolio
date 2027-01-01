@@ -79,6 +79,17 @@ function validateProviderConfig(providerName = config.voiceProvider || 'edge_tts
     }
   }
 
+  if (provider === 'edge_tts_node' || provider === 'node_edge_tts' || provider === 'cloud_edge_tts') {
+    const timeoutMs = Math.min(120000, Math.max(1000, Number(config.edgeTtsTimeoutMs) || 20000))
+    const maxRetries = Math.min(5, Math.max(0, Number(config.edgeTtsMaxRetries) ?? 2))
+
+    return {
+      provider: 'edge_tts_node',
+      timeoutMs,
+      maxRetries,
+    }
+  }
+
   throw createVoiceError(`Unsupported TTS provider "${provider}".`, 'UNSUPPORTED_VOICE_PROVIDER', 400)
 }
 
