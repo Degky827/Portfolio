@@ -167,7 +167,7 @@ describe('Telegram Bot notifications, resilience & commands', () => {
     expect(axios.post.mock.calls[2][1].text).toContain('Unauthorized')
     expect(axios.post.mock.calls[2][1].text).not.toContain('Operational')
 
-    // Visitor executes /help -> allowed command list
+    // Visitor executes /help -> allowed command list without exposing private assistant commands
     await processTelegramUpdate({
       message: {
         chat: { id: 111222333 },
@@ -176,6 +176,22 @@ describe('Telegram Bot notifications, resilience & commands', () => {
       },
     })
     expect(axios.post.mock.calls[3][1].text).toContain('/start')
+    expect(axios.post.mock.calls[3][1].text).not.toContain('Personal AI Assistant Commands')
+
+    // Authorized admin executes /help -> includes portfolio + Personal AI Assistant commands
+    await processTelegramUpdate({
+      message: {
+        chat: { id: 987654321 },
+        from: { id: 987654321, first_name: 'Desalegn' },
+        text: '/help',
+      },
+    })
+    expect(axios.post.mock.calls[4][1].text).toContain('/visitors')
+    expect(axios.post.mock.calls[4][1].text).toContain('/assistant')
+    expect(axios.post.mock.calls[4][1].text).toContain('/today')
+    expect(axios.post.mock.calls[4][1].text).toContain('/tasks')
+    expect(axios.post.mock.calls[4][1].text).toContain('/reminders')
+    expect(axios.post.mock.calls[4][1].text).toContain('/voice')
 
     // Authorized admin executes /health & /visitors
     await processTelegramUpdate({
@@ -185,7 +201,7 @@ describe('Telegram Bot notifications, resilience & commands', () => {
         text: '/health',
       },
     })
-    expect(axios.post.mock.calls[4][1].text).toContain('Portfolio Health')
+    expect(axios.post.mock.calls[5][1].text).toContain('Portfolio Health')
 
     await processTelegramUpdate({
       message: {
@@ -194,7 +210,7 @@ describe('Telegram Bot notifications, resilience & commands', () => {
         text: '/visitors',
       },
     })
-    expect(axios.post.mock.calls[5][1].text).toContain('Public Portfolio Visitors')
+    expect(axios.post.mock.calls[6][1].text).toContain('Public Portfolio Visitors')
 
     // Unauthorized user executes /health and /visitors -> denied
     await processTelegramUpdate({
@@ -204,7 +220,7 @@ describe('Telegram Bot notifications, resilience & commands', () => {
         text: '/health',
       },
     })
-    expect(axios.post.mock.calls[6][1].text).toContain('Unauthorized')
+    expect(axios.post.mock.calls[7][1].text).toContain('Unauthorized')
 
     await processTelegramUpdate({
       message: {
@@ -213,7 +229,7 @@ describe('Telegram Bot notifications, resilience & commands', () => {
         text: '/visitors',
       },
     })
-    expect(axios.post.mock.calls[7][1].text).toContain('Unauthorized')
+    expect(axios.post.mock.calls[8][1].text).toContain('Unauthorized')
 
     // BOT_COMMANDS sync list includes /voice and core portfolio/assistant commands
     const { BOT_COMMANDS } = require('../telegramBot.lifecycle')

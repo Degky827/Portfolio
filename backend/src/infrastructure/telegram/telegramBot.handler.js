@@ -5,6 +5,7 @@ const Visit = require('../../shared/models/Visit')
 const Message = require('../../shared/models/Message')
 const { sendTelegramMessage, escapeTelegramHtml } = require('./telegramBot.service')
 const { isAssistantCommand } = require('../../modules/assistant/assistant.commands')
+const { isAuthorizedAssistantUser } = require('../../modules/assistant/assistant.middleware')
 const {
   handleAssistantMessage,
   handleAssistantCallback,
@@ -62,7 +63,7 @@ function formatUptime(seconds) {
   return `${hours}h ${mins}m ${secs}s`
 }
 
-function buildCommandReply(command, { isAdmin = false, firstName = 'there' } = {}) {
+function buildCommandReply(command, { isAdmin = false, isAssistantAuthorized = false, firstName = 'there' } = {}) {
   switch (command) {
     case '/start':
       return [
@@ -75,8 +76,8 @@ function buildCommandReply(command, { isAdmin = false, firstName = 'there' } = {
         'Use /help to view available commands.',
       ].join('\n')
 
-    case '/help':
-      return [
+    case '/help': {
+      const lines = [
         '<b>Available Commands</b>',
         '/start — Open Desalegn\'s Portfolio Desk',
         '/help — View available bot commands',
@@ -84,7 +85,29 @@ function buildCommandReply(command, { isAdmin = false, firstName = 'there' } = {
         '/health — Detailed system & database health check (admin only)',
         '/visitors — Public portfolio visitor stats & recent visitors (admin only)',
         '/admin — View administrator login instructions (admin only)',
-      ].join('\n')
+      ]
+      if (isAdmin || isAssistantAuthorized) {
+        lines.push(
+          '',
+          '<b>Personal AI Assistant Commands</b>',
+          '/assistant — Open Personal AI Assistant',
+          '/today — Today\'s schedule (Africa/Addis_Ababa)',
+          '/week — This week\'s schedule',
+          '/tasks — View all personal tasks',
+          '/pending — View pending tasks',
+          '/completed — View completed tasks',
+          '/reminders — Open reminder dashboard',
+          '/upcoming — View upcoming reminders',
+          '/remind — Create a custom reminder',
+          '/reminder_settings — Configure reminders & daily briefings',
+          '/voice — Voice Assistant & audio delivery settings',
+          '/assistant_help — Show assistant-specific help',
+          '/assistant_status — Display assistant integration status',
+          '/assistant_back — Return to the Portfolio Desk',
+        )
+      }
+      return lines.join('\n')
+    }
 
     case '/status':
     case '/health':
@@ -262,8 +285,10 @@ async function processTelegramUpdate(update) {
   }
 
   const isAdmin = isAuthorizedAdminTelegramId(fromId)
+  const isAssistantAuthorized = isAuthorizedAssistantUser(fromId)
   let replyText = buildCommandReply(command, {
     isAdmin,
+    isAssistantAuthorized,
     firstName: msg.from?.first_name || 'there',
   })
 
