@@ -1,17 +1,24 @@
 const multer = require('multer')
+const os = require('os')
 const path = require('path')
 const fs = require('fs')
 const { cloudinary, isCloudinaryConfigured } = require('./cloudinary')
 const { getStorageProvider } = require('./storage.service')
 
 const uploadDir = path.resolve(__dirname, '..', '..', '..', 'uploads')
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true })
+const stagingDir = path.join(os.tmpdir(), 'portfolio-upload-staging')
+
+function ensureDirSync(dirPath) {
+  if (!fs.existsSync(dirPath)) {
+    fs.mkdirSync(dirPath, { recursive: true })
+  }
 }
 
-const localImageStorage = multer.diskStorage({
+const dynamicStorage = multer.diskStorage({
   destination(_req, _file, cb) {
-    cb(null, uploadDir)
+    const targetDir = getStorageProvider() === 'local' ? uploadDir : stagingDir
+    ensureDirSync(targetDir)
+    cb(null, targetDir)
   },
   filename(_req, file, cb) {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`
@@ -32,11 +39,16 @@ const mediaFilter = (_req, file, cb) => {
 async function processUploadedFile(file, req) {
   if (!file) return file
   const provider = getStorageProvider()
+  const stagedFilePath = file.path
 
-  // Default local URL
-  const localRelativePath = `/uploads/${file.filename}`
+  if (provider === 'cloudinary') {
+    if (!isCloudinaryConfigured) {
+      if (stagedFilePath) {
+        await fs.promises.unlink(stagedFilePath).catch(() => {})
+      }
+      throw new Error('Cloudinary storage is selected but credentials are missing.')
+    }
 
-  if (provider === 'cloudinary' && isCloudinaryConfigured) {
     try {
       const isVideo = (file.mimetype && file.mimetype.startsWith('video/')) || /\.(mp4|webm|ogg|mov|m4v|mkv|avi|wmv)$/i.test(file.originalname)
       const isDocument = (file.mimetype && file.mimetype === 'application/pdf') || /\.(pdf|doc|docx|xls|xlsx|txt)$/i.test(file.originalname)
@@ -61,26 +73,30 @@ async function processUploadedFile(file, req) {
         ]
       }
 
-      const result = await cloudinary.uploader.upload(file.path, uploadOptions)
-      fs.promises.unlink(file.path).catch(() => {})
+      const useLargeUpload = resourceType === 'video' && Number(file.size || 0) > 10 * 1024 * 1024
+      const result = useLargeUpload
+        ? await cloudinary.uploader.upload_large(stagedFilePath, { ...uploadOptions, chunk_size: 6 * 1024 * 1024 })
+        : await cloudinary.uploader.upload(stagedFilePath, uploadOptions)
+
       file.path = result.secure_url
       file.filename = result.public_id
       return file
-    } catch (err) {
-      console.warn(`[storage] Cloudinary upload notice (${err.message}), using local file fallback: ${localRelativePath}`)
-      file.path = localRelativePath
-      return file
+    } finally {
+      if (stagedFilePath) {
+        await fs.promises.unlink(stagedFilePath).catch(() => {})
+      }
     }
   }
 
-  file.path = localRelativePath
+  // Local provider stores directly inside backend/uploads/
+  file.path = `/uploads/${file.filename}`
   return file
 }
 
 function createUploadMiddleware(type = 'image') {
   const limit = 100 * 1024 * 1024 // 100MB to support HD videos and documents
   return multer({
-    storage: localImageStorage,
+    storage: dynamicStorage,
     limits: { fileSize: limit },
     fileFilter: mediaFilter,
   })
@@ -101,7 +117,12 @@ function wrapMulter(fieldName, type = 'image') {
       }
 
       if (req.file) {
-        await processUploadedFile(req.file, req)
+        try {
+          await processUploadedFile(req.file, req)
+        } catch (uploadErr) {
+          console.error('[storage] Upload processing failed:', uploadErr.message)
+          return res.status(502).json({ success: false, message: 'Cloud media upload failed. Please try again.' })
+        }
       }
 
       next()
@@ -125,8 +146,18 @@ function wrapMulterFields(fieldConfig, type = 'image') {
 
       if (req.files) {
         const fileList = Object.values(req.files).flat()
-        for (const file of fileList) {
-          await processUploadedFile(file, req)
+        try {
+          for (const file of fileList) {
+            await processUploadedFile(file, req)
+          }
+        } catch (uploadErr) {
+          console.error('[storage] Multi-field upload processing failed:', uploadErr.message)
+          await Promise.all(
+            fileList
+              .filter((f) => f?.path && !String(f.path).startsWith('http') && !String(f.path).startsWith('/uploads/'))
+              .map((f) => fs.promises.unlink(f.path).catch(() => {})),
+          )
+          return res.status(502).json({ success: false, message: 'Cloud media upload failed. Please try again.' })
         }
       }
 
@@ -147,4 +178,4 @@ function uploadSingleDocument(fieldName) {
   return wrapMulter(fieldName, 'document')
 }
 
-module.exports = { uploadSingle, uploadFields, uploadSingleDocument, getStorageProvider }
+module.exports = { uploadSingle, uploadFields, uploadSingleDocument, getStorageProvider, processUploadedFile }
