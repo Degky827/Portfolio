@@ -1,0 +1,125 @@
+<svg width="1200" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070B19"/>
+      <stop offset="50%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#2DD4BF"/>
+    </linearGradient>
+    <linearGradient id="waveGrad1" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="shimmer" x1="-100%" y1="0%" x2="200%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <animate attributeName="x1" values="-100%;100%" dur="5s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="0%;200%" dur="5s" repeatCount="indefinite"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="0.8" stroke-opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="320" rx="18" fill="url(#bgGrad)"/>
+  <rect width="1200" height="320" rx="18" fill="url(#grid)"/>
+
+  <!-- Ambient glowing orbs -->
+  <circle cx="210" cy="95" r="95" fill="#38BDF8" fill-opacity="0.10" filter="url(#glow)">
+    <animate attributeName="cx" values="210;250;210" dur="9s" repeatCount="indefinite"/>
+    <animate attributeName="cy" values="95;120;95" dur="7s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="990" cy="215" r="115" fill="#818CF8" fill-opacity="0.12" filter="url(#glow)">
+    <animate attributeName="cx" values="990;945;990" dur="10s" repeatCount="indefinite"/>
+    <animate attributeName="cy" values="215;185;215" dur="8s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Guilloche animated waves -->
+  <path d="M0 245 Q 300 185 600 245 T 1200 245" stroke="url(#waveGrad1)" stroke-width="2" fill="none">
+    <animate attributeName="d"
+      values="M0 245 Q 300 185 600 245 T 1200 245;
+              M0 235 Q 300 285 600 225 T 1200 235;
+              M0 245 Q 300 185 600 245 T 1200 245"
+      dur="8s" repeatCount="indefinite"/>
+  </path>
+  <path d="M0 265 Q 300 305 600 255 T 1200 265" stroke="url(#waveGrad1)" stroke-width="1.4" fill="none" stroke-opacity="0.6">
+    <animate attributeName="d"
+      values="M0 265 Q 300 305 600 255 T 1200 265;
+              M0 255 Q 300 215 600 275 T 1200 255;
+              M0 265 Q 300 305 600 255 T 1200 265"
+      dur="6.5s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Shimmer overlay -->
+  <rect width="1200" height="320" rx="18" fill="url(#shimmer)"/>
+
+  <!-- Top accent border -->
+  <rect x="0" y="0" width="1200" height="3" rx="1.5" fill="url(#accentGrad)"/>
+
+  <!-- Center 3D cube icon -->
+  <g transform="translate(88, 76)">
+    <rect x="0" y="0" width="68" height="68" rx="16" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="1.5"/>
+    <g transform="translate(34, 34)">
+      <polygon points="0,-18 16,-9 16,9 0,18 -16,9 -16,-9" fill="none" stroke="url(#accentGrad)" stroke-width="2">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="24s" repeatCount="indefinite"/>
+      </polygon>
+      <circle cx="0" cy="0" r="5" fill="#38BDF8">
+        <animate attributeName="r" values="4;6;4" dur="2.5s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+  </g>
+
+  <!-- Main Heading -->
+  <text x="178" y="106" fill="#F8FAFC" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="38" font-weight="800" letter-spacing="0.5">
+    PORTKIRO — 3D PORTFOLIO &amp; AI ASSISTANT
+  </text>
+  <text x="178" y="140" fill="#94A3B8" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="500">
+    Full-Stack 3D Developer Portfolio CMS · 2FA Admin Suite · Gemini AI Copilot · Telegram Voice Assistant
+  </text>
+
+  <!-- Animated Feature Pills -->
+  <g transform="translate(88, 178)" font-family="Segoe UI, Inter, sans-serif" font-size="13" font-weight="600">
+    <rect x="0" y="0" width="182" height="34" rx="17" fill="#0B132B" stroke="#38BDF8" stroke-opacity="0.55"/>
+    <circle cx="20" cy="17" r="4.5" fill="#38BDF8">
+      <animate attributeName="opacity" values="1;0.3;1" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="34" y="21.5" fill="#E0F2FE">React 18 + Three.js 3D</text>
+
+    <rect x="198" y="0" width="210" height="34" rx="17" fill="#0B132B" stroke="#818CF8" stroke-opacity="0.55"/>
+    <circle cx="218" cy="17" r="4.5" fill="#818CF8">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="232" y="21.5" fill="#E0E7FF">Express v5 + MongoDB Atlas</text>
+
+    <rect x="424" y="0" width="212" height="34" rx="17" fill="#0B132B" stroke="#2DD4BF" stroke-opacity="0.55"/>
+    <circle cx="444" cy="17" r="4.5" fill="#2DD4BF">
+      <animate attributeName="opacity" values="1;0.3;1" dur="2.2s" repeatCount="indefinite"/>
+    </circle>
+    <text x="458" y="21.5" fill="#CCFBF1">Cloudinary CDN + TOTP 2FA</text>
+
+    <rect x="652" y="0" width="246" height="34" rx="17" fill="#0B132B" stroke="#F472B6" stroke-opacity="0.55"/>
+    <circle cx="672" cy="17" r="4.5" fill="#F472B6">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="2.4s" repeatCount="indefinite"/>
+    </circle>
+    <text x="686" y="21.5" fill="#FCE7F3">Telegram Bot + EN/AM Edge TTS</text>
+  </g>
+
+  <!-- Live status bar -->
+  <text x="88" y="290" fill="#64748B" font-family="Consolas, monospace" font-size="12">
+    API: 124 Endpoints / 26 Tag Groups · Timezone: Africa/Addis_Ababa · Locales: English &amp; Amharic
+  </text>
+</svg>

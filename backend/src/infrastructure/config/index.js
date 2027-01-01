@@ -31,9 +31,19 @@ const config = {
   telegramClientId: (process.env.TELEGRAM_CLIENT_ID || '').trim(),
   telegramClientSecret: process.env.TELEGRAM_CLIENT_SECRET || '',
   adminTelegramId: (process.env.ADMIN_TELEGRAM_ID || '').trim(),
+  telegramAssistantAllowedUserId: (process.env.TELEGRAM_ASSISTANT_ALLOWED_USER_ID || '').trim(),
   telegramRedirectUri: (process.env.TELEGRAM_REDIRECT_URI || '').trim(),
   telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET || '',
   renderExternalUrl: (process.env.RENDER_EXTERNAL_URL || '').trim(),
+  voiceProvider: (process.env.VOICE_PROVIDER || 'edge_tts').trim().toLowerCase(),
+  edgeTtsPythonBin: (process.env.EDGE_TTS_PYTHON_BIN || 'python').trim(),
+  edgeTtsTimeoutMs: parseInt(process.env.EDGE_TTS_TIMEOUT_MS, 10) || 20000,
+  edgeTtsMaxRetries: parseInt(process.env.EDGE_TTS_MAX_RETRIES, 10) || 2,
+  voiceMaxChars: parseInt(process.env.VOICE_MAX_CHARS, 10) || 1500,
+  voiceRateLimitPerHour: parseInt(process.env.VOICE_RATE_LIMIT_PER_HOUR, 10) || 30,
+  windowsVoiceWorkerMode: (process.env.WINDOWS_VOICE_WORKER_MODE || 'all').trim().toLowerCase(),
+  windowsVoiceWorkerConcurrency: Math.min(3, Math.max(1, parseInt(process.env.WINDOWS_VOICE_WORKER_CONCURRENCY, 10) || 1)),
+  windowsVoiceWorkerPollMs: Math.max(1000, parseInt(process.env.WINDOWS_VOICE_WORKER_POLL_MS, 10) || 5000),
 }
 
 const missing = REQUIRED_VARS.filter((name) => !process.env[name])
@@ -41,7 +51,7 @@ if (missing.length > 0) {
   console.error(
     `[config] Missing required environment variables: ${missing.join(', ')}` +
       '\n  Set them in backend/.env or in your deployment environment.' +
-      '\n  See backend/.env.example for documentation.',
+      '\n  See .env.example for documentation.',
   )
   if (process.env.NODE_ENV === 'production') {
     process.exit(1)
@@ -61,6 +71,12 @@ const telegramMissing = [...new Set([...TELEGRAM_AUTH_VARS, ...TELEGRAM_BOT_VARS
 if (telegramMissing.length > 0) {
   console.warn(
     `[config] Telegram features partially disabled. Missing: ${telegramMissing.join(', ')}`,
+  )
+}
+
+if (config.telegramBotToken && !config.telegramAssistantAllowedUserId) {
+  console.warn(
+    '[config] Telegram Personal Assistant disabled. Missing: TELEGRAM_ASSISTANT_ALLOWED_USER_ID',
   )
 }
 

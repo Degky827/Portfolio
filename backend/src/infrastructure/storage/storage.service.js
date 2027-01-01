@@ -205,30 +205,33 @@ async function listStorageFiles() {
 
   if (provider === 'cloudinary') {
     const files = []
-    let nextCursor
-    do {
-      const result = await cloudinary.api.resources({
-        type: 'upload',
-        max_results: 500,
-        ...(nextCursor ? { next_cursor: nextCursor } : {}),
-      })
-      for (const resource of result.resources || []) {
-        const filename = resource.format && !resource.public_id.endsWith(`.${resource.format}`)
-          ? `${resource.public_id}.${resource.format}`
-          : resource.public_id
-        files.push({
-          key: resource.public_id,
-          publicId: resource.public_id,
-          resourceType: resource.resource_type,
-          name: path.posix.basename(filename),
-          size: resource.bytes || 0,
-          modified: resource.created_at,
-          url: resource.secure_url,
-          previewUrl: resource.secure_url,
+    for (const resourceType of ['image', 'video', 'raw']) {
+      let nextCursor
+      do {
+        const result = await cloudinary.api.resources({
+          type: 'upload',
+          resource_type: resourceType,
+          max_results: 500,
+          ...(nextCursor ? { next_cursor: nextCursor } : {}),
         })
-      }
-      nextCursor = result.next_cursor
-    } while (nextCursor)
+        for (const resource of result.resources || []) {
+          const filename = resource.format && !resource.public_id.endsWith(`.${resource.format}`)
+            ? `${resource.public_id}.${resource.format}`
+            : resource.public_id
+          files.push({
+            key: resource.public_id,
+            publicId: resource.public_id,
+            resourceType: resource.resource_type || resourceType,
+            name: path.posix.basename(filename),
+            size: resource.bytes || 0,
+            modified: resource.created_at,
+            url: resource.secure_url,
+            previewUrl: resource.secure_url,
+          })
+        }
+        nextCursor = result.next_cursor
+      } while (nextCursor)
+    }
     return { provider, files }
   }
 

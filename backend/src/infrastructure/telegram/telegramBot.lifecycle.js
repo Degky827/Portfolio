@@ -11,6 +11,20 @@ const BOT_COMMANDS = [
   { command: 'health', description: 'Detailed system & database health check' },
   { command: 'visitors', description: 'View public portfolio visitor analytics' },
   { command: 'admin', description: 'View administrator login instructions' },
+  { command: 'assistant', description: 'Open Personal AI Assistant' },
+  { command: 'today', description: "View today's schedule" },
+  { command: 'week', description: "View this week's schedule" },
+  { command: 'tasks', description: 'View all personal tasks' },
+  { command: 'pending', description: 'View pending tasks' },
+  { command: 'completed', description: 'View completed tasks' },
+  { command: 'reminders', description: 'Open reminder dashboard' },
+  { command: 'upcoming', description: 'View upcoming reminders' },
+  { command: 'remind', description: 'Create a custom reminder' },
+  { command: 'reminder_settings', description: 'Configure reminder settings' },
+  { command: 'assistant_help', description: 'View Personal Assistant commands' },
+  { command: 'assistant_status', description: 'Check Personal Assistant status' },
+  { command: 'assistant_back', description: 'Return to Portfolio Desk' },
+  { command: 'voice', description: 'Voice Assistant & audio delivery settings' },
 ]
 
 let pollingActive = false
@@ -47,7 +61,7 @@ async function pollUpdatesLoop(botToken) {
       params: {
         offset: pollingOffset,
         timeout: 20,
-        allowed_updates: JSON.stringify(['message']),
+        allowed_updates: JSON.stringify(['message', 'callback_query']),
       },
       timeout: 25000,
     })
@@ -92,7 +106,7 @@ async function initializeTelegramBot() {
         {
           url: webhookUrl,
           secret_token: webhookSecret,
-          allowed_updates: ['message'],
+          allowed_updates: ['message', 'callback_query'],
         },
         { timeout: 10000 },
       )

@@ -9,12 +9,19 @@
   "scripts": {
     "build": "echo 'No build step required — pure JavaScript project'",
     "start": "node src/server.js",
+    "worker:reminders": "node src/jobs/reminder.worker.js",
+    "worker:voice": "node src/jobs/windowsVoice.worker.js",
+    "worker:voice:health": "node src/jobs/windowsVoice.worker.js --health",
     "dev": "nodemon src/server.js",
     "seed": "node scripts/seed.js",
     "telegram:webhook": "node scripts/registerTelegramWebhook.js",
     "telegram:webhook:info": "node scripts/registerTelegramWebhook.js --info",
     "test": "jest --forceExit --detectOpenHandles",
-    "test:coverage": "jest --coverage --forceExit --detectOpenHandles"
+    "test:coverage": "jest --coverage --forceExit --detectOpenHandles",
+    "test:phase2": "jest --forceExit --detectOpenHandles --runInBand src/modules/assistant/__tests__/ src/infrastructure/telegram/__tests__/telegramBot.test.js src/admin/auth/__tests__/telegram-auth.test.js src/public/contact/__tests__/contact-messages.controller.test.js",
+    "test:phase2:integration": "jest --forceExit --detectOpenHandles --runInBand src/modules/assistant/__tests__/schedule.test.js src/modules/assistant/__tests__/schedule.telegram.test.js src/modules/assistant/__tests__/task.test.js src/modules/assistant/__tests__/phase2.integration.test.js",
+    "test:phase3": "jest --forceExit --detectOpenHandles --runInBand src/modules/reminders/__tests__/ src/modules/assistant/__tests__/ src/infrastructure/telegram/__tests__/telegramBot.test.js src/admin/auth/__tests__/telegram-auth.test.js src/public/contact/__tests__/contact-messages.controller.test.js",
+    "test:phase4": "jest --forceExit --detectOpenHandles --runInBand src/modules/voice/__tests__/ src/modules/reminders/__tests__/ src/modules/assistant/__tests__/ src/infrastructure/telegram/__tests__/telegramBot.test.js src/admin/auth/__tests__/telegram-auth.test.js src/public/contact/__tests__/contact-messages.controller.test.js"
   },
   "keywords": [],
   "author": "",
@@ -34,9 +41,11 @@
     "google-auth-library": "^10.7.0",
     "helmet": "^8.2.0",
     "jsonwebtoken": "^9.0.3",
+    "luxon": "^3.7.2",
     "minio": "^8.0.7",
     "mongo-sanitize": "^1.1.0",
     "mongoose": "^9.6.3",
+    "msedge-tts": "^2.1.1",
     "multer": "^2.1.1",
     "multer-storage-cloudinary": "^4.0.0",
     "node-cron": "^4.2.1",
@@ -50,6 +59,7 @@
   },
   "devDependencies": {
     "jest": "^30.4.2",
+    "mongodb-memory-server": "^12.1.0",
     "nodemon": "^3.1.14"
   }
 }
