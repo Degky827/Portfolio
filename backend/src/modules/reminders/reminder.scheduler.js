@@ -32,6 +32,8 @@ async function syncPendingJobChannelsForUser(telegramUserId, settings) {
   }
   const pendingJobs = await ReminderJob.find({
     telegramUserId: String(telegramUserId),
+    jobKind: { $ne: 'voice_test' },
+    reminderId: { $ne: null },
     status: { $in: ['pending', 'retry_pending'] },
   }).select('_id reminderId deliveryChannel').lean()
 

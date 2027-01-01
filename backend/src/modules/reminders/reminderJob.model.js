@@ -3,10 +3,22 @@ const { JOB_STATUSES, DEFAULT_MAX_ATTEMPTS } = require('./reminder.constants')
 
 const reminderJobSchema = new mongoose.Schema(
   {
+    jobKind: {
+      type: String,
+      enum: ['reminder', 'voice_test'],
+      default: 'reminder',
+    },
     reminderId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'AssistantReminder',
-      required: true,
+      required: function () {
+        return this.jobKind !== 'voice_test'
+      },
+      default: null,
+    },
+    voiceTest: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
     },
     telegramUserId: {
       type: String,

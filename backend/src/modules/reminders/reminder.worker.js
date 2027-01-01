@@ -146,6 +146,98 @@ async function processJob(
     return { status: 'failed', reason: 'unauthorized_user_scope' }
   }
 
+  let settings
+  const userKey = String(locked.telegramUserId)
+  if (settingsCache && settingsCache.has(userKey)) {
+    settings = settingsCache.get(userKey)
+  } else {
+    settings = await AssistantSettings.findOne({ telegramUserId: locked.telegramUserId }).lean()
+    if (settingsCache) {
+      settingsCache.set(userKey, settings)
+    }
+  }
+
+  if (locked.jobKind === 'voice_test') {
+    const testReminder = {
+      _id: locked._id,
+      telegramUserId: locked.telegramUserId,
+      type: 'voice_test',
+      title: 'Voice Test',
+      voiceTest: locked.voiceTest || {},
+    }
+    const isFinalAttempt = locked.attempts >= locked.maxAttempts
+    let delivery
+    try {
+      delivery = await deliveryFn(testReminder, {
+        settings,
+        job: locked,
+        isFinalAttempt,
+      })
+    } catch (err) {
+      delivery = { delivered: false, recoverable: true, reason: err?.message || 'unexpected_delivery_exception' }
+    }
+
+    if (delivery.delivered) {
+      await ReminderJob.updateOne(
+        { _id: locked._id },
+        {
+          $set: {
+            status: 'delivered',
+            deliveredAt: now,
+            lockedUntil: null,
+            deliveryResult: {
+              messageId: delivery.messageId || null,
+              channel: delivery.channel || 'voice',
+              fallbackUsed: Boolean(delivery.fallbackUsed),
+              ...(delivery.ttsErrorCode ? { ttsErrorCode: delivery.ttsErrorCode } : {}),
+              ...(delivery.voiceId ? { voiceId: delivery.voiceId } : {}),
+              ...(delivery.language ? { language: delivery.language } : {}),
+              ...(workerRole ? { workerRole } : {}),
+            },
+            lastError: '',
+          },
+        },
+      )
+      return {
+        status: 'delivered',
+        channel: delivery.channel || 'voice',
+        fallbackUsed: Boolean(delivery.fallbackUsed),
+        reminderType: 'voice_test',
+      }
+    }
+
+    const canRetry = delivery.recoverable && locked.attempts < locked.maxAttempts
+    if (canRetry) {
+      const expBackoffMs = BASE_BACKOFF_MS * Math.pow(2, Math.max(0, locked.attempts - 1))
+      const backoffMs = Math.max(expBackoffMs, Number(delivery.retryAfterMs) || 0)
+      const nextRunAt = new Date(now.getTime() + backoffMs)
+      await ReminderJob.updateOne(
+        { _id: locked._id },
+        {
+          $set: {
+            status: 'retry_pending',
+            runAt: nextRunAt,
+            lockedUntil: null,
+            lastError: String(delivery.reason || 'recoverable_failure').slice(0, 500),
+          },
+        },
+      )
+      return { status: 'retry_pending', nextRunAt, attempts: locked.attempts, reminderType: 'voice_test' }
+    }
+
+    await ReminderJob.updateOne(
+      { _id: locked._id },
+      {
+        $set: {
+          status: 'failed',
+          lockedUntil: null,
+          lastError: String(delivery.reason || 'permanent_failure').slice(0, 500),
+        },
+      },
+    )
+    return { status: 'failed', attempts: locked.attempts, reminderType: 'voice_test' }
+  }
+
   const reminder = await AssistantReminder.findById(locked.reminderId).lean()
   if (!reminder || reminder.status !== 'active') {
     await ReminderJob.updateOne(
@@ -166,17 +258,6 @@ async function processJob(
       { $set: { status: 'cancelled', lockedUntil: null, lastError: 'Linked schedule or task no longer active' } },
     )
     return { status: 'cancelled' }
-  }
-
-  let settings
-  const userKey = String(reminder.telegramUserId)
-  if (settingsCache && settingsCache.has(userKey)) {
-    settings = settingsCache.get(userKey)
-  } else {
-    settings = await AssistantSettings.findOne({ telegramUserId: reminder.telegramUserId }).lean()
-    if (settingsCache) {
-      settingsCache.set(userKey, settings)
-    }
   }
 
   if (reminder.type === 'morning_briefing' || reminder.type === 'evening_report') {

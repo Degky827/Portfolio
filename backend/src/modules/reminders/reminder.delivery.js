@@ -198,25 +198,36 @@ async function deliverReminderWithVoicePolicy(
     resolvedSettings = await AssistantSettings.findOne({ telegramUserId: String(reminder.telegramUserId) }).lean()
   }
 
-  const htmlMessage = await buildFormattedReminderContent(reminder)
-  const voiceAllowed = !forceText && isVoiceDeliveryEnabledForReminder(reminder, resolvedSettings)
+  const isVoiceTest = reminder?.type === 'voice_test'
+  const testLanguage = reminder?.voiceTest?.language || resolvedSettings?.voiceAnnouncementLanguage || resolvedSettings?.voiceLanguage || 'en'
+  const testSpeechText = String(reminder?.voiceTest?.text || '').trim() || 'Your Personal AI Assistant voice test is active.'
+  const htmlMessage = isVoiceTest
+    ? `<b>🔊 Voice Test Fallback</b> (${escapeTelegramHtml(testLanguage)})\n\n${escapeTelegramHtml(testSpeechText)}`
+    : await buildFormattedReminderContent(reminder)
+  const voiceAllowed = isVoiceTest
+    ? !forceText
+    : (!forceText && isVoiceDeliveryEnabledForReminder(reminder, resolvedSettings))
 
   if (!voiceAllowed) {
     return deliverTextMessageForReminder(reminder, htmlMessage, { channel: 'text', fallbackUsed: false })
   }
 
-  const speechText = prepareVoiceSpeechText(reminder, htmlMessage)
-  const caption = buildVoiceCaption(reminder, htmlMessage)
-  const replyMarkup = buildDeliveredReminderKeyboard(reminder)
-  const language = resolvedSettings.voiceAnnouncementLanguage || resolvedSettings.voiceLanguage || 'en'
+  const speechText = isVoiceTest ? testSpeechText : prepareVoiceSpeechText(reminder, htmlMessage)
+  const caption = isVoiceTest
+    ? (reminder?.voiceTest?.caption || `<b>🔊 Voice Test</b> (${escapeTelegramHtml(testLanguage)})`)
+    : buildVoiceCaption(reminder, htmlMessage)
+  const replyMarkup = isVoiceTest ? undefined : buildDeliveredReminderKeyboard(reminder)
+  const language = isVoiceTest
+    ? testLanguage
+    : (resolvedSettings.voiceAnnouncementLanguage || resolvedSettings.voiceLanguage || 'en')
 
   try {
     const voiceResult = await voiceDeliverFn(reminder.telegramUserId, {
       text: speechText,
       language,
-      englishVoiceId: resolvedSettings.voiceEnglishId,
-      amharicVoiceId: resolvedSettings.voiceAmharicId,
-      speed: resolvedSettings.voiceSpeed,
+      englishVoiceId: resolvedSettings?.voiceEnglishId,
+      amharicVoiceId: resolvedSettings?.voiceAmharicId,
+      speed: resolvedSettings?.voiceSpeed,
       caption,
       replyMarkup,
     })
