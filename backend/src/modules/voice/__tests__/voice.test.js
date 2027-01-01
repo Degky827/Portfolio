@@ -7,6 +7,50 @@ jest.mock('child_process', () => ({
   execFile: jest.fn(),
 }))
 
+const mockMsEdgeInstances = []
+let mockNodeBehavior = {
+  voices: [
+    { ShortName: 'en-US-AriaNeural' },
+    { ShortName: 'en-US-GuyNeural' },
+    { ShortName: 'am-ET-MekdesNeural' },
+    { ShortName: 'am-ET-AmehaNeural' },
+  ],
+  onStream: null,
+}
+
+jest.mock('msedge-tts', () => {
+  const { Readable } = require('stream')
+  class MockMsEdgeTTS {
+    constructor() {
+      this.voice = null
+      this.calls = []
+      this.closed = false
+      mockMsEdgeInstances.push(this)
+    }
+    async getVoices() {
+      return mockNodeBehavior.voices
+    }
+    async setMetadata(voiceName) {
+      this.voice = voiceName
+    }
+    toStream(input, opts) {
+      this.calls.push({ voice: this.voice, input, opts })
+      if (mockNodeBehavior.onStream) {
+        return mockNodeBehavior.onStream({ voice: this.voice, input, opts })
+      }
+      const buf = Buffer.concat([Buffer.from([0xff, 0xf3, 0x64, 0xc4, 0x00, 0x00]), Buffer.from(`node-${this.voice}`)])
+      return { audioStream: Readable.from([buf]) }
+    }
+    close() {
+      this.closed = true
+    }
+  }
+  return {
+    MsEdgeTTS: MockMsEdgeTTS,
+    OUTPUT_FORMAT: { AUDIO_24KHZ_48KBITRATE_MONO_MP3: 'audio-24khz-48kbitrate-mono-mp3' },
+  }
+})
+
 const fs = require('fs')
 const path = require('path')
 const axios = require('axios')
@@ -273,6 +317,64 @@ describe('Phase 4 Task 1 Correction: Free Edge TTS Voice Foundation', () => {
       providerName: 'custom_mock',
     })
     expect(res.provider).toBe('custom_mock')
+  })
+
+  it('supports pure-Node edge_tts_node provider for English, Amharic, XML escaping, and retries without Python', async () => {
+    mockMsEdgeInstances.length = 0
+    mockNodeBehavior = {
+      voices: [
+        { ShortName: 'en-US-AriaNeural' },
+        { ShortName: 'am-ET-MekdesNeural' },
+      ],
+      onStream: null,
+    }
+    resetVoiceProviderCache()
+
+    expect(validateProviderConfig('edge_tts_node')).toMatchObject({ provider: 'edge_tts_node' })
+
+    const resEn = await synthesizeSpeech(AUTHORIZED_ID, {
+      text: 'Meeting at 10 & check "status"',
+      language: 'en',
+      speed: 1.2,
+      providerName: 'edge_tts_node',
+    })
+    expect(resEn.provider).toBe('edge_tts_node')
+    expect(isValidMp3Buffer(resEn.audioBuffer)).toBe(true)
+    const call = mockMsEdgeInstances[mockMsEdgeInstances.length - 1].calls[0]
+    expect(call.input).toContain('&amp;')
+    expect(call.input).toContain('&quot;')
+    expect(call.opts).toEqual({ rate: '+20%' })
+    expect(mockMsEdgeInstances.every((i) => i.closed)).toBe(true)
+
+    const resBi = await synthesizeSpeech(AUTHORIZED_ID, {
+      text: 'Hello Amharic. ሰላም።',
+      language: 'bilingual',
+      providerName: 'edge_tts_node',
+    })
+    expect(isValidMp3Buffer(resBi.audioBuffer)).toBe(true)
+
+    await expect(synthesizeSpeech(AUTHORIZED_ID, {
+      text: 'Invalid voice',
+      language: 'en',
+      voiceId: 'en-US-MissingNeural',
+      providerName: 'edge_tts_node',
+    })).rejects.toMatchObject({ code: 'VOICE_UNAVAILABLE', status: 400 })
+
+    // Falls back cleanly inside deliverVoiceNote when Python is missing and allowNodeFallback is true
+    execFile.mockImplementation((_b, _a, _o, cb) => {
+      const err = new Error('spawn python ENOENT')
+      err.code = 'ENOENT'
+      cb(err, '', '')
+    })
+    axios.post.mockResolvedValueOnce({ data: { ok: true, result: { message_id: 991 } } })
+    const cloudRes = await deliverVoiceNote(AUTHORIZED_ID, {
+      text: 'Phone test without PC',
+      language: 'en',
+      allowNodeFallback: true,
+    })
+    expect(cloudRes.sent).toBe(true)
+    expect(cloudRes.confirmed).toBe(true)
+    expect(axios.post.mock.calls[0][0]).toContain('/sendVoice')
   })
 
   describe('AssistantSettings Voice Persistence (Real MongoDB)', () => {

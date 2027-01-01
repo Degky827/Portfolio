@@ -7,6 +7,29 @@ jest.mock('child_process', () => ({
   execFile: jest.fn(),
 }))
 
+jest.mock('msedge-tts', () => {
+  const { Readable } = require('stream')
+  return {
+    MsEdgeTTS: class MockMsEdgeTTS {
+      async getVoices() {
+        return [
+          { ShortName: 'en-US-AriaNeural' },
+          { ShortName: 'en-US-GuyNeural' },
+          { ShortName: 'am-ET-MekdesNeural' },
+          { ShortName: 'am-ET-AmehaNeural' },
+        ]
+      }
+      async setMetadata() {}
+      toStream() {
+        const buf = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xfb, 0x90, 0x64, 0x00, 0x00])
+        return { audioStream: Readable.from([buf]) }
+      }
+      close() {}
+    },
+    OUTPUT_FORMAT: { AUDIO_24KHZ_48KBITRATE_MONO_MP3: 'audio-24khz-48kbitrate-mono-mp3' },
+  }
+})
+
 const fs = require('fs')
 const { execFile } = require('child_process')
 const axios = require('axios')
@@ -340,7 +363,7 @@ describe('Phase 4 Task 3: Complete Telegram Voice Integration (Real MongoDB + Mo
     })
     expect(axios.post.mock.calls.some(([url]) => String(url).includes('/sendVoice'))).toBe(true)
 
-    // When queuing fails (e.g. DB error/disconnected) and local Edge TTS is missing, it falls back safely to text
+    // When DB is unavailable and local Edge TTS is missing, it falls back safely to text
     resetVoiceProviderCache()
     resetVoiceServiceState()
     execFile.mockImplementation((bin, args, opts, cb) => {
@@ -357,6 +380,20 @@ describe('Phase 4 Task 3: Complete Telegram Voice Integration (Real MongoDB + Mo
       expect(axios.post.mock.calls.some(([url, body]) => String(url).includes('/sendMessage') && String(body?.text || '').includes('Voice Synthesis Unavailable'))).toBe(true)
     } finally {
       createSpy.mockRestore()
+    }
+
+    // In production (Render without Python/edge-tts), Test Voice automatically uses pure-Node edge_tts_node and sends voice note directly to Telegram
+    resetVoiceProviderCache()
+    resetVoiceServiceState()
+    config.nodeEnv = 'production'
+    try {
+      axios.post.mockClear()
+      const prodTest = await sendCallback('ast:voc:runtest:am')
+      expect(prodTest.delivered).toBe(true)
+      expect(prodTest.channel).toBe('voice')
+      expect(axios.post.mock.calls.some(([url]) => String(url).includes('/sendVoice'))).toBe(true)
+    } finally {
+      config.nodeEnv = 'test'
     }
   })
 })

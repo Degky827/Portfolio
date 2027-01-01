@@ -1,5 +1,6 @@
 const crypto = require('crypto')
 const mongoose = require('mongoose')
+const config = require('../../infrastructure/config')
 const {
   sendTelegramMessage,
   sendTelegramVoice,
@@ -83,7 +84,7 @@ function formatVoiceDashboardMessage(settings = {}, { pendingVoiceJobs = null } 
     `• Custom / Schedule / Task Reminders: ${settings.voiceDeliveryReminders ? 'Voice ON' : 'Text Only'}`,
     pendingVoiceJobs !== null ? `• Pending Voice Jobs: ${pendingVoiceJobs}` : null,
     '',
-    '<i>Note: Voice jobs run via your local Windows 11 Edge TTS worker. If offline, voice jobs remain pending and text fallback keeps alerts reliable.</i>',
+    '<i>Note: Interactive /voice tests run on Render via Edge TTS (or via your Windows 11 worker when connected).</i>',
   ].filter(Boolean).join('\n')
 }
 
@@ -147,6 +148,8 @@ async function deliverVoiceNote(telegramUserId, {
   speed,
   caption,
   replyMarkup,
+  providerName,
+  allowNodeFallback = config.nodeEnv !== 'test',
 } = {}) {
   const auth = authorizeAssistantAccess({
     chat: { id: telegramUserId, type: 'private' },
@@ -162,14 +165,34 @@ async function deliverVoiceNote(telegramUserId, {
     }
   }
 
-  const synthesized = await synthesizeSpeech(auth.userId, {
-    text,
-    language,
-    voiceId,
-    englishVoiceId,
-    amharicVoiceId,
-    speed,
-  })
+  let synthesized
+  try {
+    synthesized = await synthesizeSpeech(auth.userId, {
+      text,
+      language,
+      voiceId,
+      englishVoiceId,
+      amharicVoiceId,
+      speed,
+      providerName,
+    })
+  } catch (err) {
+    const missingLocalPythonTts =
+      err?.code === 'VOICE_PYTHON_MISSING' || err?.code === 'VOICE_PACKAGE_MISSING'
+    if (allowNodeFallback && !providerName && missingLocalPythonTts) {
+      synthesized = await synthesizeSpeech(auth.userId, {
+        text,
+        language,
+        voiceId,
+        englishVoiceId,
+        amharicVoiceId,
+        speed,
+        providerName: 'edge_tts_node',
+      })
+    } else {
+      throw err
+    }
+  }
 
   const delivery = await sendTelegramVoice({
     chatId: auth.userId,
