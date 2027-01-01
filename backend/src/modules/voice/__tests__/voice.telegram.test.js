@@ -299,6 +299,7 @@ describe('Phase 4 Task 3: Complete Telegram Voice Integration (Real MongoDB + Mo
     expect(amSample.channel).toBe('voice')
     expect(axios.post.mock.calls.some(([url]) => String(url).includes('/sendVoice'))).toBe(true)
 
+    // When Python/Edge TTS is missing on the Render web server, test sample queues a voice_test job for Windows worker
     resetVoiceProviderCache()
     resetVoiceServiceState()
     execFile.mockImplementation((bin, args, opts, cb) => {
@@ -307,9 +308,55 @@ describe('Phase 4 Task 3: Complete Telegram Voice Integration (Real MongoDB + Mo
       return cb(err, '', '')
     })
     axios.post.mockClear()
-    const offlineFallback = await sendCallback('ast:voc:runtest:current')
-    expect(offlineFallback.delivered).toBe(false)
-    expect(offlineFallback.channel).toBe('text_fallback')
-    expect(axios.post.mock.calls.some(([url, body]) => String(url).includes('/sendMessage') && String(body?.text || '').includes('Voice Synthesis Unavailable'))).toBe(true)
+    const queuedRes = await sendCallback('ast:voc:runtest:en')
+    expect(queuedRes.delivered).toBe(false)
+    expect(queuedRes.queued).toBe(true)
+    expect(queuedRes.channel).toBe('queued_worker')
+    expect(axios.post.mock.calls.some(([url, body]) => String(url).includes('/sendMessage') && String(body?.text || '').includes('Voice Test Queued for Windows 11 Worker'))).toBe(true)
+
+    const queuedJob = await ReminderJob.findById(queuedRes.jobId).lean()
+    expect(queuedJob).toMatchObject({
+      jobKind: 'voice_test',
+      deliveryChannel: 'voice',
+      status: 'pending',
+    })
+
+    // Windows 11 voice worker picks up the queued voice_test job and delivers the voice note
+    resetVoiceProviderCache()
+    resetVoiceServiceState()
+    mockEdgeTts()
+    axios.post.mockClear()
+    const workerTestTick = await runWorkerTick({
+      workerId: 'win-worker-test',
+      now: new Date(Date.now() + 2000),
+      workerMode: 'voice',
+      authorizedUserId: AUTHORIZED_ID,
+      deliveryFn: deliverReminderWithVoicePolicy,
+    })
+    expect(workerTestTick.results[0]).toMatchObject({
+      status: 'delivered',
+      channel: 'voice',
+      reminderType: 'voice_test',
+    })
+    expect(axios.post.mock.calls.some(([url]) => String(url).includes('/sendVoice'))).toBe(true)
+
+    // When queuing fails (e.g. DB error/disconnected) and local Edge TTS is missing, it falls back safely to text
+    resetVoiceProviderCache()
+    resetVoiceServiceState()
+    execFile.mockImplementation((bin, args, opts, cb) => {
+      const err = new Error('spawn python ENOENT')
+      err.code = 'ENOENT'
+      return cb(err, '', '')
+    })
+    const createSpy = jest.spyOn(ReminderJob, 'create').mockRejectedValueOnce(new Error('DB offline'))
+    try {
+      axios.post.mockClear()
+      const offlineFallback = await sendCallback('ast:voc:runtest:current')
+      expect(offlineFallback.delivered).toBe(false)
+      expect(offlineFallback.channel).toBe('text_fallback')
+      expect(axios.post.mock.calls.some(([url, body]) => String(url).includes('/sendMessage') && String(body?.text || '').includes('Voice Synthesis Unavailable'))).toBe(true)
+    } finally {
+      createSpy.mockRestore()
+    }
   })
 })

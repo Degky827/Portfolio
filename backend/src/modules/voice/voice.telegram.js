@@ -1,3 +1,4 @@
+const crypto = require('crypto')
 const mongoose = require('mongoose')
 const {
   sendTelegramMessage,
@@ -202,6 +203,28 @@ async function deliverVoiceNote(telegramUserId, {
   }
 }
 
+async function enqueueVoiceTestJob({ userId, text, language, caption }) {
+  const now = new Date()
+  const executionKey = `voice_test:${String(userId)}:${now.getTime()}:${crypto.randomBytes(4).toString('hex')}`
+  const doc = await ReminderJob.create({
+    jobKind: 'voice_test',
+    reminderId: null,
+    telegramUserId: String(userId),
+    executionKey,
+    scheduledFor: now,
+    runAt: now,
+    status: 'pending',
+    deliveryChannel: 'voice',
+    maxAttempts: 2,
+    voiceTest: {
+      text,
+      language,
+      caption,
+    },
+  })
+  return typeof doc.toObject === 'function' ? doc.toObject() : doc
+}
+
 async function sendTestVoiceSample({ userId, chatId, targetLanguage = null, customText = null }) {
   const settings = (await getOrCreateAssistantSettings(userId)) || {}
   const language = targetLanguage || settings.voiceAnnouncementLanguage || settings.voiceLanguage || 'en'
@@ -230,6 +253,28 @@ async function sendTestVoiceSample({ userId, chatId, targetLanguage = null, cust
     return { handled: true, delivered: false, channel: 'text_fallback', delivery: fallbackDelivery }
   } catch (err) {
     const safeCode = escapeTelegramHtml(String(err?.code || 'VOICE_UNAVAILABLE'))
+    const localTtsMissing = err?.code === 'VOICE_PACKAGE_MISSING' || err?.code === 'VOICE_PYTHON_MISSING'
+    if (localTtsMissing && mongoose.connection?.readyState === 1) {
+      try {
+        const queuedJob = await enqueueVoiceTestJob({ userId, text, language, caption })
+        const queuedDelivery = await sendTelegramMessage(
+          `<b>⏳ Voice Test Queued for Windows 11 Worker</b>\n\nRender does not run Python Edge TTS locally, so your <b>${escapeTelegramHtml(language)}</b> voice sample was queued.\n\n• If your Windows 11 Voice Worker (<code>.\\windows-worker\\start-worker.ps1</code>) is running, you will receive the voice note within ~5–10 seconds.\n• Otherwise, it remains pending until your worker comes online.`,
+          { chatId: String(chatId), replyMarkup: buildVoiceTestKeyboard() },
+        )
+        return {
+          handled: true,
+          delivered: false,
+          queued: true,
+          channel: 'queued_worker',
+          jobId: String(queuedJob._id),
+          errorCode: err?.code,
+          delivery: queuedDelivery,
+        }
+      } catch {
+        // Fall through to text notice if queuing fails
+      }
+    }
+
     const fallbackDelivery = await sendTelegramMessage(
       `<b>⚠️ Voice Synthesis Unavailable Here (${safeCode})</b>\n\nEdge TTS requires Python + <code>edge-tts</code> (provided by your Windows 11 Voice Worker). Your settings are saved, queued voice jobs remain pending until your worker processes them, and text fallback remains active.`,
       { chatId: String(chatId), replyMarkup: buildVoiceTestKeyboard() },
@@ -298,7 +343,9 @@ async function handleVoiceCallback({ actionData, userId, chatId, messageId, call
     const targetLang = mode === 'current' ? null : (['en', 'am', 'bilingual'].includes(mode) ? mode : 'en')
     const res = await sendTestVoiceSample({ userId, chatId, targetLanguage: targetLang })
     await answerTelegramCallbackQuery(callbackQueryId, {
-      text: res.delivered ? 'Voice sample sent.' : 'Fallback notice sent.',
+      text: res.delivered
+        ? 'Voice sample sent.'
+        : (res.queued ? 'Voice test queued for Windows worker.' : 'Fallback notice sent.'),
     })
     return { handled: true, authorized: true, valid: true, action: actionData, ...res }
   }
